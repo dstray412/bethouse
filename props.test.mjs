@@ -702,7 +702,8 @@ test("the NBA model prices a book's line and its picks settle off an NBA box-sco
   const fs = await import("node:fs");
   const w = {}; new Function("window", fs.readFileSync(new URL("./nba-data.js", import.meta.url), "utf8"))(w);
   const D = w.BetHouseNBAData;
-  const p = D.players.find((x) => nba.statEligible("pts", x, null, P.contextFor(nba, D, x, "pts")));
+  /* A player ruled out is still on the board's list but is not priced (siteChance), so he cannot stand in for "somebody to price". */
+  const p = D.players.find((x) => nba.availability(x.status) !== "out" && nba.statEligible("pts", x, null, P.contextFor(nba, D, x, "pts")));
   if (!p) return; // an empty slate (the All-Star break, the summer) has nobody to price
   const exp = nba.statEligible("pts", p, null, P.contextFor(nba, D, p, "pts")).exp;
   const lo = P.siteChance(nba, D, p, "pts", Math.floor(exp * 0.7) + 0.5), hi = P.siteChance(nba, D, p, "pts", Math.floor(exp * 1.3) + 0.5);
