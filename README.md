@@ -2976,9 +2976,13 @@ The projection is four terms, each measured (next section):
 4. **The opponent**: what tonight's defence allows of that stat against the
    league, at three quarters strength.
 
+5. **A teammate out** (since 2026-12-10): when the injury report rules
+   out a rotation player, the players still in are raised by a quarter of
+   the change in rotation minutes missing. Never lowered. See "A teammate
+   out" below for what that is and is not worth.
+
 Not in the number: home floor (measured, dead), rest and back-to-backs (not
-measured), and a teammate ruled out (the NFL's vacated share has no NBA
-twin yet, because ESPN serves no dated injury history to measure one on).
+measured).
 
 ### Does it work?
 
@@ -3032,9 +3036,9 @@ the NFL ladder replay found about yards.
   day-to-day is flagged `DTD`) and one rule of its own: a player absent
   from his team's last six games is left off until the night after he is
   back.
-- **A teammate's absence moves nobody.** When a star sits, the others'
-  minutes and shots rise and the board does not know. That is the largest
-  thing missing.
+- **A teammate's absence is in the replay with hindsight.** The replay
+  reads who sat off the box score; the board has the injury report, which
+  names about half of it. "A teammate out" has both numbers.
 - **2026-27 is a month.** It reads a point hot on points and a point and a
   half cold on threes on about 3,000 player-games; both are inside what a
   month does.
@@ -3158,6 +3162,79 @@ game of 24,000 to 36,000) failed the fit window on points or assists.
 - **October.** The first weeks of a season run 1.4 to 4.6 points warm
   on the old reading and half a point to a point warmer on the new. That is the
   projection carrying last season's line into a new one, not the pool.
+
+### A teammate out
+
+**2026-12-10.** The largest thing the projection did not know. Three
+designs, one shipped.
+
+**The NFL's vacated share, dead.** The share of the work belonging to
+teammates who are out, over the share of those still in. In the NBA
+somebody from a team's last three box scores is missing on 94% of
+team-nights, so the ratio is nearly always positive and raises
+everybody. On validation it was no better for any prop at a quarter
+strength and worse for all five from a half up (points Δ/SE +0.6 at a
+quarter to +34 at full).
+
+**The change, shipped at a quarter.** What matters is not who is out but
+who is out that his line has not already seen. `nba.js absences()` keeps
+each team's rotation (20 minutes a game or more, in one of its last six
+games) and, for each player, the share of rotation minutes that was
+missing on the nights he himself played, newest heaviest. The term is
+tonight's ratio against that: `(1 + tonight) / (1 + seen) − 1`, and the
+projection is multiplied by 1 plus a quarter of it, capped at 1.5, the
+gate untouched. A star out for his sixth straight game moves nobody; the
+others' lines hold it. With hindsight (the replay reads who sat off the
+box score), fixed lines, paired Brier Δ/SE fit / validation:
+
+| strength | points | rebounds | assists | threes | pts+reb+ast |
+|---|---|---|---|---|---|
+| 0.25 | −11.9 / −7.5 | −7.7 / −5.1 | −7.6 / −4.5 | −10.4 / −3.2 | −8.6 / −6.1 |
+| 0.5 | −7.9 / −3.7 | −3.3 / −0.1 | −4.4 / −1.4 | −8.4 / −0.9 | −3.6 / −1.1 |
+
+0.25 clears the rule on all five with no band past 1.7pp. 0.5 is noise
+on validation for four and moves an assists band 3.4pp there. A team's
+rotation starts again each season, so a player who left over the summer
+is not counted as sitting out opening night (the review caught that; the
+table is from after the fix).
+
+```sh
+node backtest-nba.mjs --fixed-lines --from 2026 --set ptsVac=0 --set rebVac=0 --set astVac=0 --set tpmVac=0 --set praVac=0 --dump base.json
+node backtest-nba.mjs --fixed-lines --from 2026 --dump cand.json
+node compare-stats.mjs base.json cand.json      # and again with --from 2025 --to 2025
+```
+
+**Hindsight is not what the board has.** ESPN serves no dated injury
+history, but every board build is committed and each row carries the
+status the report gave that player at that hour, so git is the archive.
+`experiment-nba-absent.mjs` reads every committed build and prices the
+same games three ways. On the 84 games from 2026-11-24 with a build
+before the tip:
+
+- The report is reliable where it speaks and silent half the time. Of
+  the rotation minutes it had ruled out, 2% played. Of the rotation
+  minutes that sat, it had named 47% at the first build with the game
+  and 72% at the last build before the tip (2.4 hours ahead at the
+  median).
+- So the term **only ever raises**. A symmetric version, which also
+  lowers a player when fewer are out than his line has seen, is better
+  with hindsight and no good with the report (Brier −2.7
+  ten-thousandths at the last build with an interval through zero, +3.0
+  at the first, where raising only costs nothing): the report naming
+  nobody is not a full bench.
+- Brier against the term off, in ten-thousandths, 95% by whole games:
+  hindsight −7.7 (−12.0 to −3.7); the last build before the tip −3.6
+  (−7.7 to −0.6); the first build −0.1 (−1.1 to +1.3).
+
+**What that means.** About half of the replay's gain reaches the board
+in the hours before a game. None of it reaches the record, which keeps a
+player's first prediction, usually the night before, so do not look for
+this term in the record's calibration. And it is one window of reports,
+84 games: the strength is the replay's, and the live figure is a check
+on it, not a fit. Rerun the experiment as the builds accumulate. Counting
+a questionable player as half out looked better again in the same
+one-off measurement (−6.7 at the last build) and is not shipped: how often such a player
+sits has not been measured here.
 
 ### The pipeline
 

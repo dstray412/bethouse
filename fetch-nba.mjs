@@ -370,17 +370,38 @@ export function seasonLines(games, model) {
   return { players, teamFactors };
 }
 
-/** What a projection is told about the game: the opponent's allowance of the stat, and whether he is at home (null on a neutral floor). */
-export function contextFor(model, teamFactors, game, p, stat) {
+/** What a projection is told about the game: the opponent's allowance of the stat, whether he is at home (null on a neutral floor), and, when the caller has one, the change in rotation minutes missing (nba.js absences). The pools pass none. */
+export function contextFor(model, teamFactors, game, p, stat, vacRec) {
   const opp = model.opponentIn(game, p);
-  return { oppFactor: opp ? model.allowOf(teamFactors, opp, stat) : null, home: game.neutral ? null : p.team === game.home.team };
+  return { oppFactor: opp ? model.allowOf(teamFactors, opp, stat) : null, home: game.neutral ? null : p.team === game.home.team, ...(vacRec > 0 ? { vacRec } : {}) };
+}
+
+/**
+ * Who sat, read off a finished game's own box score: for each player in
+ * it, the change in his team's rotation minutes missing that night
+ * against what his games before it held. THE REPLAY'S, AND HINDSIGHT:
+ * the board knows only the injury report (boardPayload), which names
+ * about half of this before a tip. `absent` is the walk's, as it stood
+ * before the game.
+ */
+export function sat(absent, game) {
+  const tonight = {}, teamOf = new Map();
+  for (const team of [game.home.team, game.away.team]) {
+    const played = new Set(game.players.filter((p) => p.team === team).map((p) => String(p.id)));
+    tonight[team] = absent.ratio(team, (id) => !played.has(id));
+  }
+  for (const p of game.players) teamOf.set(String(p.id), p.team);
+  return (id) => absent.change(String(id), tonight[teamOf.get(String(id))] || 0);
 }
 
 /**
  * The slates in order, each with the lines as they stood before it:
  * every earlier game from that season and the one before, which is the
  * board's own window. `from` (YYYYMMDD) skips the days before it without
- * changing what a later day sees. Yields {day, season, games, lines}.
+ * changing what a later day sees. Yields {day, season, games, lines,
+ * absent}: `absent` is nba.js absences() fed every game before the day,
+ * skipped days included, and is the same object on every day, so it is
+ * read before the next day is asked for.
  */
 export function* walk(games, model, opts = {}) {
   const ordered = [...games].sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -391,12 +412,13 @@ export function* walk(games, model, opts = {}) {
     days[days.length - 1].games.push(g);
   }
   const prior = [];
+  const absent = model.absences();
   for (const d of days) {
     if (!opts.from || d.day >= opts.from) {
       const season = Math.max(...d.games.map((g) => Number(g.season) || 0));
-      yield { day: d.day, season, games: d.games, lines: seasonLines(prior.filter((g) => g.season >= season - 1), model) };
+      yield { day: d.day, season, games: d.games, lines: seasonLines(prior.filter((g) => g.season >= season - 1), model), absent };
     }
-    for (const g of d.games) prior.push(g);
+    for (const g of d.games) { prior.push(g); absent.add(g); }
   }
 }
 
@@ -509,6 +531,24 @@ export function boardPayload({ history, slate, day, model, now = new Date(), ros
   const placed = model.applyRosters([...players.values()], roster);
   const lastPlayed = new Map([...players.values()].map((p) => [p.id, p.last]));
   const listed = notActive(injuries || {}, roster, lastPlayed);
+  /* A teammate out (nba.js absences): the rotation as the cache has it, and who of it the report rules out tonight. A listing that may play (day-to-day) takes nothing from anybody. */
+  const absent = model.absences();
+  for (const g of [...games].sort((a, b) => String(a.date).localeCompare(String(b.date)))) absent.add(g);
+  const isOut = (id) => !!listed[id] && model.availability(listed[id].status) === "out";
+  const vacOf = {};
+  /* The rotation is where each player last PLAYED; a player the roster has since moved is not missing from the team he left. */
+  const gone = (id, team) => { const on = roster && roster.get(String(id)); return !!on && on.team !== team; };
+  for (const team of Object.keys(gameOf)) {
+    const outHere = (id) => isOut(id) && !gone(id, team);
+    const out = absent.group(team).filter((m) => outHere(m.id));
+    vacOf[team] = { ratio: absent.ratio(team, outHere), names: out.map((m) => (players.get(m.id) || {}).name || "").filter(Boolean) };
+  }
+  const vacFor = (p) => {
+    const v = vacOf[p.team];
+    if (!v || !(v.ratio > 0) || isOut(p.id)) return null;
+    const r = Number(absent.change(p.id, v.ratio).toFixed(3));
+    return r > 0 ? { r, o: v.names } : null;
+  };
   const rows = [];
   for (const p of placed.players) {
     const g = gameOf[p.team];
@@ -520,6 +560,7 @@ export function boardPayload({ history, slate, day, model, now = new Date(), ros
     const inj = listed[p.id];
     const w = model.weightedStatTotals(p);
     const rec = recent.get(p.id);
+    const vac = vacFor(p);
     rows.push({
       id: p.id, name: p.name, team: p.team,
       ...((on && on.pos) || p.pos ? { pos: (on && on.pos) || p.pos } : {}),
@@ -530,6 +571,7 @@ export function boardPayload({ history, slate, day, model, now = new Date(), ros
       ...(inj ? { status: inj.status, ...(inj.detail ? { injury: inj.detail } : {}) } : {}),
       ...(rec && rec.length ? { recent: rec } : {}),
       ...(w ? { w } : {}),
+      ...(vac ? { vac } : {}),
     });
   }
 

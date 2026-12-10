@@ -23,6 +23,12 @@
  * tracker scratches, so he is not a miss here either. One who left after
  * four minutes is a loss at a book and is one here.
  *
+ * A TEAMMATE OUT IS HINDSIGHT HERE. The replay reads who sat off each
+ * game's own box score (fetch-nba.mjs sat); the board reads the injury
+ * report, which names about half of it before a tip. A number this
+ * prints for the teammate-out term (--set ptsVac=...) is the most the
+ * term could be worth, not what the board gets. README, "A teammate out".
+ *
  * THE RULE for a model change is the README's ("The rule for every model
  * change"): fit on one window, validate on another, paired row for row
  * on fixed lines. --fixed-lines takes who is graded and at what line
@@ -33,7 +39,7 @@
  */
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import nba from "./nba.js";
-import { walk, poolEntries, contextFor, HISTORY_FILE } from "./fetch-nba.mjs";
+import { walk, sat, poolEntries, contextFor, HISTORY_FILE } from "./fetch-nba.mjs";
 
 const args = process.argv.slice(2);
 const flag = (f, d) => {
@@ -57,7 +63,7 @@ const STAT_IDS = Object.keys(M.STATS);
 const FIXED = args.includes("--fixed-lines");
 /* The reference: every term that moves a projection switched off, the shipped shrink and gates kept. */
 const PLAIN = { minDecay: null };
-for (const s of STAT_IDS) { PLAIN[M.STATS[s].decayKey] = 1; PLAIN[M.STATS[s].oppShrinkKey] = 0; PLAIN[M.STATS[s].homeKey] = 0; }
+for (const s of STAT_IDS) { PLAIN[M.STATS[s].decayKey] = 1; PLAIN[M.STATS[s].oppShrinkKey] = 0; PLAIN[M.STATS[s].homeKey] = 0; PLAIN[M.STATS[s].vacKey] = 0; }
 const REF = FIXED ? nba.bind(PLAIN) : null;
 if (FIXED) console.log("fixed lines: eligibility and the graded line from the plain season line (no decay, no opponent, no home floor); the model supplies the probability");
 const LADDER = args.includes("--ladder");
@@ -120,10 +126,11 @@ for (const d of walk(games, M, { from: WALK_FROM })) {
       const pool = levelled(stat);
       if (!M.poolSize(pool)) continue;
       for (const g of d.games) {
+        const vac = sat(d.absent, g);
         for (const p of g.players) {
           const rec = d.lines.players.get(p.id);
           if (!rec) continue;
-          const ctx = contextFor(M, d.lines.teamFactors, g, p, stat);
+          const ctx = contextFor(M, d.lines.teamFactors, g, p, stat, vac(p.id));
           /* The exam: who is graded and at what line. Fixed lines take both from the reference. */
           const ref = FIXED ? REF.statEligible(stat, rec, null, ctx) : M.statEligible(stat, rec, null, ctx);
           if (!ref) continue;

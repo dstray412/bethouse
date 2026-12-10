@@ -806,3 +806,10 @@ can be right there and wrong everywhere else.
 **Rule:** the verdict on any change to a chance, the pool included, is
 `compare-stats.mjs` on two `--fixed-lines` dumps, and it is run before
 the change is built into the model, not after.
+
+The same day I broke the rule two entries up: a shell function took the
+window as `"--from 2025 --to 2025"` in one quoted argument, zsh did not
+split it, and six replays graded every season. Fit and validation
+printed identical tables, which is the only reason it was caught. The
+rule stands as written: flags literal on each line, and the dump's
+`window` header read before any number.

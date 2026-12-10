@@ -38,6 +38,32 @@ calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
+## 2026-12-10, later: a teammate out is in the NBA projection
+
+**Asked:** build the teammate-out term. README, "A teammate out".
+
+**Shipped:** `nba.js` `absences()` (the rotation and what each player's
+own games have seen missing), `statVacFactor`, `ptsVac` to `praVac` 0.25,
+`vacMinutes` 20, `vacRecent` 6, `vacDecay` 0.85. `fetch-nba.mjs`: the
+walk feeds it and yields it as `d.absent`; `sat()` is the replay's
+hindsight; `boardPayload` reads the injury report and writes
+`vac: { r, o }` on a row (the football boards' field, so the page, the
+tracker and the book comparison already read it). The pools carry no
+term, as measured. Terms string ends `vac 0.25/… 20/6`.
+
+**Read this before trusting a replay number for it:** the replay knows
+who sat; the board knows the report. `node experiment-nba-absent.mjs`
+prices both from the committed builds. Today: about half the gain at the
+last build before a tip, none at the first build, so none in the record.
+
+**Dead:** the NFL's plain vacated share (94% of team-nights have
+somebody missing); a symmetric term that also lowers (worse with the
+report); strength 0.5.
+
+**Next:** rerun the experiment in a month; measure how often a
+questionable player sits and whether counting him half out holds up;
+October still runs warm.
+
 ## 2026-12-10: the NBA pool reads by band and keeps most of a season
 
 **Asked:** "prove to me the model is wrong", then "fix the model". The
@@ -57,11 +83,9 @@ lines.
 book by about six points whichever way the pool is read; October runs
 warm. **Dead:** a pool of board players only (fails on fixed lines).
 
-**Next, in order of what the record points at:** a teammate-out term
-(the box scores say who sat, so the replay can measure one with
-hindsight; the board would only know the injury report); then, once
-the props record has a second window, the shrink of a pick's chance
-toward the book's.
+**Next:** the teammate-out term (built the same day, entry above);
+then, once the props record has a second window, the shrink of a
+pick's chance toward the book's.
 
 **Also 2026-12-08:** `props.test.mjs` took the first eligible player on
 the live board for its pricing test and failed the NBA refresh four

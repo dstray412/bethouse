@@ -154,6 +154,53 @@
      */
     ptsHome: 0, rebHome: 0, astHome: 0, tpmHome: 0, praHome: 0,
 
+    /*
+     * A TEAMMATE OUT (2026-12-10; README, "A teammate out"). When a
+     * rotation player sits, the minutes he leaves go to the players
+     * still in. absences() keeps, per team, the rotation (vacMinutes a
+     * game or more, in one of the team's last vacRecent games) and, per
+     * player, how much of it was missing on the nights HE played, newest
+     * heaviest (vacDecay). The term is the CHANGE: tonight's ratio of
+     * rotation minutes out over rotation minutes in, against the ratio
+     * his own recent games already held,
+     *
+     *   change = (1 + tonight) / (1 + seen) - 1,   never below 0
+     *   factor = 1 + strength × change,            capped at 1.5
+     *
+     * on the projection and never the gate. The plain ratio (the NFL's
+     * vacated share) is dead here: somebody from the last three box
+     * scores is missing on 94% of NBA team-nights, so it raises
+     * everybody and was worse on every prop at every strength.
+     *
+     * NEVER A CUT, on purpose. The board knows the injury report and the
+     * report is one-sided: of the rotation minutes it had ruled out, 2%
+     * played, but it had named only 72% of the rotation minutes that sat
+     * by the last build before a tip and 47% at the first. A report that
+     * names nobody is not a full bench.
+     *
+     * WHAT THE NUMBERS ARE WORTH. The replay knows who sat (the box
+     * score, fetch-nba.mjs sat); the board will not. With that
+     * hindsight, fixed lines, paired Brier Δ/SE fit / validation (fit
+     * 2024-25, validation 2025-26 and 2026-27 to 2026-12-09):
+     *
+     *           pts             reb            ast            tpm            pra
+     *   0.25   -11.9 / -7.5    -7.7 / -5.1    -7.6 / -4.5   -10.4 / -3.2    -8.6 / -6.1
+     *   0.5     -7.9 / -3.7    -3.3 / -0.1    -4.4 / -1.4    -8.4 / -0.9    -3.6 / -1.1
+     *
+     * 0.25 clears on all five with no band past 1.7pp; 0.5 is noise on
+     * validation for four and moves an assists band 3.4pp there. On the 84 live games with a committed board build
+     * before the tip, priced off what that build's report said instead
+     * (experiment-nba-absent.mjs; Brier against the term off, in
+     * ten-thousandths, 95% by whole games): hindsight −7.7 (−12.0 to
+     * −3.7), the last build before the tip −3.6 (−7.7 to −0.6), the
+     * first build −0.1 (−1.1 to +1.3). So about half of it reaches the
+     * board in the hours before a game, and none of it reaches the
+     * record, which keeps a player's first prediction. One window of
+     * reports; rerun the experiment as the builds accumulate.
+     */
+    ptsVac: 0.25, rebVac: 0.25, astVac: 0.25, tpmVac: 0.25, praVac: 0.25,
+    vacMinutes: 20, vacRecent: 6, vacDecay: 0.85,
+
     /* The gate: games on file, minutes a game (recent-weighted like the
        line), and a floor under which no line is worth offering. A
        choice, not a fit: who a book would post a line for. */
@@ -230,7 +277,7 @@
   const row = (id, label, total, unit) => ({
     label, total, unit, decimals: 1, who: "rotation players", opportunity: "min", opportunityWord: "minutes",
     priorKey: id + "Prior", kKey: id + "K", poolFloorKey: id + "PoolFloor", poolShareKey: id + "PoolShare",
-    floorKey: id + "Floor", oppShrinkKey: id + "OppShrink", decayKey: id + "Decay", homeKey: id + "Home",
+    floorKey: id + "Floor", oppShrinkKey: id + "OppShrink", decayKey: id + "Decay", homeKey: id + "Home", vacKey: id + "Vac",
   });
   const STATS = {
     pts: row("pts", "Points", ["pts"], "points"),
@@ -370,11 +417,92 @@
   }
 
   /**
+   * Who is missing, and what a player's own games already know about it.
+   * One copy, fed every game in order by the replay's walk and by the
+   * board's fetcher, so the two cannot count an absence differently.
+   * A game is {home: {team}, away: {team}, players: [{id, team, min}]}.
+   *
+   *   add(game)            a played game ({season} too, when known: a
+   *                        team's rotation starts again each season): each side's ratio that night
+   *                        (who is in the rotation and not in the box)
+   *                        goes into the history of everyone who played
+   *   group(team)          the rotation: [{id, min}]
+   *   ratio(team, isOut)   rotation minutes out over rotation minutes in
+   *   seen(id)             the decayed mean ratio over his own games
+   *   change(id, tonight)  (1 + tonight) / (1 + seen) - 1, never below 0
+   */
+  function absences(opts) {
+    const o = merged(opts);
+    const decay = num(o.vacDecay) || 1, floor = num(o.vacMinutes), recent = Math.max(1, num(o.vacRecent));
+    const players = new Map(), teams = new Map(), seasonOf = new Map();
+    const sideOf = (game, team) => (game.players || []).filter((p) => p && p.team === team);
+    function group(team) {
+      const ids = new Set();
+      for (const s of teams.get(team) || []) for (const id of s) ids.add(id);
+      const out = [];
+      for (const id of ids) {
+        const p = players.get(id);
+        if (!p || p.team !== team || !(p.mDen > 0)) continue;
+        const min = p.mNum / p.mDen;
+        if (min >= floor) out.push({ id, min });
+      }
+      return out;
+    }
+    function ratio(team, isOut) {
+      let v = 0, s = 0;
+      for (const m of group(team)) { if (isOut(m.id)) v += m.min; else s += m.min; }
+      return v > 0 && s > 0 ? v / s : 0;
+    }
+    function seen(id) {
+      const p = players.get(String(id));
+      return p && p.sDen > 0 ? p.sNum / p.sDen : null;
+    }
+    function change(id, tonight) {
+      const s = seen(id), t = num(tonight);
+      if (s == null || !(t > 0)) return 0;
+      return Math.max(0, (1 + t) / (1 + s) - 1);
+    }
+    function add(game) {
+      if (!game || !game.home || !game.away) return;
+      for (const team of [game.home.team, game.away.team]) {
+        /* A new season is a new roster: whoever left over the summer did not sit out opening night. The rotation starts again; what each player has seen is kept. */
+        if (game.season != null && seasonOf.has(team) && seasonOf.get(team) !== game.season) teams.delete(team);
+        if (game.season != null) seasonOf.set(team, game.season);
+        const side = sideOf(game, team), played = new Set(side.map((p) => String(p.id)));
+        const r = ratio(team, (id) => !played.has(id));
+        for (const p of side) {
+          const id = String(p.id);
+          let x = players.get(id);
+          if (!x) { x = { team, mNum: 0, mDen: 0, sNum: 0, sDen: 0 }; players.set(id, x); }
+          x.team = team;
+          x.mNum = x.mNum * decay + num(p.min); x.mDen = x.mDen * decay + 1;
+          x.sNum = x.sNum * decay + r; x.sDen = x.sDen * decay + 1;
+        }
+        const list = teams.get(team) || [];
+        list.push(played);
+        teams.set(team, list.slice(-recent));
+      }
+    }
+    return { add, group, ratio, seen, change };
+  }
+
+  /** The teammate-out factor: 1 + the stat's strength × the change a row carries (ctx.vacRec, the football boards' name for it), never under 1, capped at 1.5. */
+  function statVacFactor(stat, ctx, opts) {
+    const o = merged(opts);
+    const st = STATS[stat];
+    const c = num(ctx && ctx.vacRec), k = st ? num(o[st.vacKey]) : 0;
+    if (!(c > 0) || !(k > 0)) return 1;
+    return clamp(1 + k * c, 1, 1.5);
+  }
+
+  /**
    * The projection, gate or no gate: his own expectation times the
-   * opponent's factor and the floor's. The pools divide by this, the
-   * board and the tracker print it, and it is computed here only.
-   * `ctx.oppFactor` is the opponent's allowance, `ctx.home` whether he is
-   * at home.
+   * opponent's factor, the floor's and the teammate-out factor. The
+   * pools divide by this (without the last: poolEntries hands them no
+   * absence), the board and the tracker print it, and it is computed
+   * here only. `ctx.oppFactor` is the opponent's allowance, `ctx.home`
+   * whether he is at home, `ctx.vacRec` the change in rotation minutes
+   * missing (absences().change).
    */
   function projectedStat(stat, record, opts, ctx, base) {
     const o = merged(opts);
@@ -382,7 +510,8 @@
     if (b == null) return null;
     const oppFactor = statOppFactor(stat, ctx && ctx.oppFactor, o);
     const homeFactor = statHomeFactor(stat, ctx ? ctx.home : null, o);
-    return { exp: b * oppFactor * homeFactor, base: b, oppFactor, homeFactor, vacFactor: 1 };
+    const vacFactor = statVacFactor(stat, ctx, o);
+    return { exp: b * oppFactor * homeFactor * vacFactor, base: b, oppFactor, homeFactor, vacFactor };
   }
 
   /**
@@ -560,7 +689,7 @@
   function terms(opts) {
     const o = merged(opts);
     const col = (key) => Object.keys(STATS).map((s) => o[STATS[s][key]]).join("/");
-    return "decay " + col("decayKey") + " opp " + col("oppShrinkKey") + " k " + col("kKey") + " prior " + col("priorKey") + " home " + col("homeKey") + " min " + (o.minDecay == null ? "-" : o.minDecay) + " pool " + [o.poolBand, o.poolMin, o.poolKeep].join("/");
+    return "decay " + col("decayKey") + " opp " + col("oppShrinkKey") + " k " + col("kKey") + " prior " + col("priorKey") + " home " + col("homeKey") + " min " + (o.minDecay == null ? "-" : o.minDecay) + " pool " + [o.poolBand, o.poolMin, o.poolKeep].join("/") + " vac " + col("vacKey") + " " + [o.vacMinutes, o.vacRecent, o.vacDecay].join("/");
   }
 
   /* ------------------------------------------------------------------ *
@@ -578,6 +707,8 @@
       expectedStat: (s, r, o) => expectedStat(s, r, m(o)),
       statOppFactor: (s, a, o) => statOppFactor(s, a, m(o)),
       statHomeFactor: (s, h, o) => statHomeFactor(s, h, m(o)),
+      statVacFactor: (s, c, o) => statVacFactor(s, c, m(o)),
+      absences: (o) => absences(m(o)),
       projectedStat: (s, r, o, c, b) => projectedStat(s, r, m(o), c, b),
       statEligible: (s, r, o, c) => statEligible(s, r, m(o), c),
       poolReads: (p, e, o) => poolReads(p, e, m(o)),
@@ -593,7 +724,7 @@
     DEFAULTS, STATS, LADDERS, RECENT_COLUMNS,
     logRow, statTotal, gameValue, statOpportunity,
     weightedStatTotal, weightedMinutes, weightedStatTotals, expectedStat,
-    statOppFactor, statHomeFactor, projectedStat, statEligible, lineFor,
+    statOppFactor, statHomeFactor, statVacFactor, absences, projectedStat, statEligible, lineFor,
     poolReads, empiricalOver, ladder,
     recentRow, recentLine, recentValues, recentHits,
     availability, parseRoster, terms, bind,

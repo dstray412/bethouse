@@ -162,6 +162,7 @@ test("slateDay: the league's day turns over at 6am Eastern, so a late tip belong
 
 import nba from "./nba.js";
 import nfl from "./nfl.js";
+import P from "./props.js";
 
 const close = (a, b, tol = 1e-9) => assert.ok(Math.abs(a - b) < tol, `expected ${a} ≈ ${b} (tol ${tol})`);
 /* A season record from per-game lines [min, pts, reb, ast, tpm], oldest first. */
@@ -373,13 +374,15 @@ test("parseRoster: a flat list of athletes with the team's code, his position an
 test("terms: one short string that moves when any term a projection reads moves", () => {
   const base = nba.terms();
   assert.equal(typeof base, "string");
-  assert.ok(base.length < 140, "it is written on every row of the record");
+  assert.ok(base.length < 180, "it is written on every row of the record");
   for (const st of Object.values(nba.STATS)) for (const k of [st.decayKey, st.oppShrinkKey, st.kKey, st.priorKey, st.homeKey]) {
     assert.notEqual(nba.terms({ [k]: 0.123 }), base, `${k} is in it`);
   }
   assert.notEqual(nba.terms({ minDecay: null }), base);
   /* The pool is not in a projection but it is in every chance, and the record reads by era. */
   for (const k of ["poolBand", "poolMin", "poolKeep"]) assert.notEqual(nba.terms({ [k]: 7 }), base, `${k} is in it`);
+  for (const st of Object.values(nba.STATS)) assert.notEqual(nba.terms({ [st.vacKey]: 0.123 }), base, `${st.vacKey} is in it`);
+  for (const k of ["vacMinutes", "vacRecent", "vacDecay"]) assert.notEqual(nba.terms({ [k]: 7 }), base, `${k} is in it`);
   assert.equal(nba.bind({ ptsDecay: 0.5 }).terms(), nba.terms({ ptsDecay: 0.5 }));
 });
 
@@ -393,10 +396,81 @@ test("bind: the same model under other constants, an explicit opts still winning
 });
 
 /* ------------------------------------------------------------------ *
+ * Teammates out
+ * ------------------------------------------------------------------ */
+
+/* One team's night: who played and for how long. */
+const night = (id, mins) => ({ id, home: { team: "T" }, away: { team: "U" }, players: Object.entries(mins).map(([pid, min]) => ({ id: pid, team: "T", min })) });
+const FULL = { a: 30, b: 30, c: 30, d: 10 };
+
+test("absences: the rotation minutes out over the rotation minutes in, among those in the team's recent games", () => {
+  const A = nba.absences({ vacMinutes: 20, vacRecent: 3 });
+  assert.equal(A.ratio("T", (id) => id === "a"), 0, "a team with no games has no rotation to be missing from");
+  for (let i = 0; i < 4; i++) A.add(night("g" + i, FULL));
+  close(A.ratio("T", (id) => id === "a"), 30 / 60);
+  close(A.ratio("T", (id) => id === "a" || id === "b"), 60 / 30);
+  assert.equal(A.ratio("T", (id) => id === "d"), 0, "ten minutes a game is not the rotation: his absence moves nobody");
+  assert.equal(A.ratio("T", () => false), 0);
+  assert.equal(A.ratio("T", () => true), 0, "nobody left in is no ratio, not infinity");
+  assert.deepEqual(A.group("T").map((m) => m.id).sort(), ["a", "b", "c"]);
+  // He leaves the group once the team has played vacRecent games without him: the others' lines hold his absence by then.
+  for (let i = 0; i < 3; i++) A.add(night("x" + i, { b: 36, c: 36, d: 12 }));
+  assert.equal(A.ratio("T", (id) => id === "a"), 0);
+  assert.deepEqual(A.group("T").map((m) => m.id).sort(), ["b", "c"]);
+});
+
+test("absences: a new season starts the rotation again, and keeps what a player has seen", () => {
+  const A = nba.absences({ vacMinutes: 20, vacRecent: 3 });
+  for (let i = 0; i < 4; i++) A.add({ ...night("g" + i, FULL), season: 2026 });
+  A.add({ ...night("x", { b: 36, c: 36, d: 12 }), season: 2026 });
+  const seen = A.seen("b");
+  assert.ok(seen > 0);
+  // `a` left over the summer. Opening night without him is not a night he sat out.
+  A.add({ ...night("o1", { b: 36, c: 36, d: 12 }), season: 2027 });
+  assert.deepEqual(A.group("T").map((m) => m.id).sort(), ["b", "c"]);
+  assert.equal(A.ratio("T", (id) => id === "a"), 0);
+  assert.ok(A.seen("b") > 0 && A.seen("b") < seen, "the opener counted as a full night, on top of what he had seen");
+});
+
+test("absences: the change is tonight's ratio against what his own recent games already held, and never a cut", () => {
+  const A = nba.absences({ vacMinutes: 20, vacRecent: 3, vacDecay: 0.85 });
+  assert.equal(A.change("b", 0.5), 0, "a player with no games has seen nothing to compare with");
+  for (let i = 0; i < 4; i++) A.add(night("g" + i, FULL));
+  assert.equal(A.seen("b"), 0, "four full nights");
+  close(A.change("b", 0.5), 0.5, 1e-9);
+  // One night without `a`: b's line has now seen some of it, so the same absence is less of a change.
+  A.add(night("x0", { b: 36, c: 36, d: 12 }));
+  assert.ok(A.seen("b") > 0 && A.seen("b") < 0.5);
+  const after = A.change("b", A.ratio("T", (id) => id === "a"));
+  assert.ok(after > 0 && after < 0.5, `${after} is between nothing and the whole of it`);
+  close(after, (1 + A.ratio("T", (id) => id === "a")) / (1 + A.seen("b")) - 1);
+  // Everyone back: the report's silence is not evidence, so the term never takes anything away.
+  assert.equal(A.change("b", 0), 0);
+  assert.equal(A.seen("a"), 0, "`a` sat: the night is not in his own games");
+});
+
+test("the teammate-out factor: 1 + strength × the change, on the projection and never the gate", () => {
+  const rec = steady(20);
+  const base = nba.statEligible("pts", rec, null, {});
+  const up = nba.statEligible("pts", rec, null, { vacRec: 0.4 });
+  close(up.vacFactor, 1 + nba.DEFAULTS.ptsVac * 0.4);
+  close(up.exp, base.exp * up.vacFactor);
+  assert.equal(base.vacFactor, 1);
+  assert.equal(nba.statEligible("pts", rec, { ptsVac: 0 }, { vacRec: 0.4 }).vacFactor, 1, "a strength of 0 is off");
+  assert.equal(nba.statEligible("pts", rec, null, { vacRec: -0.4 }).vacFactor, 1, "never a cut");
+  assert.equal(nba.statEligible("pts", rec, { ptsVac: 1 }, { vacRec: 9 }).vacFactor, 1.5, "capped");
+  // A bench player does not reach the board because a starter is out.
+  const bench = steady(20, [32, 6, 1, 1, 0]);
+  assert.equal(nba.statEligible("pts", bench, null, {}), null);
+  assert.equal(nba.statEligible("pts", bench, { ptsVac: 1 }, { vacRec: 2 }), null);
+  for (const st of Object.values(nba.STATS)) assert.ok(st.vacKey in nba.DEFAULTS, `${st.vacKey} is a DEFAULTS key`);
+});
+
+/* ------------------------------------------------------------------ *
  * Season lines, the walk and the pools: what the board and the replay share
  * ------------------------------------------------------------------ */
 
-import { seasonLines, walk, poolEntries, gaveUp, seasonOf } from "./fetch-nba.mjs";
+import { seasonLines, walk, sat, poolEntries, gaveUp, seasonOf } from "./fetch-nba.mjs";
 
 const pl = (id, team, min, pts, reb = 0, ast = 0, tpm = 0) => ({ id, name: "P" + id, team, min, pts, reb, ast, tpm });
 const gm = (id, date, season, home, away, players, more = {}) => ({ id, date, season, type: 2, home: { team: home, score: 100 }, away: { team: away, score: 90 }, players, ...more });
@@ -448,6 +522,20 @@ test("walk: each day sees only the games before it, from this season and last", 
   const late = [...walk(games, nba, { from: "20261102" })];
   assert.deepEqual(late.map((d) => d.day), ["20261102"]);
   assert.equal(late[0].lines.players.get("a").pts, 30);
+});
+
+test("walk: each day carries the absences as they stood before it, and who sat tonight is the replay's to say", () => {
+  const games = [];
+  for (let i = 0; i < 6; i++) games.push(gm("g" + i, `2026-11-${String(i + 1).padStart(2, "0")}T00:00Z`, 2027, "ATL", "BOS", [pl("a", "ATL", 30, 20), pl("b", "ATL", 30, 20), pl("z", "BOS", 30, 20)]));
+  games.push(gm("last", "2026-11-09T00:00Z", 2027, "ATL", "BOS", [pl("b", "ATL", 38, 30), pl("z", "BOS", 30, 20)]));
+  /* `absent` is one object the walk keeps feeding, so each day is read as it is handed over. */
+  let day = null, seen = null, b = null, z = null;
+  for (const d of walk(games, nba)) { day = d.day; seen = d.absent.seen("b"); const vac = sat(d.absent, d.games[0]); b = vac("b"); z = vac("z"); }
+  assert.equal(seen, 0, "six full nights before the last one; that night is not in yet");
+  close(b, 1, 1e-9); // `a` played thirty of the sixty rotation minutes and is not in the box
+  assert.equal(z, 0, "the other bench is whole");
+  // `from` skips the pricing, not the history the absences are counted from.
+  for (const d of walk(games, nba, { from: day })) close(sat(d.absent, d.games[0])("b"), 1, 1e-9);
 });
 
 test("poolEntries: actual over the projection made before the game, for players at the pool's floor with three games behind them", () => {
@@ -555,6 +643,40 @@ test("boardPayload: the roster places him, the report lists him, a long absence 
   const D2 = boardPayload({ history: { games: more }, slate, day: "20261123", model: nba, now: NOW });
   assert.equal(D2.players.some((p) => p.id === "ATL1"), false, "absent from his team's last six games");
   assert.equal(D2.players.some((p) => p.id === "ATL2"), true);
+});
+
+test("boardPayload: a rotation teammate ruled out is on the rows of those still in, by name, and on nobody else's", () => {
+  const games = league4();
+  const injuries = { NY2: { name: "PNY2", team: "NY", pos: "G", status: "Out", detail: "Knee" }, ATL2: { name: "PATL2", team: "ATL", pos: "G", status: "Day-To-Day" } };
+  const D = boardPayload({ history: { games }, slate, day: "20261123", model: nba, now: NOW, injuries });
+  const by = Object.fromEntries(D.players.map((p) => [p.id, p]));
+  // NY2 plays 20 of NY's 54 rotation minutes and has not missed a game: NY1 has seen none of it.
+  close(by.NY1.vac.r, 20 / 34, 0.002);
+  assert.deepEqual(by.NY1.vac.o, ["PNY2"]);
+  assert.equal(by.NY2.vac, undefined, "the player ruled out carries none");
+  assert.equal(by.ATL1.vac, undefined, "day-to-day is not out: nothing is taken from a listing that may play");
+  // The board's projection, the tracker's and the book comparison's all read the row.
+  const ctx = { oppFactor: nba.allowOf(D.teamFactors, "ATL", "pts"), home: false };
+  const plain = nba.statEligible("pts", by.NY1, null, ctx), moved = nba.statEligible("pts", by.NY1, null, { ...ctx, vacRec: by.NY1.vac.r });
+  assert.ok(moved.exp > plain.exp);
+  assert.equal(playerRows(nba, D, by.NY1, D.games[0]).find((r) => r.prop === "pts").line, nba.lineFor(moved.exp), "the tracker");
+  close(P.siteChance(nba, D, by.NY1, "pts", 10.5).exp, moved.exp);
+  // Ruled out, and since traded away: he is not missing from the team he left.
+  const roster = new Map(D.players.map((p) => [p.id, { id: p.id, team: p.team }]));
+  roster.set("NY2", { id: "NY2", team: "BOS" });
+  const Dt = boardPayload({ history: { games }, slate, day: "20261123", model: nba, now: NOW, injuries, roster });
+  assert.equal(Dt.players.find((p) => p.id === "NY1").vac, undefined);
+  // No report, no term.
+  const D0 = boardPayload({ history: { games }, slate, day: "20261123", model: nba, now: NOW });
+  assert.equal(D0.players.some((p) => p.vac), false);
+});
+
+test("the pools do not carry the term: a ratio is against the projection without it, as the replay measured", () => {
+  const games = league4();
+  const days = [...walk(games, nba)];
+  const d = days[days.length - 1];
+  const want = poolEntries("pts", d.games[0], d.lines, nba.bind({ ptsVac: 0 }));
+  assert.deepEqual(poolEntries("pts", d.games[0], d.lines, nba.bind({ ptsVac: 1 })), want);
 });
 
 test("boardPayload: no slate is an empty board, not a missing one", () => {
