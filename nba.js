@@ -162,18 +162,55 @@
     ptsFloor: 8, rebFloor: 3, astFloor: 2, tpmFloor: 1, praFloor: 14,
 
     /*
-     * Pools: a game enters at this expectation or above (half the
-     * board's floor), and a player's over is read off this share of the
-     * pool nearest his projection. The whole pool (0) is the worst thing
-     * measured here, Δ/SE +10 to +27 against a quarter on every prop
-     * with bands 5 to 10pp off: a ten-point scorer and a thirty-point
-     * one do not share a shape. Half is worse too (+2 to +13); a tenth
-     * to a third is inside the noise of a quarter.
+     * THE POOL (README, "The pool: how near, how long"). A game enters
+     * at the pool floor or above (half the board's floor) with three
+     * games behind the player (fetch-nba.mjs poolEntries), and since
+     * 2026-12-10 two things about how it is read are different, each
+     * measured under the rule on fixed lines, fit 2024-25, validation
+     * 2025-26 and 2026-27 to 2026-12-09:
+     *
+     *   how near   the games by players projected within poolBand of HIS
+     *              projection, and the nearest poolMin when the band
+     *              holds fewer. It had been the quarter of the pool
+     *              nearest him, which reaches a long way down from a
+     *              thirty-point scorer: nobody else is projected there.
+     *   how long   poolKeep games, most of a season. At 6,000 the pool
+     *              was the last six weeks, so every November it was read
+     *              off October, when the league plays under last
+     *              season's lines, and the board ran cold: said − hit at
+     *              its own line was −2.2, −3.7 and −3.0 points in
+     *              November 2024, 2025 and 2026.
+     *
+     * Paired Brier Δ/SE against the pool before, fit / validation:
+     *
+     *                     pts            reb            ast            tpm            pra
+     *   both, shipped    -3.4 / -6.2    -3.4 / -2.0    -2.3 / -6.8    -1.8 / -5.7    -4.9 / -5.6
+     *   the band alone   -0.9 / -2.5    -2.1 / -0.1    -1.1 / -1.1    +2.1 / -2.9    -4.6 / -4.4
+     *   12,000 alone     -1.7 / -4.9    -2.5 / -0.4    +0.8 / -6.8    -2.2 / -3.8    -1.5 / -4.0
+     *   20,000 alone     -0.6 / -6.7    -2.6 / -2.0    +0.7 / -7.1    -2.8 / -4.9    -0.7 / -5.1
+     *
+     * No band moves worse by more than 1.4pp. Neither half clears on
+     * all five alone; together they do. 12,000 is what the data file
+     * carries under its 1 MB ceiling.
+     *
+     * DEAD, measured the same day: a pool of the board's own players
+     * only (statEligible as the gate). It reads well at the model's own
+     * lines and fails on fixed ones, worse on the fit window for points
+     * (+2.6), and for threes on both (+5.6 / +4.0): the narrower pool is
+     * too sure of itself at a line that sits away from the projection,
+     * which is where a book's line is when the book knows something.
+     * October itself is untouched and still runs two to five points
+     * warm; that is the projection, not the pool.
+     *
+     * The share is what poolReads falls back to with poolBand at 0. The
+     * whole pool (band 0, share 0) is the worst thing measured here,
+     * Δ/SE +10 to +27 against a quarter on every prop.
      */
+    poolBand: 0.15, poolMin: 300,
+    /* TODO(simplify): poolKeep 12000 is the data file's 1 MB ceiling (764 KB on a thirteen-game night), not the best value; 20000 measured better on validation. Raise it, and POOL_GAMES with it, when the pools move out of nba-data.js. */
+    poolKeep: 12000,
     ptsPoolFloor: 4, rebPoolFloor: 1.5, astPoolFloor: 1, tpmPoolFloor: 0.5, praPoolFloor: 7,
     ptsPoolShare: 0.25, rebPoolShare: 0.25, astPoolShare: 0.25, tpmPoolShare: 0.25, praPoolShare: 0.25,
-    /* The most recent games a pool keeps: what the data file can carry under the 1 MB ceiling, and what the replay prices off. */
-    poolKeep: 6000,
     /* A rung is shown and recorded between this chance and one minus it. */
     ladderEdge: 0.02,
   };
@@ -382,12 +419,32 @@
    * 3. The over
    * ------------------------------------------------------------------ */
 
-  /** The ratios an over is read off: the stat's share of a levelled pool nearest `expected`, or the whole of a flat one. */
+  /** The first index of an ascending array at or past `x`. */
+  function lowerBound(a, x) {
+    let lo = 0, hi = a.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (a[mid] < x) lo = mid + 1; else hi = mid; }
+    return lo;
+  }
+
+  /**
+   * The ratios an over is read off. A flat pool whole. A levelled one:
+   * the games by players projected within poolBand of `expected` (a
+   * share of his own projection, both edges in), or the nearest poolMin
+   * when the band holds fewer; with poolBand at 0, the stat's share of
+   * the pool nearest him.
+   */
   function poolReads(pool, expected, opts) {
     if (!pool) return [];
     if (Array.isArray(pool)) return pool;
     if (!Array.isArray(pool.exp) || !Array.isArray(pool.ratio)) return [];
     const o = merged(opts);
+    const band = num(o.poolBand), e = num(expected);
+    if (band > 0 && e > 0) {
+      const from = lowerBound(pool.exp, e * (1 - band));
+      let to = lowerBound(pool.exp, e * (1 + band));
+      while (to < pool.exp.length && pool.exp[to] <= e * (1 + band)) to++;
+      return to - from >= num(o.poolMin) ? pool.ratio.slice(from, to) : core.poolNear(pool, e, num(o.poolMin));
+    }
     const st = STATS[pool.stat];
     const share = st ? num(o[st.poolShareKey]) : 0;
     if (!(share > 0)) return pool.ratio;
@@ -497,12 +554,13 @@
    * row with it, so the record reads by era and the page can tell a
    * data file built under other constants. Derived, so a constant that
    * moves cannot leave it behind; one string and not sixteen keys
-   * because a nightly slate writes it six hundred times.
+   * because a nightly slate writes it six hundred times. The pool is
+   * in no projection but in every chance, so it closes the string.
    */
   function terms(opts) {
     const o = merged(opts);
     const col = (key) => Object.keys(STATS).map((s) => o[STATS[s][key]]).join("/");
-    return "decay " + col("decayKey") + " opp " + col("oppShrinkKey") + " k " + col("kKey") + " prior " + col("priorKey") + " home " + col("homeKey") + " min " + (o.minDecay == null ? "-" : o.minDecay);
+    return "decay " + col("decayKey") + " opp " + col("oppShrinkKey") + " k " + col("kKey") + " prior " + col("priorKey") + " home " + col("homeKey") + " min " + (o.minDecay == null ? "-" : o.minDecay) + " pool " + [o.poolBand, o.poolMin, o.poolKeep].join("/");
   }
 
   /* ------------------------------------------------------------------ *

@@ -271,7 +271,7 @@ test("statOppFactor: 1 without an allowance or a strength, clamped like the foot
   assert.equal(nba.statOppFactor("pts", 0.1, { ptsOppShrink: 1 }), 0.6);
 });
 
-test("empiricalOver: read off the pool, a flat one whole and a levelled one at the stat's share nearest the projection", () => {
+test("empiricalOver: read off the pool, a flat one whole and, with no band, a levelled one at the stat's share nearest the projection", () => {
   // Flat: half the games doubled, half were nothing.
   assert.equal(nba.empiricalOver(20, 19.5, [2, 2, 0, 0]), 0.5);
   assert.equal(nba.empiricalOver(20, 19.5, []), null);
@@ -281,11 +281,33 @@ test("empiricalOver: read off the pool, a flat one whole and a levelled one at t
   for (let i = 0; i < 50; i++) { exp.push(5); ratio.push(0); }
   for (let i = 0; i < 50; i++) { exp.push(30); ratio.push(2); }
   const pool = nba.sortedPool(exp, ratio, "pts");
-  assert.equal(nba.empiricalOver(30, 29.5, pool, { ptsPoolShare: 0.5 }), 1, "a thirty-point projection reads the thirty-point games");
-  assert.equal(nba.empiricalOver(5, 4.5, pool, { ptsPoolShare: 0.5 }), 0);
-  assert.equal(nba.empiricalOver(30, 29.5, pool, { ptsPoolShare: 0 }), 0.5, "a share of 0 reads the whole pool");
-  assert.equal(nba.poolReads(pool, 30, { ptsPoolShare: 0.5 }).length, 50);
+  assert.equal(nba.empiricalOver(30, 29.5, pool, { poolBand: 0, ptsPoolShare: 0.5 }), 1, "a thirty-point projection reads the thirty-point games");
+  assert.equal(nba.empiricalOver(5, 4.5, pool, { poolBand: 0, ptsPoolShare: 0.5 }), 0);
+  assert.equal(nba.empiricalOver(30, 29.5, pool, { poolBand: 0, ptsPoolShare: 0 }), 0.5, "a share of 0 reads the whole pool");
+  assert.equal(nba.poolReads(pool, 30, { poolBand: 0, ptsPoolShare: 0.5 }).length, 50);
   assert.equal(nba.poolSize(pool), 100);
+});
+
+test("poolReads: the games by players projected within the band of his projection, and the nearest poolMin when the band holds fewer", () => {
+  // Projections 1 to 100, each game's ratio its own projection so a read can be told by what it holds.
+  const exp = Array.from({ length: 100 }, (_, i) => i + 1);
+  const pool = nba.sortedPool(exp, exp.slice(), "pts");
+  const sorted = (a) => [...a].sort((x, y) => x - y);
+  // 20 within 10%: 18 to 22, the edges in.
+  assert.deepEqual(sorted(nba.poolReads(pool, 20, { poolBand: 0.1, poolMin: 3 })), [18, 19, 20, 21, 22]);
+  // The band is a share of HIS projection, so a star's is wider in points and a bench player's narrower.
+  assert.deepEqual(sorted(nba.poolReads(pool, 80, { poolBand: 0.1, poolMin: 3 })), [72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88]);
+  // Fewer in the band than poolMin: the nearest poolMin, whatever their distance.
+  assert.deepEqual(sorted(nba.poolReads(pool, 20, { poolBand: 0.1, poolMin: 9 })), [16, 17, 18, 19, 20, 21, 22, 23, 24]);
+  // Past the top of the pool there is nobody in the band at all.
+  assert.deepEqual(sorted(nba.poolReads(pool, 500, { poolBand: 0.1, poolMin: 2 })), [99, 100]);
+  // A pool smaller than poolMin is read whole.
+  assert.equal(nba.poolReads(pool, 20, { poolBand: 0.1, poolMin: 1000 }).length, 100);
+  // The shipped model reads by band (the README's NBA section says why), and bind carries it.
+  assert.ok(nba.DEFAULTS.poolBand > 0 && nba.DEFAULTS.poolMin > 0);
+  assert.deepEqual(sorted(nba.bind({ poolBand: 0.1, poolMin: 3 }).poolReads(pool, 20)), [18, 19, 20, 21, 22]);
+  // The over is read off the same games.
+  assert.equal(nba.empiricalOver(20, 19.5, pool, { poolBand: 0.1, poolMin: 3 }), nba.poolReads(pool, 20, { poolBand: 0.1, poolMin: 3 }).filter((r) => 20 * r > 19.5).length / 5);
 });
 
 test("the pool math is nfl.js's own, not a second copy", () => {
@@ -356,6 +378,8 @@ test("terms: one short string that moves when any term a projection reads moves"
     assert.notEqual(nba.terms({ [k]: 0.123 }), base, `${k} is in it`);
   }
   assert.notEqual(nba.terms({ minDecay: null }), base);
+  /* The pool is not in a projection but it is in every chance, and the record reads by era. */
+  for (const k of ["poolBand", "poolMin", "poolKeep"]) assert.notEqual(nba.terms({ [k]: 7 }), base, `${k} is in it`);
   assert.equal(nba.bind({ ptsDecay: 0.5 }).terms(), nba.terms({ ptsDecay: 0.5 }));
 });
 
@@ -494,6 +518,11 @@ test("boardPayload: tonight's games, the players on them with a line, the pools,
   }
   assert.deepEqual(D.model, { terms: nba.terms() });
   assert.ok(D.teamFactors.NY.allow.pts > 0);
+});
+
+test("boardPayload: a pool is the most recent poolKeep games, no more", () => {
+  const D = boardPayload({ history: { games: league4() }, slate, day: "20261123", model: nba.bind({ poolKeep: 20 }), now: NOW });
+  for (const stat of Object.keys(nba.STATS)) assert.equal(nba.poolSize(D.pools[stat]), 20, stat);
 });
 
 test("boardPayload: the board's number is the replay's number, the log or the file", () => {

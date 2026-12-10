@@ -3057,6 +3057,108 @@ against the projection made *before* that game (`fetch-nba.mjs walk`,
 function, called by both. A ratio against a line that already holds the
 game is narrower than anything the board will face.
 
+### The pool: how near, how long
+
+**2026-12-10.** The first fifteen days of the record (2026-11-23 to
+2026-12-08, 87 games) said the board was wrong, and where. Read with
+whole games resampled, so one player's five props do not count as five
+witnesses:
+
+- **At its own line it ran cold:** said 43.0%, hit 44.8%, a miss of
+  1.9 points (95% interval 0.2 to 3.7).
+- **On the ladder it underrated what was likely:** rungs it called 50 to
+  65% hit 62.1%, 65 to 80% hit 77.4%, 80 to 90% hit 90.1%. Each of those
+  is four to five points low and none of the intervals reaches zero.
+  Rungs under 35% were right to within a point.
+- **Against a book it overstated every pick:** 2,705 settled picks said
+  59.2%, the book's price said 49.4%, and 52.4% won. See the last
+  paragraph; this section does not fix that one.
+
+The replay reproduces the first two on the same games to a tenth of a
+point (5,079 rows in both, the same line on 4,906 of them), so it was
+never the pipeline. It is the calendar. The pool was the last 6,000
+games of a prop, about six weeks, so every November the overs were read
+off October, when the league plays under lines that are mostly last
+season's and lands under them. Said minus hit at the board's own line,
+all five props, by month:
+
+| before → after | October | November | December | January |
+|---|---|---|---|---|
+| 2024-25 | +3.5 → +4.5 | −2.2 → −1.2 | −0.4 → −0.7 | +0.1 → −0.3 |
+| 2025-26 | +1.4 → +2.3 | −3.7 → −2.8 | +1.1 → +0.1 | −0.8 → −0.7 |
+| 2026-27 | +4.6 → +5.2 | −3.0 → −1.6 | | |
+
+(After is the reading shipped below. November gives back a point to a
+point and a half of its two to four, not all of it.)
+
+Two things about how a pool is read changed, together (`nba.js`, "THE
+POOL"): an over is read off the games by players projected **within 15%
+of his projection** (the nearest 300 when the band holds fewer), where
+it had been the quarter of the pool nearest him, which reaches a long
+way down from a thirty-point scorer; and a pool keeps **12,000 games**,
+most of a season. Under the rule, on fixed lines, fit 2024-25,
+validation 2025-26 and 2026-27 to 2026-12-09, paired Brier Δ/SE:
+
+| | points | rebounds | assists | threes | pts+reb+ast |
+|---|---|---|---|---|---|
+| both (shipped), fit / validation | −3.4 / −6.2 | −3.4 / −2.0 | −2.3 / −6.8 | −1.8 / −5.7 | −4.9 / −5.6 |
+| the band alone | −0.9 / −2.5 | −2.1 / −0.1 | −1.1 / −1.1 | +2.1 / −2.9 | −4.6 / −4.4 |
+| 12,000 alone | −1.7 / −4.9 | −2.5 / −0.4 | +0.8 / −6.8 | −2.2 / −3.8 | −1.5 / −4.0 |
+| 20,000 alone | −0.6 / −6.7 | −2.6 / −2.0 | +0.7 / −7.1 | −2.8 / −4.9 | −0.7 / −5.1 |
+
+No band moves worse by more than 1.4pp on either window (threes reach a
+90 to 100% band the old reading never did: 34 rows, 6.1pp off). Neither
+half clears on all five alone. 12,000 is what the data file carries
+under its 1 MB ceiling: the board file is about 760 KB on a
+thirteen-game night, from 490.
+
+```sh
+node backtest-nba.mjs --fixed-lines --from 2026 --set poolBand=0 --set poolKeep=6000 --dump base.json
+node backtest-nba.mjs --fixed-lines --from 2026 --dump cand.json
+node compare-stats.mjs base.json cand.json      # and again with --from 2025 --to 2025
+```
+
+On the validation window at the model's own lines the worst ladder rung
+is now 1.1pp off (3+ assists, said 63.6%, hit 64.7%) where it was 2.6
+(2+ assists). On the fifteen live days, replayed under both readings (the replay's
+old figure is 1.8 where the record's is 1.9, four rows apart): the miss
+at the line goes from 1.8 points to 0.8 (interval −1.0 to 2.4, so no longer told
+from zero), and the rungs called 50 to 90% from 4.3 to 5.0 points low to
+2.5 to 2.8 low. **Halved, not gone**: those intervals still exclude
+zero, and a pool of 20,000 would take more of it if the file could
+carry one.
+
+**Dead, measured the same day.** A pool of the board's own players only
+(`statEligible` as the pool's gate; the handoff note of 2026-11-24
+called it untried). At the model's own lines it is the best thing
+measured. On fixed lines it is worse on the fit window for points
+(Δ/SE +2.6) and for threes on both (+5.6 / +4.0). A narrower pool is
+surer of itself at a line that sits away from the projection, and that
+is where a book's line is when the book knows something. **The own-line
+exam passed it on all five props and would have shipped it**; that is
+what fixed lines are for, on a pool change as much as on a projection
+change. Thinning a longer pool to fit the file (every second to fourth
+game of 24,000 to 36,000) failed the fit window on points or assists.
+
+**What this does not fix.**
+
+- **The picks against a book.** Re-priced under the new reading, the
+  2,705 logged picks say 58.5% where the same replay under the old
+  reading says 59.1% (the record logged 59.2%), against 52.4% won:
+  an overstatement of 6.1 points (interval 3.3 to 8.9) from 6.8. Those
+  picks were chosen by the old reading, which flatters the new one, so
+  call it unchanged. Regressing results on the gap, about a quarter of
+  the model's disagreement with the book shows up in what happened
+  (0.27, interval 0.03 to 0.52), and at a gap of 18 points or more the
+  model said 71.2% and 47.9% won. That is not a pool error. It is what
+  the book knows about tonight and the board does not, first of all who
+  is out and whose minutes that makes. A chance shrunk toward the
+  book's by that quarter would be honest about it, and is not built:
+  fifteen days is one window, and the rule wants two.
+- **October.** The first weeks of a season run 1.4 to 4.6 points warm
+  on the old reading and half a point to a point warmer on the new. That is the
+  projection carrying last season's line into a new one, not the pool.
+
 ### The pipeline
 
 `.github/workflows/refresh-nba.yml` runs hourly from late morning through

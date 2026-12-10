@@ -38,6 +38,36 @@ calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
+## 2026-12-10: the NBA pool reads by band and keeps most of a season
+
+**Asked:** "prove to me the model is wrong", then "fix the model". The
+proof and the fix are in the README, "The pool: how near, how long".
+
+**Shipped:** `nba.js` `poolBand` 0.15, `poolMin` 300, `poolKeep` 12000
+(was the nearest quarter of 6,000). `poolReads` is the only function
+that changed; every consumer (board, tracker, props, replay) goes
+through it. The terms string now ends `pool 0.15/300/12000`, so the
+record's rows split by era at this commit and a board file built under
+the old reading is flagged stale until the next refresh.
+`fetch-nba.mjs POOL_GAMES` 900; the replay's walk starts a season before
+its window. Clears the rule on all five props, both windows, fixed
+lines.
+
+**Not fixed, and said so in the README:** the picks overstate against a
+book by about six points whichever way the pool is read; October runs
+warm. **Dead:** a pool of board players only (fails on fixed lines).
+
+**Next, in order of what the record points at:** a teammate-out term
+(the box scores say who sat, so the replay can measure one with
+hindsight; the board would only know the injury report); then, once
+the props record has a second window, the shrink of a pick's chance
+toward the book's.
+
+**Also 2026-12-08:** `props.test.mjs` took the first eligible player on
+the live board for its pricing test and failed the NBA refresh four
+times when that player was listed Out. It now takes the first one not
+ruled out.
+
 ## 2026-11-24, later: props are live, the NBA is in, picks are tagged
 
 **Live:** the owner added `PROPLINE_API_KEY`; the first NFL run fetched

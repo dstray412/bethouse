@@ -438,8 +438,8 @@ export function pickSlate(days) {
 
 /* A player absent from more than this many of his team's games running is not in its rotation today, whatever his season line says. */
 const ABSENT = 5;
-/* The pools are the most recent poolKeep games of each prop, about fourteen a game for the thinnest (assists), so the walk that fills them starts this many games back: across the summer if it has to, as the replay's pools do. */
-const POOL_GAMES = 450;
+/* The pools are the most recent poolKeep games of each prop, about sixteen a game for the thinnest (threes: 14,978 in the 900 games to 2026-12-09), so the walk that fills them starts this many games back: across the summer if it has to, as the replay's pools do. 900 games fill a poolKeep up to about 14,000; raise this with it. */
+const POOL_GAMES = 900;
 
 /**
  * Everything the page needs for one slate, from the cache and what the

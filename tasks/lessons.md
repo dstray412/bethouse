@@ -790,3 +790,19 @@ looking. The same trap as `.more` (the Research dropdown painted as a
 `.card`, `.row`) is checked against every other element that wears it
 before it gets a box property, and a new page is looked at in a browser
 before it ships, not only counted.
+
+## A pool change is graded on fixed lines too (2026-12-10)
+
+A pool made of the board's own players only beat the shipped pool on all
+five NBA props, both windows, at the model's own lines, and I built it,
+with tests, before running `compare-stats.mjs`. On fixed lines it was
+worse on the fit window for points and worse on both for threes. I had
+reasoned that a change which moves no projection moves no line, so the
+own-line pairing was already exact, and the rule's fixed-line clause did
+not apply. The pairing was exact; the exam was still the easy one. Own
+lines only ever ask about a line centred on the projection, and a pool
+can be right there and wrong everywhere else.
+
+**Rule:** the verdict on any change to a chance, the pool included, is
+`compare-stats.mjs` on two `--fixed-lines` dumps, and it is run before
+the change is built into the model, not after.

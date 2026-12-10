@@ -111,8 +111,8 @@ const levelled = (stat) => {
 /* The lines graded: under, at and over the projection, the multiples the football replay uses, each through the model's own line rule (lineFor), so the middle one is the line the board offers and the tracker records. */
 const MULTS = [0.6, 0.8, 1.0, 1.25, 1.6];
 
-/* The pools want the most recent poolKeep games, so the walk starts filling them in the February before the window opens and stops when it closes: the same pools the full walk would hold by opening night, without pricing two seasons nobody is grading. */
-const WALK_FROM = `${(FROM || firstGraded) - 1}0201`;
+/* The pools want the most recent poolKeep games, most of a season, so the walk starts filling them at the opening of the season before the window and stops when the window closes: the pools the board would hold (fetch-nba.mjs POOL_GAMES), without pricing seasons nobody is grading. */
+const WALK_FROM = `${(FROM || firstGraded) - 2}1001`;
 for (const d of walk(games, M, { from: WALK_FROM })) {
   if (TO && d.season > TO) break;
   if (inWindow(d.season)) {

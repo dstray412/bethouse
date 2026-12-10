@@ -48,8 +48,11 @@
  * It makes no requests.
  */
 import { readFileSync, existsSync } from "node:fs";
-import nba from "./nba.js";
+import shippedNow from "./nba.js";
 import { walk, contextFor, HISTORY_FILE } from "./fetch-nba.mjs";
+
+/* This reprints the 2026-11-24 measurement, so it reads the pool as it was read then: the quarter of 6,000 nearest. The reading changed on 2026-12-10 (nba.js, "THE POOL"). */
+const nba = shippedNow.bind({ poolBand: 0, poolKeep: 6000 });
 
 if (!existsSync(HISTORY_FILE)) { console.error(`No ${HISTORY_FILE}. Run: node fetch-nba.mjs --history --seasons 2024,2025,2026,2027`); process.exit(1); }
 const games = JSON.parse(readFileSync(HISTORY_FILE, "utf8")).games;
@@ -67,7 +70,7 @@ const shareOf = (v) => Object.fromEntries(STATS.map((s) => [nba.STATS[s].poolSha
 
 /* The variants. `model` prices; `deflate` is fitted below and applied to the shipped model's projection. */
 const VARIANTS = [
-  { id: "shipped", model: nba },
+  { id: "as of 11-24", model: nba },
   { id: "K 4", model: nba.bind(kOf(4)) },
   { id: "K 8", model: nba.bind(kOf(8)) },
   { id: "K 16", model: nba.bind(kOf(16)) },
