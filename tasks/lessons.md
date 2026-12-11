@@ -813,3 +813,32 @@ split it, and six replays graded every season. Fit and validation
 printed identical tables, which is the only reason it was caught. The
 rule stands as written: flags literal on each line, and the dump's
 `window` header read before any number.
+
+## A cron schedule is a request, not a clock (2026-12-10)
+
+`props.yml` asked for a run an hour on game days and GitHub ran it 30
+times in 14 days. Nobody looked, so "the close" on 3,500 picks was an
+early price and the record's closing-line figures measured nothing.
+
+**Rule:** when a number depends on a job running at a time, count the
+runs (`gh run list --workflow <file> --json createdAt`) before believing
+the schedule in the file. If the timing matters, a running job keeps the
+time and dispatches (`clock.mjs`); a cron only has to start it.
+
+## A new class name is checked against the sheet first (2026-12-10)
+
+The nav's More menu was `details.more`, and `.more` was already the
+"Show 20 more" button: the menu rendered as a full-width box. A second
+one the same day: `slipprice` was a name an old test forbids.
+
+**Rule:** `grep -n "\.<name>\b" board.css *.test.mjs` before using a
+class name.
+
+## A bar set from a record is reported on that record with the caveat (2026-12-10)
+
+The pick bar moved to 10 points because the 5-to-10 group lost money,
+and the headline was then recomputed over the same picks. It reads
++5.0% where it read −1.1%.
+
+**Rule:** when a cut is chosen from the record, say so beside the number
+and name the date from which it is a forward test.

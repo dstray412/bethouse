@@ -1912,7 +1912,8 @@ did not.
 
 **The rules a pick is held to.**
 
-- A pick is the side the gap favours at 5 points or more, **one per
+- A pick is the side the gap favours at **10 points or more** (5 until
+  2026-12-10; 5 to 10 is still logged, as a test group), **one per
   player and prop**, at whichever book a unit expects most from, logged
   only before kickoff, at the line and price on file. The other book
   never becomes a second pick. (The first live run, before this rule,
@@ -2887,6 +2888,117 @@ the box score cannot; on these props, the pool of real outcomes had
 already priced most of what it sees.
 
 ---
+
+## Tonight, the book's line, My bets (2026-12-10)
+
+The owner's review of the site, twelve items, built in one pass. What a
+reader sees changed more than what the model does: the only number that
+moved is the bar for a pick.
+
+| page | what it is now |
+|---|---|
+| `index.html` | **Tonight's picks.** One list of every prop the site logs, NFL and NBA, for games not yet started: the bet in a book's words, book and price, our chance against the book's, the gap. Sorted by gap. Log bet and Track on every row. |
+| `nfl.html`, `nba.html` | A row sits **at the book's line** by default (Low, Projection and High are still there), sorted by gap, with who he plays and when, a game filter, and started games marked and last. The card leads with the book's line, price, our chance there and the gap, and has Log bet and Track. |
+| `bets.html` | **My bets**: the bet log and the live tracker in one page. A bet keeps its side, line, price, book and stake, shows a live count (the NBA included) and what it made. |
+| `record.html` | Money first: a short table a sport, week by week. The replay and calibration tables are under "How it's checked". |
+| `teams.html` | One Teams page: a card a game (both cheat sheets, the matchup) or the two tables. `defence.html`, `offence.html` and `live.html` are redirect stubs. |
+| `slate.html` | The old home: the slate cards, the glossary, the top plays and the research tabs. |
+
+**The nav is one row and one copy.** Tonight, NFL, NBA, My bets, Record
+and More (Parlays, Teams, Consistency, Slate; Baseball too while it is
+out of season, by `nav.js`'s calendar). `nav.js` writes it into an empty
+`<nav class="mnav">`; it was static markup on thirteen pages.
+
+**The pick bar is 10 points** (`props.js PICK_GAP`). The live record set
+it: 445 NFL picks at a gap of 5 to 10 returned −6.5%, 301 at 10 to 20
++1.8%, 102 over 20 +14.4%. A gap of 5 to 10 is still logged, as a test
+group the headline leaves out (`tierOf`; `reportOf` reports it as
+`test`). The record is re-read under the new bar, not restarted: every
+pick already carried its gap. That makes the headline's +5.0% over 403
+NFL picks a number chosen after seeing it; the test is the weeks from
+here. The NBA's own table does not support the same cut (5 to 10: −2.0%
+over 1,712; 10 to 20: +1.0% over 882; over 20: −0.7% over 111), and the
+bar is applied there because the owner asked for one rule.
+
+**One list, three readers.** `props.js bestQuote` picks the book for a
+player and prop (of the books that clear 5 points, the one a unit expects
+most from) and `slate()` lists them. The tracker logs from it, Tonight
+shows it, and a board row and its card read the same quote, so the pick
+on screen is the pick on the record.
+
+**A bet at a book's line** (`bets.js`): a leg with `side`, `line`,
+`price`, `book`; a bet with `stake`. `outcomeOf` settles it the way a
+book does (over wins above the line, landing on a whole-number line is a
+push, no line in the final box score is a void); `money` pays the price
+on a win and costs the stake on a loss; a parlay pays the product of its
+standing legs' prices. Settlement happens on `bets.html`, off ESPN's
+final box score, while the page is open: nothing is stored anywhere but
+the browser, which is why the page asks for an Export. A bet with no
+stake or an unpriced leg counts in the win rate and in no money figure.
+
+**Live NBA.** ESPN's cdn box score serves the NBA to a browser with
+`access-control-allow-origin: *` (checked 2026-12-10), so `live.js` has
+`basketballLine` and the NBA card offers Track. A track or a bet at a
+line counts toward the line: an over is reached past it, an under is
+lost the moment the count passes it.
+
+**One chance a line on the card.** The card used to print "over 25.5
+hits 45%" in its head and "25+ hits 50%" in the ladder: two lines that
+read as one. Over 25.5 is 26 or more, so the book's line is now a rung
+(`o25.5`, tagged book) read off the same games, the ladder says "N+
+means N or more", and the projection band no longer repeats a chance the
+book's band already gives.
+
+**A team with no game this week is on no view** (week 14: DAL, ARI),
+as `consistency.html` already had it. The tile counts the players who
+have a game and says how old the board and the prices are.
+
+**The game-day clock** (`clock.mjs`, `.github/workflows/clock.yml`).
+GitHub does not keep the cron schedules on this repository: `props.yml`
+asks for a run an hour on game days and got 30 runs in 14 days
+(2026-11-27 to 12-10). So a pick's "close" was a price from two hours
+out at the median, **no NFL close was ever read within 30 minutes of a
+kickoff** (the NBA: 80 of 2,705), and the NFL board was a day old on a
+Sunday. A workflow started by `workflow_dispatch` does start at once, so
+one long job keeps time and dispatches the others: a prices read 6 to 25
+minutes before every start (either league; `props.yml` takes a
+`league`), the NFL board every two hours on a game day, the NBA's
+hourly. It runs only while a game starts inside 14 hours, hands over to
+a new run of itself after five and a quarter hours, and writes nothing.
+To stop it, disable the workflow. **Not verified:** how reliably the
+hourly cron starts a clock on a day none is running; read the Actions
+tab after the first full weekend, and `record.html`'s closing line
+sentence, which counts the closes read inside 30 minutes.
+
+**The opener on a game line is this site's own.** ESPN's `open` is
+undated and in 2026 is no longer the week's opener (a spread sat more
+than 6 points from it in 17 of 163 games, against 5 of 536 in 2024-25),
+which is where MIA +5.5 → +15.5, NE −4.5 → +4.5 and LV +5.5 → −3 came
+from: the week's first build already had +16.5, +4.5 and −3. The board's
+line now carries the first line this site's own build saw for the game,
+with the time of that build, carried from one data file to the next
+(`fetch-football.mjs firstSeen`); the history cache keeps the feed's
+number, so `experiment-lines.mjs` still measures what it measured. The
+"Line movement" table further up was measured on seasons when the feed's
+open behaved like a week-of number and has not been re-run. The Spread &
+total view is a schedule now, in kickoff order with no rank: every side
+on it is 50 to 52% by construction, and one at 52% or under says "coin
+flip".
+
+**Parlays.** A leg is "N or more", the over of N − 0.5, so it has a
+price on file only when that is the book's main line, or it is a
+touchdown (`props.js legPrice`); every other leg says **unpriced**, and a
+slip is priced only when every leg is. The tracker records a leg's price
+on a suggested slip where one is on file, and the record reports a
+unit's return over the slips priced on every leg (`track-football.mjs
+parlayReturn`). No slip before 2026-12-10 carried a price, so that
+figure starts empty. A same-game slip's product of single prices is more
+than a book pays.
+
+**Not done.** Prices for the alternate lines a parlay leg sits at (the
+feed marks them `milestone`; the parser skips them, and keeping them is
+a question for the provider's terms). A week-by-week table for baseball.
+The slate page still calls itself the home in places.
 
 ## Known gaps
 

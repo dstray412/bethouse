@@ -13,7 +13,7 @@ commit you are reading and how old the data on disk is.
 
 ## Where things are
 
-**Twelve pages** (eleven until 2026-11-23, when the NBA board was added;
+**Ten pages in the nav and a game preview since 2026-12-10** (the table below is the list before that day; the entry "the site reorganised around the book's line" has the new one). Twelve until then (eleven until 2026-11-23, when the NBA board was added;
 thirteen until 2026-10-16, when the college football and PGA Tour boards
 were removed):
 
@@ -37,6 +37,50 @@ Zero dependencies, no build step, no server, no API key. `node --test` with
 calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
+
+## 2026-12-10, night: the site reorganised around the book's line
+
+**Asked:** the owner's ranked list of twelve fixes (free sources only).
+README, "Tonight, the book's line, My bets".
+
+**Shipped, by the list's numbers:**
+1. `index.html` is Tonight's picks (`props.js slate`, `tonightHtml`); the
+   old home is `slate.html`.
+2. Board rows at the book's line, gap sort, game filter, start times,
+   started games last (`football-board.js bookOf`, `bookCells`).
+3. The card leads with the book; its line is a rung; Log bet and Track
+   on both boards.
+4. `props.js PICK_GAP` 10; 5 to 10 is `tier: "test"` in the report.
+5. `refresh-nfl.yml` game-day crons; the tile says the board's age; a
+   team with no game is off every view.
+6. `bets.html` is My bets with the live tracker in it (`bets.js`
+   `outcomeOf`, `money`, `setStake`; `live.js basketballLine`,
+   `lineOf`, `stateOf`). `live.html` is a stub.
+7. `nav.js` writes the one nav row.
+8. `record.html` money first (`props.js moneyHtml`,
+   `track-football.mjs summarisePicks` for the sides' weeks);
+   `clock.mjs` + `clock.yml` for closes near the start.
+9. `fetch-football.mjs firstSeen`; the game view is a schedule.
+10. `props.js legPrice`, `parlay-page.js` price tags,
+    `track-football.mjs parlayReturn`.
+11. `teams.html` By game / All teams; two stubs.
+12. Short notes, "How this works" folds, plain labels.
+
+**Read before trusting it:**
+- The clock has not run a weekend yet. Check the Actions tab and the
+  record page's closing-line sentence after Sunday.
+- The 10-point bar was set from the record it is now reported on. The
+  NBA's gap table does not support it.
+- `nfl-data.js` on disk still carries the feed's undated opens until the
+  next NFL build writes `open.seen`.
+- The board and card tests in `dom.test.mjs` for item 2 and 3, the clock
+  tests and the first-seen test were written in the same step as the
+  code, not before it. Items 4, 6 (`bets.js`, `live.js`), 8, 10 were
+  test-first.
+
+**Next:** alternate-line prices for parlay legs (terms first); make the
+5-to-10 test group visible on the boards as such; phone layout of the
+board row is tight at 390px.
 
 ## 2026-12-10, later: a teammate out is in the NBA projection
 
