@@ -512,6 +512,7 @@ test("a leg says its price or that it has none; a slip pays the product only whe
   assert.match(PP.legLine(l1, { price }), /<span class="px">DK −150<\/span>/);
   assert.match(PP.legLine(leg(3, "recs", 4, 0.7), { price }), /<span class="px none">unpriced<\/span>/);
   assert.match(PP.legLine(l1, {}), /<span class="px none">unpriced<\/span>/, "a page with no price file still says so");
+  assert.doesNotMatch(PP.legLine(l1, { home: true }), /class="px/, "the slate's strip has no price file and must not call a priced leg unpriced");
   const combined = { prob: 0.4, adjusted: 0.4, correlation: "none", distinctGames: 2, lift: 1 };
   const all = PP.slipHtml({ legs: [l1, l2], combined }, null, { price });
   const pays = (1 + 100 / 150) * 2.2 - 1;

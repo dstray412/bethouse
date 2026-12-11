@@ -727,6 +727,8 @@ test("setStake: the stake on one bet, changed before it settles and never after"
   const b = bookBet();
   assert.equal(bets.setStake([b], b.key, 25)[0].stake, 25);
   assert.equal(bets.setStake([b], b.key, "abc")[0].stake, 10, "not money: left alone");
+  /* Cleared, the stake comes off: a bet logged at the default unit can be taken out of the money figures (code review, 2026-12-10). */
+  for (const none of ["", 0, "0"]) assert.equal("stake" in bets.setStake([b], b.key, none)[0], false, JSON.stringify(none));
   const won = bets.applyResults([b], { "401|3202|pts|over22.5": 1 });
   assert.equal(bets.setStake(won, b.key, 500)[0].stake, 10, "a settled bet's stake is history");
 });
@@ -734,4 +736,23 @@ test("setStake: the stake on one bet, changed before it settles and never after"
 test("recordPaths: a bet at a book's line settles off the live box score, so it asks for no record file", () => {
   assert.deepEqual(bets.recordPaths([bookBet()]), []);
   assert.deepEqual(bets.recordPaths([bookBet({ league: "NFL", prop: "recyds" })]), []);
+});
+
+/* Code review, 2026-12-10. Oracle: a book's rule. It voids a bet on a player who did not play; one who dressed and recorded nothing is graded at zero. A football box
+   score lists only players with a stat, so "not in the box" cannot tell those apart, and the page must not settle money on a guess. */
+test("settleable: a final box score settles a bet at a line, except a football player it has no line for, which is the bettor's to mark", () => {
+  assert.equal(bets.settleable(bookLeg(), 23, "basketball"), true);
+  assert.equal(bets.settleable(bookLeg(), null, "basketball"), true, "a basketball box lists everyone who dressed: no line is a man who did not play, a void");
+  assert.equal(bets.settleable(bookLeg({ league: "NFL", prop: "recs" }), 3, "football"), true);
+  assert.equal(bets.settleable(bookLeg({ league: "NFL", prop: "recs" }), null, "football"), false);
+  assert.equal(bets.settleable({ gamePk: 1, playerId: 2, prop: "recyds", rung: 30, league: "NFL" }, 40, "football"), false, "a rung leg is graded by the tracker's record file, which knows who was scratched");
+});
+
+test("markLeg: the bettor's own word on a leg nothing could settle, first grade wins", () => {
+  const b = bookBet({ league: "NFL", prop: "recs", line: 2.5 });
+  const lost = bets.markLeg([b], b.key, bets.legKey(b.legs[0]), 0);
+  assert.equal(lost[0].actual, 0); assert.equal(lost[0].manual, true); assert.equal(bets.money(lost[0]), -10);
+  assert.equal(bets.markLeg(lost, b.key, bets.legKey(b.legs[0]), 1)[0].actual, 0, "a settled bet was re-marked");
+  assert.equal(bets.markLeg([b], b.key, bets.legKey(b.legs[0]), "void")[0].void, true);
+  assert.equal(bets.markLeg([b], b.key, bets.legKey(b.legs[0]), "maybe")[0].actual, undefined);
 });

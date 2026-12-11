@@ -848,7 +848,8 @@ test("moneyHtml: money first, a short table: the picks, then a row a week, the t
   assert.match(rows[2], /Week of Nov 24\|214\|46\.7%\|\+11\.8%/);
   assert.match(rows[3], /Week of Dec 1\|189\|49\.7%\|−2\.7%/);
   assert.ok(rows.some((r) => /Test group.*\|445\|37\.8%\|−6\.5%/.test(r)), "the test group has no row of its own");
-  assert.ok(rows.some((r) => /Spread picks\|186\|48\.9%\|−8\.4%/.test(r)));
+  /* The lead row is the weeks under it, not the season (code review, 2026-12-10): one week since the props began, 16 picks, 8 won, -4.5%. */
+  assert.ok(rows.some((r) => /Spread picks\|16\|50%\|−4\.5%/.test(r)), "the sides' lead row does not match its weeks: " + rows.join(" / "));
   assert.ok(rows.some((r) => /Week of Nov 26\|16\|50%\|−4\.5%/.test(r)), "a side's week since the props began is missing");
   assert.ok(!rows.some((r) => /Nov 20/.test(r)), "a week from before the props record began is in a table that says since Nov 24");
   assert.match(h, /none of the closing prices was read within 30 minutes/, "the closing-line caveat is not said");
@@ -919,4 +920,33 @@ test("legPrice: a leg is priced when its line is the book's main line, or it is 
   assert.deepEqual(P.legPrice(payload, D12, mc, "td", null, NOW), { book: "draftkings", price: 140 });
   assert.equal(P.legPrice(payload, { ...D12, week: 13 }, mc, "recyds", 69, NOW), null, "another week's prices");
   assert.equal(P.legPrice(null, D12, mc, "td", null, NOW), null);
+});
+
+/* From the code review of 2026-12-10. Oracle: the clock's own purpose (exactly one clock alive, and one that can start a day whose board is not on file yet). */
+import { standDown } from "./clock.mjs";
+test("standDown: of two clocks that start together exactly one stops, the later one; a clock past its life is not a clock", () => {
+  const t0 = Date.parse("2026-12-13T12:07:00Z"), iso = (ms) => new Date(ms).toISOString();
+  const runs = [{ databaseId: 11, createdAt: iso(t0) }, { databaseId: 12, createdAt: iso(t0 + 20e3) }];
+  assert.equal(standDown(runs, 11, t0 + 60e3), null, "the earlier of two stood down as well: no clock left");
+  assert.equal(standDown(runs, 12, t0 + 60e3).databaseId, 11);
+  /* Same second: the lower run id is the clock. */
+  const tie = [{ databaseId: 21, createdAt: iso(t0) }, { databaseId: 22, createdAt: iso(t0) }];
+  assert.equal(standDown(tie, 21, t0), null); assert.equal(standDown(tie, 22, t0).databaseId, 21);
+  /* A run older than a clock's life is finishing its handover, not keeping time. */
+  assert.equal(standDown([{ databaseId: 5, createdAt: iso(t0 - 320 * 60e3) }, { databaseId: 6, createdAt: iso(t0) }], 6, t0), null);
+  assert.equal(standDown([], 1, t0), null);
+});
+
+test("plan: a league in season whose board lists no game still to start gets its board rebuilt, so the clock can see tomorrow; out of season it is left alone", () => {
+  const t = (s) => Date.parse(s), now = t("2026-12-11T15:00:00Z");
+  const last = { nflProps: 0, nbaProps: 0, nflBoard: now - 30 * 60e3, nbaBoard: t("2026-12-10T23:47:00Z") };
+  /* The NBA file still holds last night's slate: nothing ahead on it, and it is fifteen hours old. */
+  let p = plan(now, { nfl: [t("2026-12-14T18:00:00Z")], nba: [] }, last, { nfl: true, nba: true });
+  assert.deepEqual(p.dispatch, [{ workflow: "refresh-nba.yml", league: "nba", why: "empty" }]);
+  /* Asked for a moment ago: not again until the gap has passed. */
+  p = plan(now, { nfl: [], nba: [] }, { ...last, nbaBoard: now - 20 * 60e3 }, { nfl: true, nba: true });
+  assert.deepEqual(p.dispatch, []);
+  p = plan(now, { nfl: [], nba: [] }, last, { nfl: true, nba: false });
+  assert.deepEqual(p.dispatch, [], "a league out of season is rebuilt for nothing");
+  assert.deepEqual(plan(now, { nfl: [], nba: [] }, last).dispatch, [], "with no calendar given nothing is assumed to be in season");
 });

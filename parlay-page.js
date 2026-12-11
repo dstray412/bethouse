@@ -203,7 +203,7 @@
   const BOOK_SHORT = { draftkings: "DK", fanduel: "FD" };
   const american = (a) => (a > 0 ? "+" : "\u2212") + Math.abs(Math.round(a));
   const priceOf = (l, h) => { const got = h && typeof h.price === "function" ? h.price(l) : null; return got && isFinite(got.price) && Math.abs(got.price) >= 100 ? got : null; };
-  const priceTag = (l, h) => { const got = priceOf(l, h); return got ? '<span class="px">' + esc(BOOK_SHORT[got.book] || got.book) + " " + american(got.price) + "</span>" : '<span class="px none">unpriced</span>'; };
+  const priceTag = (l, h) => { if (h && h.home) return ""; const got = priceOf(l, h); return got ? '<span class="px">' + esc(BOOK_SHORT[got.book] || got.book) + " " + american(got.price) + "</span>" : '<span class="px none">unpriced</span>'; };
   const decimalOf = (a) => (a > 0 ? 1 + a / 100 : 1 + 100 / -a);
 
   function legLine(l, helpers) {

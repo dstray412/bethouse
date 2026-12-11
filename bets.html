@@ -35,6 +35,8 @@ table.bdown .gap.up{color:var(--good)} table.bdown .gap.down{color:var(--bad)}
 .keep{border:1px solid color-mix(in srgb,var(--warn) 45%,transparent);border-radius:var(--r-btn);background:var(--surface);padding:10px 14px;margin:0 0 16px;font-size:14px;color:var(--muted);max-width:none}
 .keep button{font:inherit;font-size:13px;font-weight:600;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-btn);padding:5px 10px;cursor:pointer;margin-left:8px}
 #livesec{margin-bottom:18px}
+.cmark{margin-top:8px;font-size:13px;color:var(--muted)}
+.cmark button{font:inherit;font-size:13px;font-weight:600;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-btn);padding:4px 10px;margin-right:6px;cursor:pointer}
 .daymeta{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 footer{max-width:56ch}
 footer button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:12px;padding:0}
@@ -511,7 +513,7 @@ function renderFooter(){
     'so clearing site data clears it — which is what Export is for.'));
   f.appendChild(el('div', null,
     'Money counts only bets with a stake and a price on every leg; a bet without them still counts in the win rate. ' +
-    'A bet at a book\'s line settles off ESPN\'s final box score: over the line wins, on it is a push, no line for the player is a void.'));
+    'A bet at a book\'s line settles off ESPN\'s final box score: over the line wins, on it is a push. A basketball player with no line did not play, and the bet is void; a football box score cannot tell an inactive player from one with no stat, so that bet asks you to mark it.'));
 
   var line = el('div');
   line.style.marginTop = '9px';
@@ -621,6 +623,8 @@ function settleLive(){
   var results = {}, any = false;
   live.items.forEach(function(t){
     if(t.from !== 'bet' || !t.progress || t.progress.state !== 'post' || !t.progress.fetched || t.progress.stale) return;
+    /* Not every final box score can settle a bet: bets.js settleable says which (a football player with no line is the bettor's to mark). */
+    if(!T.settleable(t.leg, t.progress.value, t.sport)) return;
     var got = T.outcomeOf(t.leg, t.progress.value);
     if(got != null){ results[T.legKey(t.leg)] = got; any = true; }
   });
@@ -692,6 +696,16 @@ function renderLive(){
     card.appendChild(num);
     var foot = el('div','cfoot');
     foot.appendChild(el('span', null, (p.fetched ? (p.detail || (p.state === 'pre' ? 'scheduled' : '')) : 'feed not read yet') + (p.stale ? ' · feed not answering, showing its last answer' : '')));
+    /* A final game with no box score line for a football player: he may have been inactive (void) or played without a stat (the over lost). The bettor says which. */
+    if(t.from === 'bet' && p.state === 'post' && p.fetched && !p.stale && t.leg.side && !T.settleable(t.leg, p.value, t.sport)){
+      var ask = el('div','cmark'); ask.appendChild(document.createTextNode('No box score line for him. Mark it: '));
+      [['Won', 1], ['Lost', 0], ['Void', 'void']].forEach(function(m){
+        var mb = el('button', null, m[0]); mb.type = 'button';
+        mb.addEventListener('click', function(){ BETS = T.markLeg(BETS, t.bet.key, T.legKey(t.leg), m[1]); persist(); live.items = liveItems(); render(); renderLive(); });
+        ask.appendChild(mb);
+      });
+      card.appendChild(ask);
+    }
     if(t.from === 'track'){
       var x = el('button','cx','×'); x.type = 'button'; x.setAttribute('aria-label', 'Stop tracking ' + t.name);
       x.addEventListener('click', function(){

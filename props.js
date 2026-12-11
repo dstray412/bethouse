@@ -711,8 +711,13 @@
     for (const k of Object.keys(names)) {
       const g = o.sides && o.sides[k];
       if (!g || !g.n) continue;
-      rows += tr(names[k], g.n, g.rate, g.roi, "lead");
-      for (const w of g.weeks || []) if (!R.since || w.week >= R.since) rows += tr(weekName(w.week), w.n, w.rate, w.roi, "wk");
+      /* The lead row is the weeks under it: the table says "since", and a season's figure above two weeks' rows is a different claim. A file with no weeks keeps its whole-record figure. */
+      const wk = (g.weeks || []).filter((w) => !R.since || w.week >= R.since);
+      if (g.weeks && !wk.length) continue;
+      const n = wk.reduce((t, w) => t + w.n, 0), won = wk.reduce((t, w) => t + w.won, 0), priced = wk.reduce((t, w) => t + (w.roiN || 0), 0);
+      const roi = priced ? Math.round(10 * wk.reduce((t, w) => t + (w.roi || 0) * (w.roiN || 0), 0) / priced) / 10 : null;
+      rows += g.weeks ? tr(names[k], n, n ? Math.round((1000 * won) / n) / 10 : null, roi, "lead") : tr(names[k], g.n, g.rate, g.roi, "lead");
+      for (const w of wk) rows += tr(weekName(w.week), w.n, w.rate, w.roi, "wk");
     }
     const a = R.all;
     const close = a.nearClosed

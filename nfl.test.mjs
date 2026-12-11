@@ -2100,6 +2100,14 @@ test("firstSeen: the opener on the board's line is the first line this site's ow
   // A game the last file had no line for is first seen now; no line at all stays none.
   assert.equal(firstSeen(feed, { line: null, built: "x" }, "2026-12-10T15:20:00Z").open.seen, "2026-12-10T15:20:00Z");
   assert.equal(firstSeen(null, null, "x"), null);
+  /* A build whose odds request for a game failed writes no line; the opener rides on the game (`opener`) until a line is back (code review, 2026-12-10). */
+  const { carriedOpener } = await import("./fetch-football.mjs");
+  assert.deepEqual(carriedOpener({ line: first }), first.open);
+  assert.deepEqual(carriedOpener({ line: null, opener: first.open }), first.open, "a second failed build dropped it");
+  assert.equal(carriedOpener({ line: { open: { spread: 5.5, total: 46.5 }, spread: 15.5 } }), null, "the feed's undated open was carried as ours");
+  assert.equal(carriedOpener(null), null);
+  const back = firstSeen({ ...feed, spread: 17.5 }, { line: null, opener: first.open, built: "2026-12-11T12:20:00Z" }, "2026-12-12T12:20:00Z");
+  assert.deepEqual(back.open, first.open, "the opener was lost across a build with no line");
   // The parser still keeps what the feed said: the history cache and experiment-lines.mjs measure it.
   const am = (x) => ({ american: x });
   const raw = parseOdds({ items: [{ provider: { name: "Draft Kings" }, spread: 15.5, overUnder: 40.5,

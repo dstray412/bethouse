@@ -494,11 +494,18 @@ async function weekSchedule(league, season, week) {
  * `prev` is the game as the last data file had it: `{ line, built }`, the
  * line on that file and when the file was built.
  */
+/** The dated opener the last data file carried for a game: on its line, or on the game itself when that build had no line for it. Null for none, and for the feed's undated open. */
+export function carriedOpener(prev) {
+  const o = prev && ((prev.line && prev.line.open) || prev.opener);
+  return o && o.seen ? o : null;
+}
+
 export function firstSeen(line, prev, now) {
   if (!line) return line;
   const { open: _feed, ...rest } = line;
   const had = prev && prev.line;
-  const open = had && had.open && had.open.seen ? { spread: had.open.spread, total: had.open.total, seen: had.open.seen }
+  const kept = carriedOpener(prev);
+  const open = kept ? { spread: kept.spread, total: kept.total, seen: kept.seen }
     : had && (Number.isFinite(had.spread) || Number.isFinite(had.total)) ? { spread: had.spread, total: had.total, seen: prev.built || now }
     : { spread: line.spread, total: line.total, seen: now };
   return { ...rest, open };
@@ -1044,7 +1051,7 @@ export async function buildBoard(league, history) {
     if (existsSync(league.dataFile)) {
       const w = {}; new Function("window", readFileSync(league.dataFile, "utf8"))(w);
       const D0 = w[league.dataGlobal];
-      for (const g of (D0 && D0.games) || []) before.set(String(g.id), { line: g.line || null, built: D0.generated || null });
+      for (const g of (D0 && D0.games) || []) before.set(String(g.id), { line: g.line || null, opener: g.opener || null, built: D0.generated || null });
     }
   } catch { /* a first build */ }
   const lines = new Map();
@@ -1173,7 +1180,8 @@ export async function buildBoard(league, history) {
       ...(g.homeId ? { homeId: g.homeId } : {}), ...(g.awayId ? { awayId: g.awayId } : {}),
       ...(g.venue ? { venue: g.venue } : {}),
       ...(weather[g.id] || {}),
-      ...(lines.has(g.id) ? { line: lines.get(g.id) } : {}),
+      /* No line this build (the odds request failed, or the game has started): the opener already seen rides on the game, so the next build that does get a line still knows it. */
+      ...(lines.has(g.id) ? { line: lines.get(g.id) } : carriedOpener(before.get(String(g.id))) ? { opener: carriedOpener(before.get(String(g.id))) } : {}),
     })),
     ratings,
     teamFactors,

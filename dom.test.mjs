@@ -2858,3 +2858,14 @@ test("a board with a book's prices: rows by gap, a started game last and marked,
   const own = app.__rows.find((x) => x.p.id === "a");
   assert.equal(own.atBook, false); assert.equal(own.line, nfl.lineFor(own.exp, 1));
 });
+
+/* Every page's own script has to parse. A reworded sentence with a bare apostrophe inside a single-quoted string stopped
+   nfl.html mounting on 2026-12-10 with 780 tests green: nothing here had ever run a page's inline script through a parser. */
+test("every page's inline scripts parse", () => {
+  for (const f of readdirSync(DIR).filter((x) => /\.html$/.test(x) && !/^mock-/.test(x))) {
+    for (const m of src(f).matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+      // eslint-disable-next-line no-new-func
+      assert.doesNotThrow(() => new Function(m[1]), f + ": an inline script does not parse");
+    }
+  }
+});

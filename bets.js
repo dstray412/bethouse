@@ -170,6 +170,7 @@
       /* What was put on it, in whatever money the bettor counts in. Only a positive number is a stake. */
       extra && extra.stake != null && isFinite(extra.stake) && Number(extra.stake) > 0 ? { stake: Number(extra.stake) } : {},
       extra && extra.push === true ? { push: true } : {},
+      extra && extra.manual === true ? { manual: true } : {},
       extra && extra.actual != null
         ? { actual: Number(extra.actual), gradedAt: extra.gradedAt || new Date().toISOString() }
         : (extra && extra.void === true) || allVoid
@@ -379,7 +380,37 @@
   /** The stake on one open bet, changed; a settled bet's stake is history and anything that is not money is ignored. */
   function setStake(list, key, stake) {
     const v = Number(stake);
-    return list.map((b) => (b.key === key && b.actual == null && !b.void && stake !== "" && stake != null && isFinite(v) && v > 0 ? Object.assign({}, b, { stake: v }) : b));
+    return list.map((b) => {
+      if (b.key !== key || b.actual != null || b.void) return b;
+      /* Cleared or zero: the stake comes off, and the bet leaves the money figures. */
+      if (stake === "" || stake === 0 || stake === "0") { const out = Object.assign({}, b); delete out.stake; return out; }
+      return stake != null && isFinite(v) && v > 0 ? Object.assign({}, b, { stake: v }) : b;
+    });
+  }
+
+  /**
+   * Whether a final box score may settle this leg on its own. A bet at a
+   * line, yes; except a football player the box score has no line for:
+   * it lists only players with a stat, so a man who dressed and caught
+   * nothing (a loss for his over) looks the same as one who was inactive
+   * (a void). A basketball box lists everyone who dressed, so no line
+   * there is a void. A rung leg is left to the tracker's record file,
+   * which knows who was scratched.
+   */
+  function settleable(leg, value, sport) {
+    if (!leg || !isSide(leg.side) || !isFinite(leg.line)) return false;
+    return !(sport === "football" && (value == null || !isFinite(Number(value))));
+  }
+
+  /** The bettor's own word on one open leg that nothing could settle: 1, 0 or "void". First grade wins; the bet is marked `manual`. */
+  function markLeg(list, betKey, key, verdict) {
+    if (verdict !== 1 && verdict !== 0 && verdict !== "void") return list.slice();
+    return list.map((b) => {
+      if (b.key !== betKey || b.actual != null || b.void) return b;
+      const res = {}; res[key] = verdict;
+      const out = applyResults([b], res)[0];
+      return out === b ? b : Object.assign({}, out, { manual: true });
+    });
   }
 
   /* Days that still hold something unsettled, newest first — the day you
@@ -577,6 +608,8 @@
     betPrice,
     money,
     setStake,
+    settleable,
+    markLeg,
     resultsFrom,
     settle,
     applyResults,
