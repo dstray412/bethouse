@@ -824,8 +824,8 @@ test("a side within two points of 50% is called a coin flip and dimmed; a side t
   assert.match(src(SHEET), /\.prob\.dim\{[^}]*color:var\(--muted\)/, "no rule dims a coin flip's side");
 });
 
-/* The board prints the open the data file carries and nothing else decides it: the fetcher keeps
-   an open only when the week could have moved from it (nfl.test.mjs, weekLine). characterization:
+/* The board prints the open the data file carries and nothing else decides it: the fetcher writes
+   as the opener the first line its own build saw (nfl.test.mjs, firstSeen). characterization:
    the arrow and the drawer's wording are the page's own and may change. */
 test("a game row prints open → now when the data file carries an open, and the line once when it does not", async () => {
   const lines = { g1: { spread: 15.5, total: 40.5 }, g2: { open: { spread: -3, total: 47.5 }, spread: -3.5, total: 47.5 } };

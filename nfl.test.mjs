@@ -2082,37 +2082,29 @@ test("parseOdds: keeps the opening line beside the current or closing one", asyn
    so the gap predates the week. And the cached history: in 2024-25 a spread closed more than
    6 points from its open in 5 of 536 games and a total in 2 of 534; in 2026 it is 17 and 11
    of 163. The feed has no timestamp, so distance is the only test there is. */
-test("weekLine: an open further from today's line than a line moves in a week is not kept as the week's opener", async () => {
-  const { weekLine, parseOdds } = await import("./fetch-football.mjs");
-  const line = (os, ot, s, t) => ({ open: { spread: os, total: ot, homeML: 200, awayML: -245 }, spread: s, total: t, book: "DraftKings" });
-  // The three games as the feed had them, home side.
-  for (const [name, l] of [["MIA", line(5.5, 46.5, 15.5, 40.5)], ["NE", line(-4.5, 43.5, 4.5, 39.5)], ["LV", line(5.5, 43.5, -3, 43.5)]]) {
-    const out = weekLine(l);
-    assert.equal("open" in out, false, name + ": the gap is still on the line as an opener");
-    assert.equal(out.spread, l.spread, name + ": the current line was touched");
-    assert.equal(out.total, l.total);
-    assert.equal(out.book, "DraftKings");
-    assert.ok(l.open, "the line that came in was mutated");
-  }
-  // One posting, one date: a total out of reach says the spread beside it is as old.
-  assert.equal("open" in weekLine(line(-7.5, 47.5, -9.5, 54.5)), false, "a seven-point total gap kept its opener");
-  // What a week does do is kept whole, a flip across pick'em included, and six points is inside the limit.
-  assert.deepEqual(weekLine(line(-3, 49.5, -3.5, 48.5)).open, { spread: -3, total: 49.5, homeML: 200, awayML: -245 });
-  assert.equal(weekLine(line(-1.5, 49.5, 2.5, 49.5)).open.spread, -1.5);
-  assert.equal(weekLine(line(0, 44.5, 6, 38.5)).open.spread, 0);
-  // A total the book never posted, then or now, is judged on the spread alone.
-  assert.equal(weekLine(line(-3, null, -3.5, 48.5)).open.spread, -3);
-  assert.equal(weekLine(line(-3, 49.5, -3.5, null)).open.spread, -3);
-  assert.equal("open" in weekLine(line(5.5, null, 15.5, 40.5)), false);
-  // No line, no open: nothing to judge, nothing invented.
-  assert.equal(weekLine(null), null);
-  assert.deepEqual(weekLine({ spread: -3, total: 44 }), { spread: -3, total: 44 });
-  // The parser itself still keeps what the feed said: the history cache and experiment-lines.mjs measure it.
+test("firstSeen: the opener on the board's line is the first line this site's own build saw, dated and carried forward; the feed's undated open never reaches the board", async () => {
+  const { firstSeen, parseOdds } = await import("./fetch-football.mjs");
+  const feed = { open: { spread: 5.5, total: 46.5, homeML: 200, awayML: -245 }, spread: 15.5, total: 40.5, book: "DraftKings" };
+  // The first build to see a game: nothing has moved yet, and the date is this build's.
+  const first = firstSeen(feed, null, "2026-12-08T23:33:00Z");
+  assert.deepEqual(first.open, { spread: 15.5, total: 40.5, seen: "2026-12-08T23:33:00Z" });
+  assert.equal(first.spread, 15.5); assert.equal(first.book, "DraftKings");
+  assert.ok(feed.open.homeML === 200, "the line that came in was mutated");
+  // A later build: the line has moved, the opener is the one already on file, with its date.
+  const later = firstSeen({ ...feed, spread: 16.5, total: 39.5 }, { line: first }, "2026-12-10T03:00:00Z");
+  assert.deepEqual(later.open, { spread: 15.5, total: 40.5, seen: "2026-12-08T23:33:00Z" });
+  assert.equal(later.spread, 16.5);
+  // A file from before this rule carries the feed's open and no date: its own line becomes the opener, dated when that file was built.
+  const old = firstSeen({ ...feed, spread: 16.5 }, { line: { open: { spread: 5.5, total: 46.5 }, spread: 15.5, total: 40.5 }, built: "2026-12-10T03:00:43Z" }, "2026-12-10T15:20:00Z");
+  assert.deepEqual(old.open, { spread: 15.5, total: 40.5, seen: "2026-12-10T03:00:43Z" });
+  // A game the last file had no line for is first seen now; no line at all stays none.
+  assert.equal(firstSeen(feed, { line: null, built: "x" }, "2026-12-10T15:20:00Z").open.seen, "2026-12-10T15:20:00Z");
+  assert.equal(firstSeen(null, null, "x"), null);
+  // The parser still keeps what the feed said: the history cache and experiment-lines.mjs measure it.
   const am = (x) => ({ american: x });
   const raw = parseOdds({ items: [{ provider: { name: "Draft Kings" }, spread: 15.5, overUnder: 40.5,
     homeTeamOdds: { open: { pointSpread: am("+5.5"), moneyLine: am("+200") } }, awayTeamOdds: { open: { pointSpread: am("-5.5"), moneyLine: am("-245") } }, open: { total: am("46.5") } }] });
-  assert.equal(raw.open.spread, 5.5, "the parser dropped the feed's number; the guard belongs on the board's line, not the cache's");
-  assert.equal("open" in weekLine(raw), false);
+  assert.equal(raw.open.spread, 5.5);
 });
 
 test("parseGame: keeps each side's team-level efficiency line", async () => {

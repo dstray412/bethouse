@@ -481,25 +481,27 @@ async function weekSchedule(league, season, week) {
  * LV +5.5 → -3 as movement when the first build of that week already had
  * +16.5, +4.5 and -3. The parser read the right fields, home side, one book.
  *
- * With no date, distance is the only test. An open more than OPEN_MAX_MOVE
- * from today's spread or total is dropped whole: the two were posted
- * together, so one out of reach dates the other. Nothing is put in its
- * place. A stale open that happens to sit within reach still gets through.
+ * So the board's line does not carry the feed's open at all. Its opener is
+ * the first line this site's own build saw for the game, with the time of
+ * that build, carried forward from one data file to the next: a number
+ * with a date, from one source. On the first build to see a game nothing
+ * has moved. (Until 2026-12-10 a distance guard dropped opens more than 6
+ * points away; a stale open inside 6 points still got through.)
  *
  * Here and not in parseOdds: the history cache keeps what the feed said,
  * which is what experiment-lines.mjs measured.
  *
- * TODO(simplify): a distance guard on an undated number. Replace it with the
- * first line our own build saw for the game, carried forward on the data
- * file, when the page needs a real week-of opener.
+ * `prev` is the game as the last data file had it: `{ line, built }`, the
+ * line on that file and when the file was built.
  */
-export const OPEN_MAX_MOVE = 6;
-export function weekLine(line) {
-  if (!line || !line.open) return line;
-  const far = (o, n) => Number.isFinite(o) && Number.isFinite(n) && Math.abs(n - o) > OPEN_MAX_MOVE;
-  if (!far(line.open.spread, line.spread) && !far(line.open.total, line.total)) return line;
-  const { open, ...rest } = line;
-  return rest;
+export function firstSeen(line, prev, now) {
+  if (!line) return line;
+  const { open: _feed, ...rest } = line;
+  const had = prev && prev.line;
+  const open = had && had.open && had.open.seen ? { spread: had.open.spread, total: had.open.total, seen: had.open.seen }
+    : had && (Number.isFinite(had.spread) || Number.isFinite(had.total)) ? { spread: had.spread, total: had.total, seen: prev.built || now }
+    : { spread: line.spread, total: line.total, seen: now };
+  return { ...rest, open };
 }
 
 /** The current (or, after the game, closing) pregame line for one game. */
@@ -1035,15 +1037,25 @@ export async function buildBoard(league, history) {
      line: the endpoint would return the in-play one, and a pick against
      that is a pick against the answer. */
   const now = new Date().toISOString();
+  /* The last data file's lines, by game: where each game's first-seen opener is carried from (firstSeen). No file, or one that will not read, is a first build. */
+  const before = new Map();
+  try {
+    /* The same relative path the build writes to at the end. */
+    if (existsSync(league.dataFile)) {
+      const w = {}; new Function("window", readFileSync(league.dataFile, "utf8"))(w);
+      const D0 = w[league.dataGlobal];
+      for (const g of (D0 && D0.games) || []) before.set(String(g.id), { line: g.line || null, built: D0.generated || null });
+    }
+  } catch { /* a first build */ }
   const lines = new Map();
   const open = up.games.filter((g) => !g.completed && g.date > now);
   const BATCH = 8;
   for (let i = 0; i < open.length; i += BATCH) {
     const chunk = open.slice(i, i + BATCH);
     const got = await Promise.all(chunk.map((g) => fetchLine(league, g.id)));
-    chunk.forEach((g, j) => { if (got[j]) lines.set(g.id, weekLine(got[j])); });
+    chunk.forEach((g, j) => { if (got[j]) lines.set(g.id, firstSeen(got[j], before.get(String(g.id)) || null, now)); });
   }
-  console.log(`  lines found for ${lines.size} of ${open.length} games not yet played, ${[...lines.values()].filter((l) => l.open).length} with an opening line the week could have moved from`);
+  console.log(`  lines found for ${lines.size} of ${open.length} games not yet played, ${[...lines.values()].filter((l) => l.open && l.open.seen !== now).length} with an opener carried from an earlier build`);
 
   /* The forecast at kickoff for the open outdoor games, where the league
      has a stadium table: wind and temperature on the game's panel, and

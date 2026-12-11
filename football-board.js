@@ -762,9 +762,10 @@
       var pts = k.side==='home'?k.line:-k.line;
       return team+' '+(pts>0?'+':'')+pts;
     };
-    /* "−3 → −3.5": where the line opened and where it is. A number that has
-       not moved is printed once. The fetcher keeps an open only when the
-       week could have moved from it (fetch-football.mjs weekLine). */
+    /* "−3 → −3.5": where the line stood when this site first saw the game
+       and where it is. A number that has not moved is printed once. The
+       opener is our own first build's (fetch-football.mjs firstSeen), not
+       the feed's undated "open", which in 2026 predates the week. */
     var fmtLine=function(v,plain){ return plain?String(v):((v>0?'+':'')+v); };
     var moveStr=function(open,now,plain){
       if(now==null) return '—';
@@ -971,8 +972,9 @@
           var L=r.g.line;
           if(L.open&&isFinite(L.open.spread)){
             var mv=L.spread-L.open.spread, tmv=(L.open.total!=null&&L.total!=null)?L.total-L.open.total:0;
-            t+='<tr><td>movement</td><td>'+(mv===0?'spread unmoved since it opened':
-              'spread moved <b>'+Math.abs(mv)+'</b> toward <b>'+esc(mv<0?r.h:r.a)+'</b> since it opened at '+fmtLine(L.open.spread))+
+            var seen=L.open.seen&&isFinite(Date.parse(L.open.seen))?' on '+esc(new Date(L.open.seen).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})):'';
+            t+='<tr><td>movement</td><td>'+(mv===0?'spread unmoved since this board first saw it'+seen:
+              'spread moved <b>'+Math.abs(mv)+'</b> toward <b>'+esc(mv<0?r.h:r.a)+'</b> since this board first saw it'+seen+' at '+fmtLine(L.open.spread))+
               (tmv?'; total moved <b>'+(tmv>0?'up':'down')+' '+Math.abs(tmv)+'</b> from '+L.open.total:'')+'</td></tr>';
           }
           /* The line itself, never its price: the spread and the total
