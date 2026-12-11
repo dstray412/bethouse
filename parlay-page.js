@@ -198,10 +198,18 @@
     return out;
   }
 
+  /* A leg's price where one is on file (`helpers.price`, props.js legPrice through the page), or the word "unpriced": a leg is a line sold
+     as a number and up, and only the book's main line and the touchdown have a price in the feed this site reads. */
+  const BOOK_SHORT = { draftkings: "DK", fanduel: "FD" };
+  const american = (a) => (a > 0 ? "+" : "\u2212") + Math.abs(Math.round(a));
+  const priceOf = (l, h) => { const got = h && typeof h.price === "function" ? h.price(l) : null; return got && isFinite(got.price) && Math.abs(got.price) >= 100 ? got : null; };
+  const priceTag = (l, h) => { const got = priceOf(l, h); return got ? '<span class="px">' + esc(BOOK_SHORT[got.book] || got.book) + " " + american(got.price) + "</span>" : '<span class="px none">unpriced</span>'; };
+  const decimalOf = (a) => (a > 0 ? 1 + a / 100 : 1 + 100 / -a);
+
   function legLine(l, helpers) {
     const h = helpers || {}, F = h.faces || null, league = h.league || "NFL";
     const face = F ? F.face(league, l.playerId, 24) : "";
-    return '<div class="leg"><div>' + face + esc(l.name) + ' <span class="lp">' + esc(l.team) + " vs " + esc(l.opp) + " · " + esc(l.propLabel) + '</span></div><div><span class="lp">' + pct(l.prob, 0) + "</span></div></div>" +
+    return '<div class="leg"><div>' + face + esc(l.name) + ' <span class="lp">' + esc(l.team) + " vs " + esc(l.opp) + " · " + esc(l.propLabel) + '</span></div><div>' + priceTag(l, h) + ' <span class="lp">' + pct(l.prob, 0) + "</span></div></div>" +
       '<div class="leg-line"><span>' + evidence(l).join(" · ") + "</span></div>";
   }
 
@@ -259,12 +267,12 @@
     for (const g of data.games || []) if (g && g.id != null) games[String(g.id)] = g;
     const kickoffs = (data.games || []).map((g) => g && g.date).filter(Boolean).sort();
     const recordDay = kickoffs.length ? String(kickoffs[0]).slice(0, 10) : undefined;
-    const legs = slip.legs.map((l) => { const g = games[String(l.gameId)]; return { gamePk: String(l.gameId), playerId: String(l.playerId), prop: l.prop, rung: l.rung, propLabel: l.propLabel, name: l.name, team: l.team, prob: l.prob, league: "NFL", kickoff: g && g.date ? String(g.date) : undefined, recordDay }; });
+    const legs = slip.legs.map((l) => { const g = games[String(l.gameId)], px = priceOf(l, o); return { gamePk: String(l.gameId), playerId: String(l.playerId), prop: l.prop, rung: l.rung, propLabel: l.propLabel, name: l.name, team: l.team, prob: l.prob, league: "NFL", kickoff: g && g.date ? String(g.date) : undefined, recordDay, ...(px ? { price: px.price, book: px.book } : {}) }; });
     const starts = legs.map((l) => (l.kickoff ? Date.parse(l.kickoff) : NaN)).filter(isFinite);
     const c = slip.combined, shown = c && c.adjusted != null ? c.adjusted : c ? c.prob : null;
     const date = starts.length ? localDay(Math.min.apply(null, starts)) : localDay(now);
     const stale = starts.filter((t) => t <= now).length;
-    return bets.parlay(legs, shown, date, stale > 0 ? { retro: true } : {});
+    return bets.parlay(legs, shown, date, Object.assign(stale > 0 ? { retro: true } : {}, o.stake > 0 ? { stake: o.stake } : {}));
   }
 
   /** The slip's markup, or why there is none. `helpers.lift` is the replay's lifts;
@@ -281,6 +289,16 @@
     html += '<div class="slipsum"><div><span class="big">' + pct(c.prob, c.prob < 0.1 ? 2 : 1) + '</span><span class="lbl">the legs multiplied</span></div>';
     if (c.adjusted != null && Math.abs(c.adjusted - c.prob) > 1e-9) html += '<div><span class="big">' + pct(c.adjusted, c.adjusted < 0.1 ? 2 : 1) + '</span><span class="lbl">adjusted: such legs cashed ' + c.lift + "× the product on the replay</span></div>";
     html += "</div>";
+    /* What the slip pays, only when every leg has a price on file; otherwise how many do. */
+    const pxs = slip.legs.map((l) => priceOf(l, h));
+    const have = pxs.filter(Boolean).length;
+    if (h.home) { /* the slate page's strip is the legs and the chance; the price line is the Parlays page's */ }
+    else if (have === slip.legs.length) {
+      const d = pxs.reduce((a, x) => a * decimalOf(x.price), 1);
+      html += '<div class="slippays">At the prices on file a unit on this slip pays <b>' + (d - 1).toFixed(2) + "</b> if every leg lands: the single-bet prices multiplied, which is what a book pays on legs from different games. A same-game slip it prices itself, usually lower.</div>";
+    } else {
+      html += '<div class="slippays"><b>' + have + "</b> of " + slip.legs.length + " legs " + (have === 1 ? "has" : "have") + " a price on file. The rest are lines sold as a number and up, which this site has no price for, so the slip has no price: check it at the book.</div>";
+    }
     const applied = (k) => (lift[k] && lift[k] !== 1 ? " The adjusted number applies " + lift[k] + "." : "");
     const note = {
       none: "Legs from different games multiply honestly: on the replay, cross-game slips cashed at or a little above the product.",
@@ -345,7 +363,7 @@
       html += '<ol class="plegs">';
       shown.forEach((l, i) => {
         html += '<li><span class="n">' + (i + 1) + '</span><span class="who">' + (F ? F.face(league, l.playerId, 24) : "") + "<b>" + esc(l.name) + "</b><small>" + esc(l.team) + " vs " + esc(l.opp) + "</small></span>" +
-          '<span class="pl">' + esc(l.propLabel) + '</span><b class="pp">' + pct(l.prob, 0) + "</b>" +
+          '<span class="pl">' + esc(l.propLabel) + " " + priceTag(l, h) + '</span><b class="pp">' + pct(l.prob, 0) + "</b>" +
           '<span class="pe"><span' + (l.hits && l.hits.hits >= 8 ? ' class="up"' : "") + ">" + (l.hits ? l.hits.hits + "/" + l.hits.n : "—") + "</span><span" + (l.sheet ? (l.sheet.one ? ' class="one"' : ' class="up"') : "") + ">" + sheetFact(l) + "</span><span>" + recFact(l) + "</span></span></li>";
       });
       html += "</ol>";
@@ -420,6 +438,11 @@
     const state = cleanState(given);
     if (ctl) { ctl.__state = state; ctl.__on = typeof o.onState === "function" ? o.onState : null; }
     const lift = (model.DEFAULTS && model.DEFAULTS.parlayLift) || { game: 1, mixed: 1, team: 1, player: 1 };
+    /* A leg's price off the book's file (`o.props` is props.js, `o.offers` the file fetch-props.mjs wrote); null without either, and every leg reads unpriced. */
+    const byId = new Map((data.players || []).map((p) => [String(p.id), p]));
+    const price = (l) => (o.props && typeof o.props.legPrice === "function" && o.offers ? o.props.legPrice(o.offers, data, byId.get(String(l.playerId)), l.prop, l.rung, now()) : null);
+    /* The stake a logged slip carries: the one the reader set on Tonight's page, a unit otherwise. */
+    const stake = () => { let v = NaN; try { v = store ? Number(store.getItem("bethouse.stake.v1")) : NaN; } catch (e) { v = NaN; } return isFinite(v) && v > 0 ? v : 1; };
     const draw = () => {
       const s = (ctl && ctl.__state) || state;
       if (ctl) { ctl.innerHTML = controlsHtml(s); ctl.hidden = false; }
@@ -436,11 +459,11 @@
       }
       let betState = null;
       if (B && slip) {
-        const bet = betOf(slip, data, B, { now: now() });
+        const bet = betOf(slip, data, B, { now: now(), price, stake: stake() });
         betState = { held: !!(bet && B.has(readLog(), bet.key)), stale: bet && bet.retro ? slip.legs.filter((l) => { const g = (data.games || []).find((x) => x && String(x.id) === String(l.gameId)); return g && Date.parse(g.date) <= now(); }).length : 0, err: slipEl && slipEl.__err || null };
       }
-      if (slipEl) { slipEl.__slip = slip; slipEl.innerHTML = slipHtml(slip, s, { lift, faces: o.faces, league: o.league, reason, bets: B, betState }); }
-      host.innerHTML = legsHtml(list, s, { faces: o.faces, league: o.league });
+      if (slipEl) { slipEl.__slip = slip; slipEl.innerHTML = slipHtml(slip, s, { lift, faces: o.faces, league: o.league, reason, bets: B, betState, price }); }
+      host.innerHTML = legsHtml(list, s, { faces: o.faces, league: o.league, price });
       if (foot) foot.innerHTML = footHtml(data, o.model);
     };
     if (ctl) ctl.__draw = draw;
@@ -474,7 +497,7 @@
     if (slipEl) {
       slipEl.__bet = () => {
         const slip = slipEl.__slip; if (!B || !slip) return;
-        const bet = betOf(slip, data, B, { now: now() }); if (!bet) return;
+        const bet = betOf(slip, data, B, { now: now(), price, stake: stake() }); if (!bet) return;
         const log = readLog();
         slipEl.__err = B.has(log, bet.key) || writeLog(B.add(log, bet)) ? null : "This browser refused to keep the bet log (a private window?), so the slip was not recorded.";
         if (ctl && ctl.__draw) ctl.__draw();
@@ -503,5 +526,5 @@
     return false;
   }
 
-  return { LEGS, FLOORS, SCOPES, HITS, FAMILIES, DEFAULT_FAMS, MIN_RUNG, HOSTS, LISTED, MIN_GRADED, SOFT, sheetLine, recordFor, legs, filter, cleanState, controlsHtml, evidence, ruleText, buildSlip, betOf, localDay, slipHtml, stripHtml, legsHtml, footHtml, topPlays, playCardHtml, render };
+  return { legLine, LEGS, FLOORS, SCOPES, HITS, FAMILIES, DEFAULT_FAMS, MIN_RUNG, HOSTS, LISTED, MIN_GRADED, SOFT, sheetLine, recordFor, legs, filter, cleanState, controlsHtml, evidence, ruleText, buildSlip, betOf, localDay, slipHtml, stripHtml, legsHtml, footHtml, topPlays, playCardHtml, render };
 });

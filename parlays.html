@@ -35,6 +35,9 @@ the <a href="bets.html">bet log</a>, where each leg grades off the box score.</d
 <script src="bets.js"></script>
 <script src="nfl.js"></script>
 <script src="nfl-data.js"></script>
+<!-- A book's prices, so a leg whose line is the book's main line (or a touchdown) shows its price; every other leg says unpriced. -->
+<script src="props.js"></script>
+<script src="nfl-props.js" onerror="void 0"></script>
 <script src="nfl-record.js" onerror="void 0"></script>
 <script src="parlay-page.js"></script>
 <script>
@@ -50,6 +53,8 @@ the <a href="bets.html">bet log</a>, where each leg grades off the box score.</d
       record: window.BETHOUSE_NFL_RECORD || null,
       parlay: window.BetHouseParlay || null,
       bets: window.BetHouseBets || null,
+      props: window.BetHouseProps || null,
+      offers: window.BetHouseNFLProps || null,
       faces: window.BetHouseFaces || null,
       league: 'NFL',
       state: state,

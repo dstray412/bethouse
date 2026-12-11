@@ -60,6 +60,7 @@ import * as core from "./track-core.mjs";
 import { fetchLine } from "./fetch-football.mjs";
 import nfl from "./nfl.js"; // for the stat table, which every league shares
 import Parlay from "./parlay.js";
+import Props from "./props.js";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 
@@ -225,6 +226,24 @@ export function playerRows(M, D, p, g) {
   return out;
 }
 
+/** The price file's price for each player-prop row of the day, keyed like the row; {} without a fresh file for this slate (props.js legPrice decides). */
+function legPrices(league, D, day) {
+  const out = {};
+  try {
+    if (!league.propsFile || !fs.existsSync(path.resolve(DIR, league.propsFile))) return out;
+    const w = {}; new Function("window", fs.readFileSync(path.resolve(DIR, league.propsFile), "utf8"))(w);
+    const payload = w[league.propsGlobal], players = new Map((D.players || []).map((p) => [String(p.id), p]));
+    for (const r of day.predictions || []) {
+      const p = players.get(String(r.playerId));
+      if (!p) continue;
+      /* A counting prop's row sits at the projection's own line, the over of it. */
+      const got = Props.legPrice(payload, D, p, r.prop, r.prop === "td" ? null : Number(r.line) + 0.5);
+      if (got) out[`${r.gameId}|${r.playerId}|${r.prop}`] = got.price;
+    }
+  } catch { /* no prices, no priced legs */ }
+  return out;
+}
+
 export function snapshot(league) {
   const M = league.model;
   const HIST = path.resolve(DIR, league.recordDir);
@@ -316,7 +335,7 @@ export function snapshot(league) {
      legs, and one game at 3 -- recorded the same way, so the number a
      parlay product would sell is measured and not only the legs. */
   /* Only where the lift was measured: a model with no parlayProps (the NBA's) suggests no slip, so none is recorded. */
-  const slips = M.DEFAULTS.parlayProps ? recordSuggestedParlays(day, parlayCandidates(day, M.DEFAULTS.parlayProps), M.DEFAULTS.parlayLift) : 0;
+  const slips = M.DEFAULTS.parlayProps ? recordSuggestedParlays(day, parlayCandidates(day, M.DEFAULTS.parlayProps, Date.now(), legPrices(league, D, day)), M.DEFAULTS.parlayLift) : 0;
 
   core.saveDay(HIST, day);
   if (slips) console.log(`  + ${slips} suggested parlays recorded`);
@@ -400,7 +419,7 @@ export function settlePlayer(pred, line, M = nfl) {
  * Nothing has to be filtered out for that: a row's ladder is a field it
  * carries, and the candidate below takes the line and leaves it behind.
  */
-export function parlayCandidates(day, props = ["td"], now = Date.now()) {
+export function parlayCandidates(day, props = ["td"], now = Date.now(), prices = null) {
   const ok = new Set(props);
   return (day.predictions || [])
     .filter((p) => ok.has(p.prop) && !core.startedAlready(p.kickoff, now) && isFinite(p.prob))
@@ -408,6 +427,8 @@ export function parlayCandidates(day, props = ["td"], now = Date.now()) {
       key: `${p.gameId}|${p.playerId}|${p.prop}`, playerId: p.playerId, gameId: p.gameId,
       team: p.playerId === "game" ? (p.prop === "spread" ? (p.side === "home" ? p.team : p.opp) : null) : p.team,
       name: p.name, prob: p.prob, prop: p.prop, line: p.line ?? null, side: p.side ?? null,
+      /* The leg's price where one is on file (2026-12-10): the prediction's own (a side's posted price), or the price file's for a player prop (`prices`, keyed like the row). */
+      ...(Number.isFinite(p.price) && p.price !== 0 ? { price: p.price } : prices && Number.isFinite(prices[`${p.gameId}|${p.playerId}|${p.prop}`]) ? { price: prices[`${p.gameId}|${p.playerId}|${p.prop}`] } : {}),
     }));
 }
 
@@ -432,7 +453,7 @@ export function recordSuggestedParlays(day, candidates, lift, now = new Date().t
     if (!out) continue;
     day.parlays.push({
       key, scope: w.scope, gameId: w.gameId || null, tag,
-      legs: out.legs.map((l) => ({ gameId: l.gameId, playerId: l.playerId, name: l.name, team: l.team, prop: l.prop, prob: l.prob, ...(l.line != null ? { line: l.line } : {}), ...(l.side ? { side: l.side } : {}) })),
+      legs: out.legs.map((l) => ({ gameId: l.gameId, playerId: l.playerId, name: l.name, team: l.team, prop: l.prop, prob: l.prob, ...(l.line != null ? { line: l.line } : {}), ...(l.side ? { side: l.side } : {}), ...(Number.isFinite(l.price) ? { price: l.price } : {}) })),
       prob: out.combined.prob, adjusted: out.combined.adjusted, correlation: out.combined.correlation,
       recordedAt: now,
     });
@@ -459,6 +480,24 @@ export function gradeParlays(day) {
   return n;
 }
 
+/**
+ * What a unit on each settled slip came to, over the slips with a price
+ * on every leg: the single-bet prices multiplied, which is what a book
+ * pays on legs from different games (a same-game slip it prices itself,
+ * usually lower). Null with no such slip.
+ */
+export function parlayReturn(slips) {
+  let priced = 0, units = 0;
+  for (const s of slips || []) {
+    if (!s || (s.actual !== 0 && s.actual !== 1) || !Array.isArray(s.legs) || !s.legs.length) continue;
+    const d = s.legs.map((l) => (Number.isFinite(l.price) && Math.abs(l.price) >= 100 ? (l.price > 0 ? 1 + l.price / 100 : 1 + 100 / -l.price) : null));
+    if (d.some((x) => x == null)) continue;
+    priced++;
+    units += s.actual === 1 ? d.reduce((a, b) => a * b, 1) - 1 : -1;
+  }
+  return priced ? { priced, units } : null;
+}
+
 /** The parlay record for the page: per scope, slips settled, predicted and cashed. */
 export function parlaySummary(dir) {
   const out = {};
@@ -468,9 +507,11 @@ export function parlaySummary(dir) {
       const k = `${s.scope}${s.legs.length}|${s.tag || "td"}`;
       const t = out[k] || (out[k] = { scope: s.scope, legs: s.legs.length, tag: s.tag || "td", n: 0, predicted: 0, adjusted: 0, cashed: 0 });
       t.n++; t.predicted += s.prob; t.adjusted += s.adjusted != null ? s.adjusted : s.prob; t.cashed += s.actual;
+      const r = parlayReturn([s]);
+      if (r) { t.priced = (t.priced || 0) + 1; t.units = (t.units || 0) + r.units; }
     }
   }
-  for (const t of Object.values(out)) { t.predicted /= t.n; t.adjusted /= t.n; }
+  for (const t of Object.values(out)) { t.predicted /= t.n; t.adjusted /= t.n; if (t.priced) { t.roi = Math.round((1000 * t.units) / t.priced) / 10; t.units = Math.round(100 * t.units) / 100; } }
   return Object.keys(out).length ? out : null;
 }
 

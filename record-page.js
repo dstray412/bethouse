@@ -67,10 +67,13 @@
     const rows = Object.keys(R.parlays).map((k) => {
       const t = R.parlays[k];
       return "<tr><td>" + (t.scope === "game" ? "one game" : "slate") + ", " + esc(t.legs) + " legs" + (t.tag === "td" ? " (touchdowns)" : "") +
-        "</td><td>" + n(t.n) + " slip" + (t.n === 1 ? "" : "s") + " · said <b>" + pct(t.adjusted, 1) + "</b> · cashed <b>" + pct(t.n ? t.cashed / t.n : 0, 1) + "</b></td></tr>";
+        "</td><td>" + n(t.n) + " slip" + (t.n === 1 ? "" : "s") + " · said <b>" + pct(t.adjusted, 1) + "</b> · cashed <b>" + pct(t.n ? t.cashed / t.n : 0, 1) + "</b>" +
+        /* The return on stake (2026-12-10), only over slips with a price on file for every leg; before then no leg carried one. */
+        (t.priced ? " · a unit on each of the <b>" + n(t.priced) + "</b> priced returned <b>" + signed(t.roi) + "%</b> of stake" : " · no slip priced on every leg yet, so no return") + "</td></tr>";
     });
     if (!rows.length) return "";
-    return "<p><b>Suggested parlays</b>, recorded before kickoff and settled like a book would:</p><table>" + rows.join("") + "</table>";
+    return "<p><b>Suggested parlays</b>, recorded before kickoff and settled like a book would:</p><table>" + rows.join("") + "</table>" +
+      '<p class="note">A slip\'s return is its legs\' single-bet prices multiplied, which is what a book pays on legs from different games; a same-game slip the book prices itself, usually lower. Only slips recorded with a price on every leg count.</p>';
   }
 
   /* Fill each league's slot: `records` maps a slot prefix to its record

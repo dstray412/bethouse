@@ -662,3 +662,25 @@ test("summarisePicks: each kind of side with its weeks, a week the day its recor
   assert.deepEqual(out.total.weeks, [{ week: "2026-12-04", n: 1, won: 0, rate: 0, roi: -100, roiN: 1 }]);
   assert.equal(summarisePicks([]), null);
 });
+
+/* A slip's return (2026-12-10, the owner's ask): what a unit on it paid at the single-bet prices on file, multiplied.
+   Oracle: a book's parlay arithmetic for legs in different games (the product of the decimal prices). */
+import { parlayReturn } from "./track-football.mjs";
+test("a suggested slip keeps each leg's price where one is on file, and its return is over the slips with every leg priced", () => {
+  const day = { predictions: [
+    { ...td("g1", "a", "X", 0.6), price: 150 }, { ...td("g2", "d", "Z", 0.55), price: -110 }, td("g3", "f", "V", 0.45),
+  ] };
+  const prices = { "g3|f|td": 200 };
+  const cands = parlayCandidates(day, ["td"], 0, prices);
+  assert.deepEqual(cands.map((c) => c.price), [150, -110, 200], "a prediction's own price, or the price file's");
+  recordSuggestedParlays(day, cands, { game: 1, team: 1 }, "2026-09-09T00:00:00Z");
+  assert.deepEqual(day.parlays[0].legs.map((l) => l.price), [150, -110, 200]);
+  /* 2.5 x (1 + 100/110) x 3 = 14.318...: a unit returns 13.32 when it cashes and -1 when it does not; a slip with an unpriced leg is in neither. */
+  const won = { ...day.parlays[0], actual: 1 }, lost = { ...day.parlays[0], actual: 0 };
+  const bare = { legs: [{ price: 150 }, {}], actual: 1 };
+  const r = parlayReturn([won, lost, bare, { ...won, actual: null }]);
+  assert.equal(r.priced, 2);
+  assert.ok(Math.abs(r.units - (2.5 * (1 + 100 / 110) * 3 - 1 - 1)) < 1e-9);
+  assert.equal(parlayReturn([bare]), null);
+  assert.deepEqual(parlayCandidates(day, ["td"], 0).map((c) => c.price), [150, -110, undefined], "no price file: only what the prediction carried");
+});

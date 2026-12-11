@@ -42,6 +42,8 @@ export const NFL = {
   dataFile: "nfl-data.js",
   recentGames: 10,
   dataGlobal: "BetHouseNFLData",
+  /* The book's prices, where the tracker reads a suggested slip's leg prices from (fetch-props.mjs writes it). */
+  propsFile: "nfl-props.js", propsGlobal: "BetHouseNFLProps",
   recordDir: "nfl-record",
   recordFile: "nfl-record.js",
   recordGlobal: "BETHOUSE_NFL_RECORD",

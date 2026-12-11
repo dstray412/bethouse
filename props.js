@@ -541,6 +541,26 @@
     return out.sort((a, b) => b.q.gap - a.q.gap);
   }
 
+  /**
+   * A parlay leg's price, when one is on file: a leg is "N or more",
+   * the over of N - 0.5, so it is priced only where that is a book's
+   * main line, or it is an anytime touchdown (the Yes). The better of
+   * the books. Null otherwise: an alternate line's price is not in the
+   * feed this site reads, and none is made up.
+   */
+  function legPrice(payload, D, p, stat, rung, now) {
+    const offers = offersFor(payload, D, p, stat, now);
+    if (!offers) return null;
+    let best = null;
+    for (const book of Object.keys(offers)) {
+      const o = offers[book], d = decimal(o.over);
+      if (d == null) continue;
+      if (stat !== "td" && !(fin(Number(rung)) && o.line === Number(rung) - 0.5)) continue;
+      if (!best || d > best.d) best = { book, price: o.over, d };
+    }
+    return best ? { book: best.book, price: best.price } : null;
+  }
+
   /** The bet in the words a book uses: "Over 22.5 points", "To score a touchdown". */
   function betLabel(M, stat, side, line) {
     if (stat === "td") return (side === "over" ? "To score" : "Not to score") + " a touchdown";
@@ -724,5 +744,5 @@
   }
 
   return { MARKETS, BOOKS, MIN_GAP, PICK_GAP, tierOf, weekOf, bestQuote, slate, ONE_SIDED_CUT, MAX_SHOWN_AGE, MAX_PICK_AGE, BIASED, NEAR_CLOSE, cutsOf, roleMoved, gapBucket, priceSide, decimal, noVig, normName, parseEvents, matchOffers, contextFor, siteChance, recentAt, quote, closeMove, grade, summarise,
-    slateOf, offersFor, priceText: price, BOOK_SHORT: { draftkings: "DK", fanduel: "FD" }, betLabel, legOf, trackOf, tonightHtml, rowTag, bookHtml, gameHtml, moneyHtml, recordHtml };
+    slateOf, offersFor, legPrice, priceText: price, BOOK_SHORT: { draftkings: "DK", fanduel: "FD" }, betLabel, legOf, trackOf, tonightHtml, rowTag, bookHtml, gameHtml, moneyHtml, recordHtml };
 });

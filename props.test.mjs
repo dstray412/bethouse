@@ -906,3 +906,17 @@ test("plan: a closing read inside the half hour before a start, an hourly read o
   assert.ok(CLOCK.closeFrom > CLOCK.closeTo && CLOCK.closeFrom <= 30, "the closing read is not inside the record's 30 minutes (props.js NEAR_CLOSE)");
   assert.equal(P.NEAR_CLOSE, 30);
 });
+
+/* A parlay leg's price (2026-12-10). A leg is "N or more", which is the over of N - 0.5, so it has a price on file only when that is
+   the book's main line, or it is an anytime touchdown; anything else is unpriced and says so. Oracle: the price file's own rows. */
+test("legPrice: a leg is priced when its line is the book's main line, or it is a touchdown; the better of two books; nothing invented", () => {
+  const payload = { ...PAYLOAD() };
+  const mc = BOARD.players[0];
+  /* McBride: DK 68.5 at -115/-105, FD 70.5 at -112/-108; TD +140 at DK. */
+  assert.deepEqual(P.legPrice(payload, D12, mc, "recyds", 69, NOW), { book: "draftkings", price: -115 });
+  assert.deepEqual(P.legPrice(payload, D12, mc, "recyds", 71, NOW), { book: "fanduel", price: -112 });
+  assert.equal(P.legPrice(payload, D12, mc, "recyds", 60, NOW), null, "60+ is not a line either book has on file");
+  assert.deepEqual(P.legPrice(payload, D12, mc, "td", null, NOW), { book: "draftkings", price: 140 });
+  assert.equal(P.legPrice(payload, { ...D12, week: 13 }, mc, "recyds", 69, NOW), null, "another week's prices");
+  assert.equal(P.legPrice(null, D12, mc, "td", null, NOW), null);
+});

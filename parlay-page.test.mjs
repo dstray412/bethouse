@@ -501,3 +501,27 @@ test("legs: a rung under the stat's minimum is never a leg, even when it is the 
   /* Nothing suggested anywhere sits under a minimum. */
   for (const l of page.legs(nfl, data([player(), p]), RECORD, { now: NOW, floor: 0.7 })) if (l.prop !== "td") assert.ok(l.rung >= page.MIN_RUNG[l.prop], l.propLabel + " is table stakes");
 });
+
+/* Priced or unpriced, said on every leg (2026-12-10, the owner's ask). Oracle: props.js legPrice for what a price on file is, and a
+   book's parlay arithmetic (the decimal prices multiplied) for what a fully priced slip pays. */
+test("a leg says its price or that it has none; a slip pays the product only when every leg is priced; the bet keeps the prices and the stake", async () => {
+  const PP = (await import("./parlay-page.js")).default, B = (await import("./bets.js")).default;
+  const leg = (id, prop, rung, prob) => ({ gameId: "g" + id, playerId: "p" + id, name: "P" + id, team: "T" + id, opp: "O" + id, prop, rung, propLabel: prop + " " + rung + "+", prob });
+  const l1 = leg(1, "recyds", 30, 0.8), l2 = leg(2, "td", undefined, 0.5);
+  const price = (l) => (l.playerId === "p1" ? { book: "draftkings", price: -150 } : l.playerId === "p2" ? { book: "fanduel", price: 120 } : null);
+  assert.match(PP.legLine(l1, { price }), /<span class="px">DK −150<\/span>/);
+  assert.match(PP.legLine(leg(3, "recs", 4, 0.7), { price }), /<span class="px none">unpriced<\/span>/);
+  assert.match(PP.legLine(l1, {}), /<span class="px none">unpriced<\/span>/, "a page with no price file still says so");
+  const combined = { prob: 0.4, adjusted: 0.4, correlation: "none", distinctGames: 2, lift: 1 };
+  const all = PP.slipHtml({ legs: [l1, l2], combined }, null, { price });
+  const pays = (1 + 100 / 150) * 2.2 - 1;
+  assert.ok(all.includes("pays <b>" + pays.toFixed(2) + "</b>"), "a fully priced slip does not say what a unit pays");
+  const some = PP.slipHtml({ legs: [l1, leg(3, "recs", 4, 0.7)], combined }, null, { price });
+  assert.match(some, /<b>1<\/b> of 2 legs has a price on file/);
+  assert.doesNotMatch(some, /pays <b>/, "a slip with an unpriced leg was given a price");
+  const data = { games: [{ id: "g1", date: "2030-01-01T18:00Z" }, { id: "g2", date: "2030-01-01T21:00Z" }] };
+  const bet = PP.betOf({ legs: [l1, l2], combined }, data, B, { now: Date.parse("2029-12-30T00:00Z"), price, stake: 5 });
+  assert.deepEqual(bet.legs.map((l) => [l.price, l.book]), [[-150, "draftkings"], [120, "fanduel"]]);
+  assert.equal(bet.stake, 5);
+  assert.ok(Math.abs(B.betPrice(bet) - (pays + 1)) < 1e-9);
+});
