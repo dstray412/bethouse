@@ -517,6 +517,13 @@ button.rung:hover{border-color:var(--rule)}
 .slines .st small{font-family:var(--label);font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--muted)}
 .scard.mini{padding:12px 14px 6px}
 .scard.mini .slines li,.mu.cheat .slines li{grid-template-columns:auto auto auto 1fr auto}
+/* The teams page's game card: both sheets in one list (so the side pill's column), then how each offence meets the defence it faces, then the link to the preview. */
+.scard.duo .slines li{grid-template-columns:auto auto auto 1fr auto}
+.smatch{padding:8px 0 2px;color:var(--muted)}
+.slines+.smatch{border-top:1px solid var(--line)}
+.smside+.smside{margin-top:8px}
+.smatch b{color:var(--text)}
+.smatch .tag{margin:2px 6px 2px 0}
 .slines .side{font-family:var(--label);font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--muted);border:1px solid var(--line);border-radius:999px;width:20px;text-align:center;padding:2px 0}
 .slines .side.o{color:var(--text)}
 /* The consistency cards: a card a rung, the players ranked by hits with a bar for the share.

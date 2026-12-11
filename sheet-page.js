@@ -1,6 +1,8 @@
 /* sheet-page.js — the cheat sheets: for each open NFL game, what its two
- * defences allow most (defence.html), or what its two offences do most
- * (offence.html).
+ * defences allow most and what its two offences do most. They were a
+ * page a side until 2026-12-10; now they are the teams page's By game
+ * view (teams-page.js draws a `gameHtml` card a game), the home's strip
+ * (`miniHtml`) and the list on a game's drawer and preview (`listHtml`).
  *
  * The sheet itself is computed by the fetcher (fetch-football.mjs,
  * teamSheet) from this season's box scores and ships in nfl-data.js as
@@ -9,16 +11,17 @@
  * or for takeaways, turnovers and a defence's sacks the fewest). This page lists, per
  * game, the lines ranked in the top five, both sides merged by rank, so
  * a reader sees at once where each is most generous, or most prolific.
- * The caveat differs by side: what the model takes from a defence, or
- * from an offence; the page names its side and refuses the other's sheet. A line from a single game is marked
+ * The caveat says what the model takes from a defence and from an
+ * offence. A line from a single game is marked
  * "1g"; a line ranked among fewer than the field says of how many.
  * Descriptive, like the teams page: the model prices a defence through
  * its own fitted allowances (full strength on the touchdown chance and
  * the game line, half strength on rushing and passing yards, none on
  * the other counting props), and the caveat says so.
  *
- * Pure in the way record-page.js is: `lines`/`gameLines` are arithmetic
- * over the sheet, `cardHtml` is markup, `render` writes two containers.
+ * Pure in the way record-page.js is: `lines`/`gameLines`/`slate` are
+ * arithmetic over the data, the *Html functions are markup, and the
+ * pages that show them do the writing.
  */
 (function (root, factory) {
   const api = factory();
@@ -68,12 +71,10 @@
 
   const fmt = (l) => { const v = Number(l.v); if (!isFinite(v)) return "—"; return l.kind === "total" ? String(Math.round(v)) : l.kind === "pct" ? v.toFixed(1) + "%" : l.kind === "rate" ? v.toFixed(2) : v.toFixed(1); };
 
-  /** One game's card, or "" when neither team has a line in the top places. `helpers`: faces, teams, league. */
-  function cardHtml(sheet, game, helpers) {
-    const list = gameLines(sheet, game);
-    if (!list.length) return "";
-    const when = game.date && isFinite(Date.parse(game.date)) ? new Date(game.date).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
-    return '<section class="scard">' + stripeOf(game, helpers) + headHtml(game, helpers, when) + '<ul class="slines">' + list.map((l) => lineHtml(l)).join("") + "</ul></section>";
+  /** The open games in kickoff order: two teams, not played, not yet kicked off. */
+  function slate(games, now) {
+    const t = now || Date.now();
+    return (Array.isArray(games) ? games : []).filter((g) => g && g.home && g.away && !g.completed && Date.parse(g.date) > t).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   }
 
   /**
@@ -103,6 +104,20 @@
   }
 
   /**
+   * The teams page's card for one game: the head with the kickoff, every
+   * top-five line of both sheets (listHtml, uncapped), then `extra`, the
+   * caller's own markup (the matchup lines, the link to the preview),
+   * printed as given. "" when there is neither a line nor an extra.
+   * `helpers`: faces, teams, league.
+   */
+  function gameHtml(defSheet, offSheet, game, helpers, extra) {
+    const list = listHtml(defSheet, offSheet, game);
+    if (!list.html && !extra) return "";
+    const when = game.date && isFinite(Date.parse(game.date)) ? new Date(game.date).toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }) : "";
+    return '<section class="scard duo">' + stripeOf(game, helpers) + headHtml(game, helpers, when) + list.html + (extra || "") + "</section>";
+  }
+
+  /**
    * The home's compact card for one game: listHtml at `limit` (four by
    * default) under the card's head, with a count of the lines cut, since
    * the card shows fewer than the pages; "" when there is nothing.
@@ -115,34 +130,19 @@
       (list.cut > 0 ? '<div class="smore">+' + esc(list.cut) + " more in the top five on the sheets</div>" : "") + "</section>";
   }
 
-  /** The caveat: what the ranks are, what a one-game line is, the window, and what the model takes from this side. */
-  function footHtml(sheet) {
-    const field = sheet && sheet.field, thr = sheet && sheet.through, off = sheet && sheet.side === "off";
-    const unit = off ? "offences" : "defences", when = thr && thr.season != null && thr.week ? ", " + esc(thr.season) + " through week " + esc(thr.week) : "";
-    return "<p>" + (off ? "What each offence has done most this season" : "What each defence has allowed most this season") + ", from the box scores and the play-by-play" + when +
-      ". A place is out of " + (field != null ? esc(field) : "the") + " " + unit + ", 1 the most (for " + (off ? "turnovers" : "takeaways and sacks") + ", the fewest), ties sharing it; only the top five places are listed, and a line ranked among fewer (a split not every " + (off ? "offence" : "defence") + " has yet) says of how many. " +
-      "Yardage and red-zone trips are a game; touchdowns, sacks and " + (off ? "turnovers" : "takeaways") + " are the season's count, ranked a game so an extra game played is not an extra touchdown" + (off ? "" : " allowed") + "; the home and road splits count that side's games; <b>1g</b> marks a line from a single game. The position splits come from the roster, so a catcher on none is in none; sacks, red-zone trips and third downs come from the play-by-play, which can lag the box scores by a week, and count only the games it covered. " +
-      (off
-        ? "Descriptive: a tendency is a place to look, not a price. The model takes from an offence its team factor, its touchdown rate against the league, at full strength on the touchdown chance, and its rating on the game line; a counting prop takes nothing from the offence's own production, only the opponent's allowance and the share its injured teammates leave behind."
-        : "Descriptive: a soft spot is a place to look, not a price. The model prices a defence through its own fitted allowances: at full strength on the touchdown chance and the game line, at half strength on rushing and passing yards, and not at all on the other counting props.") + "</p>";
+  /** The caveat for both sheets: what a place is, what a one-game line is, the window, and what the model takes from either side. "" with neither sheet. */
+  function footHtml(defSheet, offSheet) {
+    const d = defSheet || null, o = offSheet || null;
+    if (!d && !o) return "";
+    /* The field when the sheets agree on it; a line ranked among fewer says so itself. */
+    const fd = d && d.field, fo = o && o.field, field = fd && fo ? (fd === fo ? fd : null) : fd || fo || null;
+    const thr = (d && d.through) || (o && o.through) || null, when = thr && thr.season != null && thr.week ? ", " + esc(thr.season) + " through week " + esc(thr.week) : "";
+    return "<p>The cheat sheet: what each defence has allowed (<b>D</b>) and each offence has done (<b>O</b>) most this season, from the box scores and the play-by-play" + when +
+      ". A place is " + (field != null ? "out of " + esc(field) : "among the league") + ", 1 the most (for takeaways, turnovers and a defence's sacks, the fewest), ties sharing it; only the top five places are listed, and a line ranked among fewer (a split not every team has yet) says of how many. " +
+      "Yardage and red-zone trips are a game; touchdowns, sacks, takeaways and turnovers are the season's count, ranked a game so an extra game played is not an extra touchdown; the home and road splits count that side's games; <b>1g</b> marks a line from a single game. The position splits come from the roster, so a catcher on none is in none; sacks, red-zone trips and third downs come from the play-by-play, which can lag the box scores by a week, and count only the games it covered. " +
+      "Descriptive: a soft spot or a tendency is a place to look, not a price. The model prices a defence through its own fitted allowances: at full strength on the touchdown chance and the game line, at half strength on rushing and passing yards, and not at all on the other counting props. " +
+      "From an offence it takes its team factor, its touchdown rate against the league, at full strength on the touchdown chance, and its rating on the game line; a counting prop takes nothing from the offence's own production, only the opponent's allowance and the share its injured teammates leave behind.</p>";
   }
 
-  /* Render: the open games in kickoff order into #sheet, the caveat into #sfoot. */
-  function render(doc, opts) {
-    const o = opts || {}, host = doc.getElementById("sheet"), foot = doc.getElementById("sfoot");
-    if (!host) return;
-    /* A page says which side it is; a sheet of the other side (a build that mislabelled one) is refused, not captioned wrongly. */
-    const wrongSide = !!(o.sheet && o.side && (o.sheet.side || "def") !== o.side);
-    const sheet = o.sheet && !wrongSide ? o.sheet : null;
-    if (foot) foot.innerHTML = sheet ? footHtml(sheet) : "";
-    if (wrongSide) { host.innerHTML = '<div class="empty"><div class="big">Wrong sheet</div><div>The file carries the other side\'s sheet; the fetcher labels each one.</div></div>'; return; }
-    if (!sheet || !sheet.teams || !Object.keys(sheet.teams).length) { host.innerHTML = '<div class="empty"><div class="big">No sheet</div><div>The fetcher writes it from this season\'s box scores; none are on file yet.</div></div>'; return; }
-    const now = o.now || Date.now();
-    const games = (o.games || []).filter((g) => g && g.home && g.away && !g.completed && Date.parse(g.date) > now).sort((a, b) => String(a.date).localeCompare(String(b.date)));
-    if (!games.length) { host.innerHTML = '<div class="empty"><div class="big">No games</div><div>Nothing is scheduled in the NFL file.</div></div>'; return; }
-    const cards = games.map((g) => cardHtml(sheet, g, o)).filter(Boolean);
-    host.innerHTML = cards.length ? cards.join("") : '<div class="empty"><div class="big">Nothing in the top five</div><div>No ' + (sheet.side === "off" ? "offence" : "defence") + ' on this slate ranks in the top five places on any line.</div></div>';
-  }
-
-  return { SHOWN, lines, gameLines, listHtml, cardHtml, miniHtml, footHtml, render };
+  return { SHOWN, lines, gameLines, slate, listHtml, gameHtml, miniHtml, footHtml };
 });

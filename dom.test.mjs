@@ -36,7 +36,9 @@ import { fileURLToPath } from "node:url";
 const DIR = dirname(fileURLToPath(import.meta.url));
 const BOARDS = ["index.html", "baseball.html", "nfl.html", "nba.html", "bets.html", "live.html", "record.html", "teams.html", "defence.html", "offence.html", "consistency.html", "parlays.html"];
 /* Every page: the nav's twelve plus the pages reached from a card (the game preview), which the site-wide rules cover and the nav rules do not. */
-const PAGES = BOARDS.concat(["game.html"]);
+/* The two cheat-sheet pages are redirect stubs to teams.html since 2026-12-10: still a nav destination while the nav links them, but no page of their own (no nav, no stylesheet, no script). */
+const STUBS = ["defence.html", "offence.html"];
+const PAGES = BOARDS.filter((f) => !STUBS.includes(f)).concat(["game.html"]);
 const src = (f) => readFileSync(resolve(DIR, f), "utf8");
 
 /*
@@ -175,7 +177,7 @@ const NAV = (f) => (markup(f).match(/<nav class="mnav"[\s\S]*?<\/nav>/) || [""])
 const NAV_LINKS = (f) => [...NAV(f).matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)</g)].map((m) => ({ href: m[1], current: /aria-current="page"/.test(m[2]), label: m[3].trim() }));
 
 test("every page carries the one nav: a link to every page, itself marked current, nowhere broken", () => {
-  for (const f of BOARDS) {
+  for (const f of BOARDS.filter((b) => !STUBS.includes(b))) {
     const links = NAV_LINKS(f);
     assert.ok(links.length, f + " has no .mnav");
     const hrefs = links.map((l) => l.href);
@@ -841,7 +843,7 @@ test("a game's drawer carries the cheat sheet for its two sides, every top-five 
   const lines = [...html.matchAll(/<li><span class="side ([do])">[DO]<\/span><span class="rk[^"]*">([A-Z0-9]+)<\/span><b class="tm">([A-Z]+)<\/b> <span class="st">([^<]+)</g)].map((m) => m[1] + " " + m[2] + " " + m[3] + " " + m[4].trim());
   assert.deepEqual(lines, ["d MOST LAC Pass yards", "o 2ND KC Rush yards", "d 3RD KC Sacks"], "not every top-five line of both sides, by rank, defence first on a tie");
   assert.doesNotMatch(html, /smore/, "the drawer cut lines; it shows them all");
-  assert.match(html, /<a href="defence\.html">Defences →<\/a>/); assert.match(html, /<a href="offence\.html">Offences →<\/a>/);
+  assert.match(html, /<a href="teams\.html#games">[^<]+<\/a>/, "the drawer's sheet does not link the Teams page's games"); assert.doesNotMatch(html, /href="(defence|offence)\.html"/, "the drawer links a redirect stub");
   assert.match(html, /top five of 32/, "the section does not say what a place is out of");
   assert.match(html, /<b>1g<\/b> marks a line from a single game/, "the foot does not explain the one-game mark");
   assert.match(html, /not a price on its own: the model already prices a defence through its fitted allowances/, "the foot borrows the matchup panel's 'not in a price', which is false for the sheets");
@@ -1579,7 +1581,7 @@ test("index.html is the home: the two-board switch, the week line, the game scro
   assert.match(m, /<nav class="mnav"[\s\S]*class="prim"[\s\S]*href="nfl\.html"[\s\S]*href="baseball\.html"[\s\S]*class="sec"[\s\S]*href="bets\.html"[\s\S]*id="betsn"[\s\S]*href="live\.html"[\s\S]*id="liven"[\s\S]*href="record\.html"/, "the nav is not the two-board switch with Bets, Live and Record");
   for (const page of PAGES.filter((b) => b !== "index.html")) assert.doesNotMatch(src(page), /id="(betsn|liven)"/, page + " carries the home's count badges with no script to fill them");
   assert.doesNotMatch(m, /class="navlink"/, "the home still carries the boards' link row");
-  for (const f of ["teams.html", "defence.html", "offence.html", "consistency.html", "parlays.html"]) assert.match(m, new RegExp('href="' + f.replace(".", "\\.") + '"'), "the home no longer links " + f);
+  for (const f of ["teams.html", "consistency.html", "parlays.html"]) assert.match(m, new RegExp('href="' + f.replace(".", "\\.") + '"'), "the home no longer links " + f);
   assert.doesNotMatch(html, /fonts\.googleapis|https?:\/\/[^"]*\.(js|css)"/, "an off-origin script or sheet");
   assert.doesNotMatch(html, /<img/, "the home hand-rolls an <img> instead of asking faces.js");
   assert.match(html, /F\.img\(u,'tlogo',36\)/, "the logo is not built by faces.js");
@@ -2358,14 +2360,37 @@ test("the teams page's panel scrolls sideways inside itself, the team cell stick
   assert.doesNotMatch(css, /\.teams th\{[^}]*position:sticky/, "a sticky column head in a panel that never scrolls vertically");
   for (const f of ["faces.js", "teams-data.js", "teams.js", "tendencies-data.js", "tendencies-core.js", "teams-page.js"]) assert.match(src("teams.html"), new RegExp('<script src="' + f.replace(".", "\\.") + '"></script>'), "teams.html does not load " + f);
   assert.match(markup("teams.html"), /id="teams"[\s\S]*id="tfoot"/);
-  /* The cheat sheets: the NFL data file (the sheets ride it), the marks and colours, the one page module; each page its own sheet off the data global. */
-  for (const page of ["defence.html", "offence.html"]) {
-    for (const f of ["faces.js", "teams-data.js", "teams.js", "nfl-data.js", "sheet-page.js"]) assert.match(src(page), new RegExp('<script src="' + f.replace(".", "\\.") + '"></script>'), page + " does not load " + f);
-    assert.match(markup(page), /id="sheet"[\s\S]*id="sfoot"/);
+  /* One Teams page (2026-12-10): the cheat sheets are its By game view, so it reads the NFL data file (the sheets ride it) and the sheet module too, each before the page module. */
+  const teamsSrc = src("teams.html"), teamsM = markup("teams.html");
+  for (const f of ["nfl-data.js", "sheet-page.js"]) {
+    const tag = '<script src="' + f + '"></script>';
+    assert.ok(teamsSrc.indexOf(tag) > 0 && teamsSrc.indexOf(tag) < teamsSrc.indexOf('<script src="teams-page.js"></script>'), "teams.html does not load " + f + " before its page module");
   }
-  assert.match(src("defence.html"), /sheet: D && D\.defence \|\| null/, "the defence page does not read its sheet off the NFL data file");
-  assert.match(src("offence.html"), /sheet: D && D\.offence \|\| null/, "the offence page does not read its sheet off the NFL data file");
-  assert.doesNotMatch(src("offence.html"), /D\.defence/, "the offence page reads the defence's sheet");
+  assert.match(teamsM, /id="pcontrols"[\s\S]*id="bygame"[\s\S]*id="sheet"[\s\S]*id="allteams"[\s\S]*id="teams"/, "the switch, the game cards and the tables are not on the page in that order");
+  assert.match(teamsM, /<div[^>]*id="allteams"[^>]*\shidden[ >]/, "the tables show before the script runs, though By game is the default");
+  assert.doesNotMatch(teamsM, /<div[^>]*id="bygame"[^>]*\shidden[ >]/, "the default view is hidden");
+  assert.match(teamsSrc, /BetHouseTeamsPage\.renderPage\(document,/, "the page does not draw both views");
+  assert.match(teamsSrc, /nfl: window\.BetHouseNFLData \|\| null/, "the page does not hand over the NFL data file"); assert.match(teamsSrc, /sheetPage: window\.BetHouseSheetPage \|\| null/, "the page does not hand over the sheet module");
+  /* The view rides the hash (teams.html#games, teams.html#all): read on load, followed on a change, written on a press, so a view can be linked. */
+  assert.match(teamsSrc, /hash: location\.hash/, "the page does not read the view off the hash");
+  assert.match(teamsSrc, /addEventListener\('hashchange'/, "a link to the other view on the open page does nothing");
+  assert.match(teamsSrc, /history\.replaceState\(/, "the page does not write the view to the URL");
+  /* At most two plain sentences above the switch; the method behind a fold, as on the NFL board. */
+  const lede = (teamsM.match(/<div class="note">([\s\S]*?)<\/div>/) || [])[1] || "";
+  assert.ok(lede.trim() && teamsM.indexOf('<div class="note">') < teamsM.indexOf('id="pcontrols"'), "no explanation above the switch");
+  assert.ok((lede.replace(/<[^>]+>/g, "").match(/[.!?](\s|$)/g) || []).length <= 2, "more than two sentences above the switch; the rest belongs in the fold");
+  assert.match(teamsM, /<details class="method"[^>]*><summary>How this works<\/summary>[\s\S]*id="tfoot"[\s\S]*<\/details>/, "the method is not folded under How this works");
+  assert.doesNotMatch(teamsM.replace(/<[^>]+>/g, " "), /\bEPA\b|\bPROE\b/, "jargon in the page's own words");
+  /* The old pages are stubs that send a reader on: a refresh, a plain link for a browser that will not follow it, and nothing else to keep in step. */
+  for (const page of STUBS) {
+    assert.match(src(page), /<meta http-equiv="refresh" content="0; ?url=teams\.html(#games)?">/, page + " does not redirect to the Teams page");
+    assert.match(src(page), /<body>[\s\S]*<a href="teams\.html(#games)?">/, page + " has no plain link for a browser that does not follow the refresh");
+    assert.doesNotMatch(src(page), /<script|<nav/, page + " is still a page of its own");
+  }
+  /* Nothing of the site's own links a stub; the nav's two entries are the nav's to change, so it is set aside here. */
+  for (const f of ["index.html", "game.html", "teams.html", "game-page.js", "football-board.js", "sheet-page.js", "teams-page.js"]) {
+    assert.doesNotMatch(src(f).replace(/<nav class="mnav"[\s\S]*?<\/nav>/, ""), /href="(defence|offence)\.html/, f + " links a redirect stub outside the nav");
+  }
   /* The consistency page: the model (for recentHits and availability), the marks, the NFL data file, the page module; the data global. */
   for (const f of ["faces.js", "nfl.js", "nfl-data.js", "consistency-page.js"]) assert.match(src("consistency.html"), new RegExp('<script src="' + f.replace(".", "\\.") + '"></script>'), "consistency.html does not load " + f);
   assert.match(markup("consistency.html"), /id="cons"[\s\S]*id="cfoot"/);
@@ -2439,9 +2464,8 @@ test("the teams page's panel scrolls sideways inside itself, the team cell stick
   assert.match(home, /id="cheatfield"/, "the heading hardcodes the field"); assert.match(home, /el\('cheatfield'\)\.textContent=String\(field\)/, "the field is not written from the sheet");
   assert.match(home, /rank from the fewest/, "the heading does not say which lines rank from the fewest");
   assert.match(home, /catch\(e\)\{ el\('cheatsec'\)\.hidden=true; \}/, "a fault in the strip is not contained to the strip");
-  assert.match(src("offence.html"), /side: 'off'/, "the offence page does not name its side"); assert.match(src("defence.html"), /side: 'def'/, "the defence page does not name its side");
   const sheetCss = src(SHEET);
-  for (const c of [".sheet{", ".scard{", ".slines li{", ".slines .rk.r1{", ".slines .v{", ".scard.mini{", ".scard.mini .slines li,.mu.cheat .slines li{", ".slines .side{", ".ccard .cmore,#plegs .cmore,.scard .smore{"]) assert.ok(sheetCss.includes(c), "no rule for " + c);
+  for (const c of [".sheet{", ".scard{", ".slines li{", ".slines .rk.r1{", ".slines .v{", ".scard.mini{", ".scard.mini .slines li,.mu.cheat .slines li{", ".scard.duo .slines li{", ".slines .side{", ".ccard .cmore,#plegs .cmore,.scard .smore{"]) assert.ok(sheetCss.includes(c), "no rule for " + c);
   assert.match(sheetCss, /\.sheet\{columns:2;/, "the sheet is not a two-column flow (a grid leaves a gap beside a tall card)");
   assert.match(sheetCss, /\.scard\{[^}]*break-inside:avoid/, "a card can split across columns");
   assert.match(sheetCss, /@media \(max-width:760px\)\{\.sheet\{columns:1\}/, "the sheet does not stack on a phone");

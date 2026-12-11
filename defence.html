@@ -2,53 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BetHouse — Defences</title>
-<link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="board.css">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BetHouse — Teams</title>
+<!-- A redirect stub since 2026-12-10: the defensive cheat sheet is the Teams page's By game view, and old links still land. -->
+<meta http-equiv="refresh" content="0; url=teams.html#games">
+<link rel="canonical" href="teams.html">
 </head>
 <body>
-<div class="wrap">
-<header>
-  <div class="brand">
-    <h1 class="logo">BETHOUSE</h1>
-    <div class="tagline">NFL defensive cheat sheet</div>
-  <nav class="mnav" aria-label="Boards">
-      <span class="prim"><a href="nfl.html">NFL<i class="dot" hidden></i></a><a href="nba.html">NBA<i class="dot" hidden></i></a><a href="baseball.html">Baseball<i class="dot" hidden></i></a></span>
-      <span class="sec"><a href="index.html">Home</a><a href="bets.html">Bets</a><a href="live.html">Live</a><a href="record.html">Record</a></span>
-      <details class="research"><summary>Research</summary><div><a href="teams.html">Teams</a><a href="defence.html" aria-current="page">Defences</a><a href="offence.html">Offences</a><a href="consistency.html">Consistency</a><a href="parlays.html">Parlays</a></div></details>
-    </nav>
-  </div>
-</header>
-
-<div class="note">For each game this week, what its two defences have allowed most this season: the lines where a defence ranks in
-the top five, both sides in one list by rank. A soft spot is a place to look, not a price: the model prices a defence
-through its own fitted allowances, at full strength on the touchdown chance and the game line, at half strength on rushing
-and passing yards, and not at all on the other counting props.</div>
-
-<div class="sheet" id="sheet"><div class="empty"><div class="big">Loading…</div></div></div>
-<footer id="sfoot"></footer>
-</div>
-
-<script src="faces.js"></script>
-<script src="teams-data.js"></script>
-<script src="teams.js"></script>
-<!-- Written by fetch-nfl.mjs: the sheet rides nfl-data.js beside the board's players and games. -->
-<script src="nfl-data.js"></script>
-<script src="sheet-page.js"></script>
-<script>
-(function () {
-  var D = window.BetHouseNFLData || null;
-  BetHouseSheetPage.render(document, {
-    sheet: D && D.defence || null,
-    games: D && D.games || [],
-    faces: window.BetHouseFaces || null,
-    teams: window.BetHouseTeams || null,
-    league: 'NFL',
-    side: 'def'
-  });
-})();
-</script>
-<script src="nav.js"></script>
+<p>The defensive cheat sheet is on the <a href="teams.html#games">Teams page</a> now, a card a game.</p>
 </body>
 </html>

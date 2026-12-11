@@ -110,6 +110,20 @@
     return out;
   }
 
+  /**
+   * The families of one matchup worth a line: past either threshold,
+   * softest first. A family with a lean and no edge (the defence has no
+   * number there) sorts last, and two of those by name, since -Infinity
+   * minus -Infinity is NaN and would leave the order to the engine. The
+   * game preview's sentences and the teams page's chips read this one list.
+   */
+  function notable(off, def, league) {
+    const at = (e) => (e.edge == null ? -Infinity : e.edge);
+    return matchup(off, def, league)
+      .filter((e) => (e.edge != null && Math.abs(e.edge) >= SOFT_EPA) || (e.lean != null && Math.abs(e.lean) >= LEAN_SHARE))
+      .sort((a, b) => (at(b) - at(a)) || a.family.localeCompare(b.family));
+  }
+
   const pct = (v) => (v == null ? "—" : `${Math.round(v * 100)}%`);
   const epa = (v) => (v == null ? "—" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`);
 
@@ -121,5 +135,5 @@
       `${d} allows ${epa(e.defAllowed)} EPA there (league ${epa(e.defAllowedLeague)}).`;
   }
 
-  return { rank, LEAN_SHARE, SOFT_EPA, FAMILIES, matchup, describe };
+  return { rank, LEAN_SHARE, SOFT_EPA, FAMILIES, matchup, notable, describe };
 });

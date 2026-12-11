@@ -790,7 +790,7 @@
       return '<div class="mu cheat"><h4 class="muhead">Cheat sheet</h4>'+list.html+
         '<p class="mufoot">What each side has allowed (<b>D</b>) or done (<b>O</b>) most this season'+(thr&&thr.week?' through week '+esc(thr.week):'')+', the top five'+(field?' of '+esc(field):'')+
         '; turnovers, takeaways and a defence\'s sacks rank from the fewest; <b>1g</b> marks a line from a single game, and a line ranked among fewer says of how many. '+
-        'A place to look, not a price on its own: the model already prices a defence through its fitted allowances (full strength on the touchdown chance and the game line, half on rushing and passing yards) and an offence through its touchdown rate and rating. <a href="defence.html">Defences →</a> <a href="offence.html">Offences →</a></p></div>';
+        'A place to look, not a price on its own: the model already prices a defence through its fitted allowances (full strength on the touchdown chance and the game line, half on rushing and passing yards) and an offence through its touchdown rate and rating. <a href="teams.html#games">Every game →</a></p></div>';
     }
     function matchupHtml(r){
       if(!TEND) return '';

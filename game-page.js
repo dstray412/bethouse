@@ -95,13 +95,13 @@
 
   /** Each offence against the defence it faces: the families either side leans into or gives up, in the core's sentences. "" without profiles. */
   function matchupHtml(tend, core, game) {
-    if (!core || !tend || !tend.current || !tend.current.off || !tend.current.def || !tend.current.league || !game) return "";
+    /* Guarded on shape: a cached core from before `notable` is a section not shown, never a thrown page. */
+    if (!core || typeof core.notable !== "function" || !tend || !tend.current || !tend.current.off || !tend.current.def || !tend.current.league || !game) return "";
     const side = (offTeam, defTeam) => {
       const off = tend.current.off[offTeam], def = tend.current.def[defTeam];
       if (!off || !def) return "";
-      const edges = core.matchup(off, def, tend.current.league).filter((e) => (e.edge != null && Math.abs(e.edge) >= core.SOFT_EPA) || (e.lean != null && Math.abs(e.lean) >= core.LEAN_SHARE));
-      /* Softest first; two lean-only families (no EPA for the family on the defence's profile) by name, since -Infinity minus -Infinity is NaN and would leave the order to the engine. */
-      edges.sort((a, b) => ((b.edge == null ? -Infinity : b.edge) - (a.edge == null ? -Infinity : a.edge)) || a.family.localeCompare(b.family));
+      /* Past either threshold, softest first: the core's list, the one the teams page's game cards read. */
+      const edges = core.notable(off, def, tend.current.league);
       let html = '<div class="muside"><div class="mutitle">' + esc(offTeam) + " offence vs " + esc(defTeam) + " defence</div>";
       if (!edges.length) return html + '<p class="mline">Nothing either side leans into or gives up past the league.</p></div>';
       html += '<ul class="mulist">';
@@ -133,7 +133,7 @@
     const thr = (data.defence && data.defence.through) || (data.offence && data.offence.through) || null;
     return '<div class="mu cheat">' + list.html + '<p class="mufoot">What each side has allowed (<b>D</b>) or done (<b>O</b>) most this season' + (thr && thr.week ? " through week " + esc(thr.week) : "") +
       ", the top five" + (field ? " of " + esc(field) : "") + "; turnovers, takeaways and a defence's sacks rank from the fewest; <b>1g</b> marks a line from a single game. " +
-      'A place to look, not a price: the model already carries a defence through its fitted allowances. <a href="defence.html">Defences →</a> <a href="offence.html">Offences →</a></p></div>';
+      'A place to look, not a price: the model already carries a defence through its fitted allowances. <a href="teams.html#games">Every game →</a></p></div>';
   }
 
   /** Who on either side has cleared his line most in his last ten: a card a prop at its lowest rung (as the home's strip does, so one player's 100-yard games do not fill three receiving cards), only the props with somebody, five a card. "" without the module. */
