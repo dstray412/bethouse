@@ -36,7 +36,7 @@ export const PROPS_LEAGUES = {
   nba: {
     id: "nba", label: "NBA", model: nba,
     sport: "basketball_nba", oddsApiSport: "basketball_nba",
-    markets: { player_points: "pts", player_rebounds: "reb", player_assists: "ast", player_threes: "tpm", player_points_rebounds_assists: "pra" },
+    markets: { player_points: "pts", player_rebounds: "reb", player_assists: "ast", player_threes: "tpm", player_points_rebounds_assists: "pra", player_points_rebounds: "pr", player_points_assists: "pa" },
     oddsApiMarkets: ["player_points", "player_rebounds", "player_assists"],
     dataFile: NBA.dataFile, dataGlobal: NBA.dataGlobal, fetcher: NBA.fetcher,
     out: "nba-props.js", global: "BetHouseNBAProps",

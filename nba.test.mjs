@@ -173,14 +173,14 @@ const record = (rows, more = {}) => {
 };
 const steady = (n, line = [32, 20, 6, 5, 2]) => record(Array.from({ length: n }, () => line));
 /* Every term off: equal weights, no opponent, so a number is checkable by hand. */
-const PLAIN = { ptsDecay: 1, rebDecay: 1, astDecay: 1, tpmDecay: 1, praDecay: 1, minDecay: null, ptsOppShrink: 0, rebOppShrink: 0, astOppShrink: 0, tpmOppShrink: 0, praOppShrink: 0 };
+const PLAIN = { ptsDecay: 1, rebDecay: 1, astDecay: 1, tpmDecay: 1, praDecay: 1, prDecay: 1, paDecay: 1, minDecay: null, ptsOppShrink: 0, rebOppShrink: 0, astOppShrink: 0, tpmOppShrink: 0, praOppShrink: 0, prOppShrink: 0, paOppShrink: 0 };
 
-test("the stat table: five props, each with a ladder and every key it names in DEFAULTS", () => {
-  assert.deepEqual(Object.keys(nba.STATS), ["pts", "reb", "ast", "tpm", "pra"]);
+test("the stat table: seven props, each with a ladder and every key it names in DEFAULTS", () => {
+  assert.deepEqual(Object.keys(nba.STATS), ["pts", "reb", "ast", "tpm", "pra", "pr", "pa"]);
   for (const [id, st] of Object.entries(nba.STATS)) {
     assert.ok(Array.isArray(nba.LADDERS[id]) && nba.LADDERS[id].length, `${id} has a ladder`);
     assert.deepEqual(nba.LADDERS[id], [...nba.LADDERS[id]].sort((a, b) => a - b), `${id} ladder ascends`);
-    for (const k of ["priorKey", "kKey", "poolFloorKey", "poolShareKey", "floorKey", "oppShrinkKey", "decayKey"]) {
+    for (const k of ["priorKey", "kKey", "poolFloorKey", "poolShareKey", "floorKey", "oppShrinkKey", "decayKey", "homeKey", "vacKey"]) {
       assert.ok(st[k] in nba.DEFAULTS, `${id}.${k} = ${st[k]} is a DEFAULTS key`);
     }
     assert.ok(st.label && st.unit, `${id} has a label and a unit`);
@@ -192,7 +192,11 @@ test("statTotal and gameValue: a stat is its fields summed, on a season record o
   assert.equal(nba.gameValue("pts", line), 21);
   assert.equal(nba.gameValue("tpm", line), 3);
   assert.equal(nba.gameValue("pra", line), 32);
+  assert.equal(nba.gameValue("pr", line), 28, "points plus rebounds");
+  assert.equal(nba.gameValue("pa", line), 25, "points plus assists");
   assert.equal(nba.statTotal("pra", steady(4)), 4 * 31);
+  assert.equal(nba.statTotal("pr", steady(4)), 4 * 26);
+  assert.equal(nba.statTotal("pa", steady(4)), 4 * 25);
   assert.equal(nba.statTotal("nope", line), 0);
   assert.equal(nba.gameValue("pts", null), 0);
 });
@@ -312,9 +316,13 @@ test("poolReads: the games by players projected within the band of his projectio
 });
 
 test("the pool math is nfl.js's own, not a second copy", () => {
-  for (const k of ["sortedPool", "poolNear", "poolSize", "ratioPool", "playerMatches", "opponentIn", "allowOf", "recentDate", "applyRosters"]) {
+  for (const k of ["sortedPool", "ratioPool", "playerMatches", "opponentIn", "allowOf", "recentDate", "applyRosters"]) {
     assert.equal(nba[k], nfl[k], `${k} is the football model's function`);
   }
+  /* poolSize and poolNear unpack a packed pool (packPool) and then ask football's: the arithmetic is still nfl.js's. */
+  { const pl = nba.sortedPool([5, 3, 4, 9], [1, 0.5, 2, 3], "pts"); assert.deepEqual(nba.poolNear(pl, 4, 2), nfl.poolNear(pl, 4, 2)); assert.deepEqual(nba.poolNear(JSON.parse(JSON.stringify(nba.packPool(pl))), 4, 2), nfl.poolNear(pl, 4, 2)); }
+  const pool = nba.sortedPool([5, 3, 4], [1, 0.5, 2], "pts");
+  assert.equal(nba.poolSize(pool), nfl.poolSize(pool)); assert.equal(nba.poolSize([1, 2]), nfl.poolSize([1, 2]));
 });
 
 test("ladder: every rung between the edges, N+ settled as the over of N - 0.5, falling as the rung rises", () => {
@@ -374,7 +382,7 @@ test("parseRoster: a flat list of athletes with the team's code, his position an
 test("terms: one short string that moves when any term a projection reads moves", () => {
   const base = nba.terms();
   assert.equal(typeof base, "string");
-  assert.ok(base.length < 180, "it is written on every row of the record");
+  assert.ok(base.length < 240, "it is written on every row of the record");
   for (const st of Object.values(nba.STATS)) for (const k of [st.decayKey, st.oppShrinkKey, st.kKey, st.priorKey, st.homeKey]) {
     assert.notEqual(nba.terms({ [k]: 0.123 }), base, `${k} is in it`);
   }
@@ -608,6 +616,35 @@ test("boardPayload: tonight's games, the players on them with a line, the pools,
   assert.ok(D.teamFactors.NY.allow.pts > 0);
 });
 
+test("packPool: a packed pool reads the same games as the plain one, through JSON, and is smaller", () => {
+  const exp = [], ratio = [];
+  for (let i = 0; i < 900; i++) { exp.push(Number((4 + (i % 60) / 10 * 3).toFixed(1))); ratio.push(Number(((i * 37) % 200 / 100).toFixed(3))); }
+  const plain = nba.sortedPool(exp, ratio, "pts"), packed = JSON.parse(JSON.stringify(nba.packPool(plain)));
+  assert.equal(packed.exp, undefined, "the projections are stored as runs, not one a game");
+  assert.ok(JSON.stringify(packed).length < JSON.stringify(plain).length);
+  assert.equal(nba.poolSize(packed), 900);
+  for (const e of [3, 4.5, 12, 21.9, 40]) {
+    assert.deepEqual(nba.poolReads(packed, e), nba.poolReads(plain, e), `the games read at ${e}`);
+    assert.deepEqual(nba.poolReads(packed, e, { poolBand: 0 }), nba.poolReads(plain, e, { poolBand: 0 }));
+    assert.equal(nba.empiricalOver(e, e - 0.5, packed), nba.empiricalOver(e, e - 0.5, plain));
+  }
+  assert.deepEqual(nba.ladder("pts", 12, packed), nba.ladder("pts", 12, plain));
+  /* Reading it does not put the long array back into what would be written. */
+  assert.equal(JSON.parse(JSON.stringify(packed)).exp, undefined);
+  /* A plain pool, a flat one and nothing at all are left as they are. */
+  assert.equal(nba.poolSize(plain), 900); assert.equal(nba.poolSize([1, 2, 3]), 3); assert.equal(nba.poolSize(null), 0);
+  assert.equal(nba.bind({ poolKeep: 5 }).poolSize(packed), 900);
+});
+
+test("boardPayload: every pool in the file is packed, so seven props fit under the file's ceiling", () => {
+  const D = JSON.parse(JSON.stringify(boardPayload({ history: { games: league4() }, slate, day: "20261123", model: nba, now: NOW })));
+  for (const stat of Object.keys(nba.STATS)) {
+    assert.equal(D.pools[stat].exp, undefined, stat);
+    assert.ok(Array.isArray(D.pools[stat].runs) && D.pools[stat].runs.length % 2 === 0, stat);
+    assert.ok(nba.poolSize(D.pools[stat]) > 0, stat);
+  }
+});
+
 test("boardPayload: a pool is the most recent poolKeep games, no more", () => {
   const D = boardPayload({ history: { games: league4() }, slate, day: "20261123", model: nba.bind({ poolKeep: 20 }), now: NOW });
   for (const stat of Object.keys(nba.STATS)) assert.equal(nba.poolSize(D.pools[stat]), 20, stat);
@@ -705,8 +742,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-test("propsFor: the NBA record reports its five props and nothing football-shaped", () => {
-  assert.deepEqual(propsFor(nba).map((p) => p.id), ["pts", "reb", "ast", "tpm", "pra"]);
+test("propsFor: the NBA record reports its seven props and nothing football-shaped", () => {
+  assert.deepEqual(propsFor(nba).map((p) => p.id), ["pts", "reb", "ast", "tpm", "pra", "pr", "pa"]);
   const ids = propsFor(nfl).map((p) => p.id);
   assert.equal(ids[0], "td");
   assert.deepEqual(ids.slice(-4), ["spread", "total", "ml", "mlLine"]);
@@ -716,7 +753,7 @@ test("playerRows: one row a prop the board offers, at the board's line, with the
   const D = boardPayload({ history: { games: league4() }, slate, day: "20261123", model: nba, now: NOW });
   const g = D.games[0], p = D.players.find((x) => x.id === "ATL1");
   const rows = playerRows(nba, D, p, g);
-  assert.deepEqual(rows.map((r) => r.prop).sort(), ["ast", "pra", "pts", "reb", "tpm"]);
+  assert.deepEqual(rows.map((r) => r.prop).sort(), ["ast", "pa", "pr", "pra", "pts", "reb", "tpm"]);
   for (const r of rows) {
     const y = nba.statEligible(r.prop, p, null, { oppFactor: nba.allowOf(D.teamFactors, p.opp, r.prop) });
     assert.equal(r.line, nba.lineFor(y.exp), "the projection line the page prints");
@@ -736,6 +773,10 @@ test("settlePlayer: the over of a half line off the box score, the sum settled o
   assert.equal(settlePlayer({ prop: "pts", line: 21.5 }, line, nba), 0);
   assert.equal(settlePlayer({ prop: "pra", line: 31.5 }, line, nba), 1);
   assert.equal(settlePlayer({ prop: "pra", line: 32.5 }, line, nba), 0);
+  assert.equal(settlePlayer({ prop: "pr", line: 27.5 }, line, nba), 1);
+  assert.equal(settlePlayer({ prop: "pr", line: 28.5 }, line, nba), 0);
+  assert.equal(settlePlayer({ prop: "pa", line: 24.5 }, line, nba), 1);
+  assert.equal(settlePlayer({ prop: "pa", line: 25.5 }, line, nba), 0);
   assert.equal(settlePlayer({ prop: "recyds", line: 1.5 }, line, nba), null, "not this league's prop");
   // The league's own box score, by athlete id, and what a graded row keeps of it.
   const lines = NBA.boxScoreLines(summary());

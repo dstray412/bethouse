@@ -1,12 +1,13 @@
 /*
  * BetHouse — nba.js
- * The NBA model: five counting props. Pure functions, no I/O.
+ * The NBA model: seven counting props. Pure functions, no I/O.
  *
  * UMD like nfl.js and score.js: loads as a plain <script> in the browser
  * (after nfl.js) and imports in Node, so the board, the tests and the
  * backtest all run identical code.
  *
- *   POINTS, REBOUNDS, ASSISTS, THREES MADE, POINTS + REBOUNDS + ASSISTS
+ *   POINTS, REBOUNDS, ASSISTS, THREES MADE, POINTS + REBOUNDS + ASSISTS,
+ *   POINTS + REBOUNDS, POINTS + ASSISTS
  *   per player, over/under a line. "How many", so each needs a
  *   distribution, and each gets the same one the football counting props
  *   get: the over is read off real games by players projected near his
@@ -75,8 +76,31 @@
      * keep 4. The gains are a tenth of a point of Brier in the fourth
      * decimal: this is the smallest lever here.
      */
-    ptsK: 2, rebK: 2, astK: 2, tpmK: 4, praK: 2,
-    ptsPrior: 9, rebPrior: 3.6, astPrior: 2.1, tpmPrior: 1, praPrior: 14.7,
+    /*
+     * POINTS + REBOUNDS AND POINTS + ASSISTS (2026-12-11). Two more sums
+     * a book posts, each priced as one number like the three-way sum and
+     * given their own pools. Their priors and floors are the parts'
+     * added (9 + 3.6, 9 + 2.1; 8 + 3, 8 + 2). The recent-form weight
+     * was swept for each under the rule, with every other term on, paired
+     * Brier Δ/SE against equal weights, fit 2024-25 / validation 2025-26
+     * and 2026-27 to 2026-12-09:
+     *
+     *          0.95            0.94            0.92            0.90            0.88
+     *   pr   -10.9 / -16.9    -9.8 / -15.6    -7.7 / -13.1    -6.0 / -11.0    -4.1 /  -9.1
+     *   pa   -14.2 / -21.2   -13.0 / -19.9   -11.2 / -17.6    -9.5 / -15.6    -7.8 / -13.6
+     *
+     * The fit window's Brier is lowest at 0.94 for pts + ast (0.17124)
+     * and level between 0.94 and 0.95 for pts + reb (0.17059 both); 0.94
+     * for both, no band moving past 1.2pp. The terms taken from the
+     * other five were then each checked for these two, shipped against
+     * the term off, same windows: the opponent at 0.75 -5.9 / -7.9 and
+     * -8.0 / -8.5, a teammate out at 0.25 (hindsight, as above)
+     * -11.7 / -6.1 and -10.7 / -7.2, no band past 1.7pp. K = 2 against
+     * 4 is noise (-1.6 / -2.6, -1.1 / -1.4) and is kept at the sum's 2.
+     * The pool terms are the other props', not measured again.
+     */
+    ptsK: 2, rebK: 2, astK: 2, tpmK: 4, praK: 2, prK: 2, paK: 2,
+    ptsPrior: 9, rebPrior: 3.6, astPrior: 2.1, tpmPrior: 1, praPrior: 14.7, prPrior: 12.6, paPrior: 11.1,
 
     /*
      * THE RECENT-FORM WEIGHT, the largest term by a distance: a game's
@@ -101,7 +125,7 @@
      * and at 0.90 for the sum (0.17124 → 0.16220). Chosen on the fit
      * window; each clears validation with no band moving 3pp.
      */
-    ptsDecay: 0.92, rebDecay: 0.92, astDecay: 0.92, tpmDecay: 0.95, praDecay: 0.9,
+    ptsDecay: 0.92, rebDecay: 0.92, astDecay: 0.92, tpmDecay: 0.95, praDecay: 0.9, prDecay: 0.94, paDecay: 0.94,
     /*
      * THE MINUTES HE IS GETTING NOW, apart from what he does with one:
      * the line is his per-minute rate (weighted by the stat's own decay)
@@ -143,7 +167,7 @@
      * plateau from 0.75 to 1 for points and assists (1 is the sweep's
      * edge, not a peak), so 0.75 for all five.
      */
-    ptsOppShrink: 0.75, rebOppShrink: 0.75, astOppShrink: 0.75, tpmOppShrink: 0.75, praOppShrink: 0.75,
+    ptsOppShrink: 0.75, rebOppShrink: 0.75, astOppShrink: 0.75, tpmOppShrink: 0.75, praOppShrink: 0.75, prOppShrink: 0.75, paOppShrink: 0.75,
     /*
      * HOME FLOOR, DEAD: the projection scaled by 1 + this at home and
      * 1 - this away. At 1% it is noise on every prop (assists the one
@@ -152,7 +176,7 @@
      * rebounds and the sum. His own line already holds half his games
      * at home. Wired at 0 for the record.
      */
-    ptsHome: 0, rebHome: 0, astHome: 0, tpmHome: 0, praHome: 0,
+    ptsHome: 0, rebHome: 0, astHome: 0, tpmHome: 0, praHome: 0, prHome: 0, paHome: 0,
 
     /*
      * A TEAMMATE OUT (2026-12-10; README, "A teammate out"). When a
@@ -198,7 +222,7 @@
      * record, which keeps a player's first prediction. One window of
      * reports; rerun the experiment as the builds accumulate.
      */
-    ptsVac: 0.25, rebVac: 0.25, astVac: 0.25, tpmVac: 0.25, praVac: 0.25,
+    ptsVac: 0.25, rebVac: 0.25, astVac: 0.25, tpmVac: 0.25, praVac: 0.25, prVac: 0.25, paVac: 0.25,
     vacMinutes: 20, vacRecent: 6, vacDecay: 0.85,
 
     /* The gate: games on file, minutes a game (recent-weighted like the
@@ -206,7 +230,7 @@
        choice, not a fit: who a book would post a line for. */
     minGames: 5,
     minMinutes: 15,
-    ptsFloor: 8, rebFloor: 3, astFloor: 2, tpmFloor: 1, praFloor: 14,
+    ptsFloor: 8, rebFloor: 3, astFloor: 2, tpmFloor: 1, praFloor: 14, prFloor: 11, paFloor: 10,
 
     /*
      * THE POOL (README, "The pool: how near, how long"). A game enters
@@ -254,10 +278,10 @@
      * Δ/SE +10 to +27 against a quarter on every prop.
      */
     poolBand: 0.15, poolMin: 300,
-    /* TODO(simplify): poolKeep 12000 is the data file's 1 MB ceiling (764 KB on a thirteen-game night), not the best value; 20000 measured better on validation. Raise it, and POOL_GAMES with it, when the pools move out of nba-data.js. */
+    /* TODO(simplify): poolKeep 12000 was set by the data file's 1 MB ceiling, not the best value; 20000 measured better on validation. Seven props' pools, packed (packPool), are 470 KB of the file and 20000 would be about 790 KB before a single player. Raise it, and POOL_GAMES with it, when the pools move out of nba-data.js. */
     poolKeep: 12000,
-    ptsPoolFloor: 4, rebPoolFloor: 1.5, astPoolFloor: 1, tpmPoolFloor: 0.5, praPoolFloor: 7,
-    ptsPoolShare: 0.25, rebPoolShare: 0.25, astPoolShare: 0.25, tpmPoolShare: 0.25, praPoolShare: 0.25,
+    ptsPoolFloor: 4, rebPoolFloor: 1.5, astPoolFloor: 1, tpmPoolFloor: 0.5, praPoolFloor: 7, prPoolFloor: 5.5, paPoolFloor: 5,
+    ptsPoolShare: 0.25, rebPoolShare: 0.25, astPoolShare: 0.25, tpmPoolShare: 0.25, praPoolShare: 0.25, prPoolShare: 0.25, paPoolShare: 0.25,
     /* A rung is shown and recorded between this chance and one minus it. */
     ladderEdge: 0.02,
   };
@@ -285,6 +309,8 @@
     ast: row("ast", "Assists", ["ast"], "assists"),
     tpm: row("tpm", "Threes made", ["tpm"], "threes"),
     pra: row("pra", "Pts + reb + ast", ["pts", "reb", "ast"], "pts + reb + ast"),
+    pr: row("pr", "Pts + reb", ["pts", "reb"], "pts + reb"),
+    pa: row("pa", "Pts + ast", ["pts", "ast"], "pts + ast"),
   };
 
   /* The lines a book offers. "N+" is at least N, so a rung is the over of N - 0.5. */
@@ -294,6 +320,8 @@
     ast: [2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14],
     tpm: [1, 2, 3, 4, 5, 6, 7, 8],
     pra: [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60],
+    pr: [10, 15, 20, 25, 30, 35, 40, 45, 50],
+    pa: [10, 15, 20, 25, 30, 35, 40, 45, 50],
   };
 
   /* Where each field sits in a log row: [min, pts, reb, ast, tpm]. */
@@ -556,6 +584,37 @@
   }
 
   /**
+   * A levelled pool as the data file carries it. The projections are
+   * sorted and rounded to a tenth, so twelve thousand of them are a few
+   * hundred runs: `runs` is [value, count, value, count, ...] in place
+   * of `exp`. Seven props' pools unpacked put the file past its 1 MB
+   * ceiling on a full night (2026-12-11).
+   */
+  function packPool(pool) {
+    if (!pool || Array.isArray(pool) || !Array.isArray(pool.exp)) return pool;
+    const runs = [];
+    for (const x of pool.exp) {
+      if (runs.length && runs[runs.length - 2] === x) runs[runs.length - 1]++;
+      else runs.push(x, 1);
+    }
+    const out = { runs, ratio: pool.ratio };
+    if (pool.stat) out.stat = pool.stat;
+    return out;
+  }
+  /* A packed pool with its projections laid out again, once: kept on the object, out of sight of JSON. Anything else as it is. */
+  function unpacked(pool) {
+    if (!pool || Array.isArray(pool) || Array.isArray(pool.exp) || !Array.isArray(pool.runs)) return pool;
+    const exp = [];
+    for (let i = 0; i + 1 < pool.runs.length; i += 2) for (let k = 0; k < pool.runs[i + 1]; k++) exp.push(pool.runs[i]);
+    Object.defineProperty(pool, "exp", { value: exp, enumerable: false, configurable: true, writable: true });
+    return pool;
+  }
+  /** How many games a pool holds, packed or not. */
+  const poolSize = (pool) => core.poolSize(unpacked(pool));
+  /** The nearest k games of a pool, packed or not. */
+  const poolNear = (pool, expected, k) => core.poolNear(unpacked(pool), expected, k);
+
+  /**
    * The ratios an over is read off. A flat pool whole. A levelled one:
    * the games by players projected within poolBand of `expected` (a
    * share of his own projection, both edges in), or the nearest poolMin
@@ -565,6 +624,7 @@
   function poolReads(pool, expected, opts) {
     if (!pool) return [];
     if (Array.isArray(pool)) return pool;
+    unpacked(pool);
     if (!Array.isArray(pool.exp) || !Array.isArray(pool.ratio)) return [];
     const o = merged(opts);
     const band = num(o.poolBand), e = num(expected);
@@ -590,7 +650,7 @@
     const o = merged(opts);
     const rungs = LADDERS[stat];
     const e = num(expected);
-    if (!rungs || !(e > 0) || !core.poolSize(pool)) return [];
+    if (!rungs || !(e > 0) || !poolSize(pool)) return [];
     const edge = num(o.ladderEdge);
     const reads = poolReads(pool, e, o);
     const out = [];
@@ -731,7 +791,7 @@
     /* The shipped constants' terms, as a value: what a data file's stamp is compared with. */
     TERMS: terms(),
     /* nfl.js's own, by reference. */
-    sortedPool: core.sortedPool, poolNear: core.poolNear, poolSize: core.poolSize, ratioPool: core.ratioPool,
+    sortedPool: core.sortedPool, poolNear, poolSize, packPool, ratioPool: core.ratioPool,
     playerMatches: core.playerMatches, opponentIn: core.opponentIn, allowOf: core.allowOf,
     recentDate: core.recentDate, applyRosters: core.applyRosters,
   };

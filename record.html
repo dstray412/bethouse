@@ -65,9 +65,11 @@
 <tr><td>assists</td><td>bias <b>&minus;0.6pp</b>, accuracy score <b>0.2027</b> against 0.2469 · 15,305 player-games · worst band 2.8pp</td></tr>
 <tr><td>threes made</td><td>bias <b>&minus;0.7pp</b>, accuracy score <b>0.2171</b> against 0.2455 · 17,949 player-games · worst band 2.1pp</td></tr>
 <tr><td>pts + reb + ast</td><td>bias <b>&minus;0.1pp</b>, accuracy score <b>0.1657</b> against 0.2486 · 19,058 player-games · worst band 3.5pp</td></tr>
+<tr><td>pts + reb</td><td>bias <b>+1.4pp</b>, accuracy score <b>0.1736</b> against 0.2472 · 21,939 player-games · worst band 3.9pp · added and checked 2026-12-11</td></tr>
+<tr><td>pts + ast</td><td>bias <b>+1.4pp</b>, accuracy score <b>0.1759</b> against 0.2475 · 20,639 player-games · worst band 2.4pp · added and checked 2026-12-11</td></tr>
 <tr><td>every alternate line</td><td>bias between <b>&minus;0.2pp</b> and <b>+0.1pp</b> by prop over 1,028,801 rungs · no rung off by more than 2.4pp</td></tr>
 </table>
-<p>All five are calibrated to within a point on games the model had not seen, and a little timid at both ends: a chance it calls 83% hit 85%, one it calls 8% hit 6%. Threes are the hardest to call and beat the base rate by the least. Three things this replay cannot see: a player it graded is one who played, so a late scratch is a void bet and not a miss; a teammate ruled out moves nobody's number yet (no dated injury history to measure it on); and nothing here is compared with a book's line, so calibrated is not the same as profitable. Re-check with <code>node backtest-nba.mjs --from 2026 --ladder</code>.</p>
+<p>The first five are calibrated to within a point on games the model had not seen (measured 2026-11-23; the two sums added 2026-12-11 were measured later, on a window that runs about a point warm for every prop), and a little timid at both ends: a chance it calls 83% hit 85%, one it calls 8% hit 6%. Threes are the hardest to call and beat the base rate by the least. Three things this replay cannot see: a player it graded is one who played, so a late scratch is a void bet and not a miss; a teammate ruled out moves nobody's number yet (no dated injury history to measure it on); and nothing here is compared with a book's line, so calibrated is not the same as profitable. Re-check with <code>node backtest-nba.mjs --from 2026 --ladder</code>.</p>
 <div id="nba-live"></div>
 <div id="nba-book"></div>
 </div></details>

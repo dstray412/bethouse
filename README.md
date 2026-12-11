@@ -4,8 +4,9 @@ Ranks MLB hitters for three props, every game, every day: **1+ hits/runs/RBI**,
 **total bases** (2+, 3+, 4+), and **home runs**. And prices three football bets
 in the NFL: **anytime touchdown**, four counting props (**receiving yards**,
 **rushing yards**, **passing yards**, **receptions**), and **spreads and totals**.
-And, since 2026-11-23, five NBA props a night: **points**, **rebounds**,
-**assists**, **threes made** and **points + rebounds + assists**, each with a
+And, since 2026-11-23, NBA props every night: **points**, **rebounds**,
+**assists**, **threes made** and **points + rebounds + assists**, and since
+2026-12-11 **points + rebounds** and **points + assists**, each with a
 ladder of alternate lines.
 
 Open `index.html` for the home (tonight's slate across the boards),
@@ -264,7 +265,7 @@ should be re-fitted when the run environment shifts.
 | `nfl.html` | The NFL board. Open it. Renders through `football-board.js`; since 2026-10-16 its controls sit in one bar that sticks while the table scrolls (only the bet type and the search on a phone, the rest behind Filters) and the method paragraph folds under the table. |
 | `nfl.js` | The three football models, and `bind()`, the same code with other constants (the backtest's sweeps; the college board, while it existed). 51 tests. |
 | `nba.html` | The NBA board (2026-11-23). Open it. The same page script as the NFL's, told what basketball does not have: no touchdown view, no game lines, no parlay slip, no Track button. |
-| `nba.js` | The NBA model: five counting props from one stat table, the line as a per-minute rate times the minutes he is getting now, the opponent's allowance, the nearest-half line rule, the availability words. Takes its pool arithmetic from `nfl.js` by reference. Tested in `nba.test.mjs`. |
+| `nba.js` | The NBA model: seven counting props from one stat table, the line as a per-minute rate times the minutes he is getting now, the opponent's allowance, the nearest-half line rule, the availability words. Takes its pool arithmetic from `nfl.js` by reference. Tested in `nba.test.mjs`. |
 | `fetch-nba.mjs` | Keyless ESPN requests → `nba-history.json` (the box-score cache, gitignored) and `nba-data.js`; also the season lines, the day-by-day walk and the pool entries the board and the replay share. |
 | `backtest-nba.mjs` | Replays the NBA a night at a time: calibration by prop, by season, by line and by level, every ladder rung (`--ladder`), and the dump `compare-stats.mjs` pairs (`--fixed-lines --dump`). |
 | `track-nba.mjs` | The NBA's forward record: three lines that hand the NBA to `track-football.mjs`. |
@@ -2888,6 +2889,42 @@ the box score cannot; on these props, the pool of real outcomes had
 already priced most of what it sees.
 
 ---
+
+## Points + rebounds and points + assists (2026-12-11)
+
+Two more NBA props, on the board, the Tonight page, the record and My
+bets like the other five: `pr` and `pa` in `nba.js` STATS, each the two
+box-score fields added and priced as one number with its own pool. The
+book's prices come from the markets `player_points_rebounds` and
+`player_points_assists` (`props-leagues.mjs`), asked for in the same one
+request a slate as the rest.
+
+**How the constants were set.** Priors and floors are the parts' added.
+The recent-form weight was swept for each under the rule (fixed lines,
+fit 2024-25, validation 2025-26 and 2026-27 to 2026-12-09) and is 0.94
+for both; the opponent (0.75) and teammate-out (0.25) terms were each
+checked against the term off and clear on both windows for both props;
+K = 2 against 4 is noise. The table is in `nba.js` beside the constants.
+The pool terms (band, floor share, keep) are the other props' and were
+not measured again for these two.
+
+| prop | unseen player-games | skill against the base rate | bias | worst ten-point band |
+|---|---|---|---|---|
+| pts + reb | 21,939 | 29.8% | +1.4pp (says more than happens) | 3.9pp |
+| pts + ast | 20,639 | 28.9% | +1.4pp | 2.4pp |
+
+Every NBA prop runs warm on that window today (points +1.2pp, the
+three-way sum +1.3pp), nearly all of it from the 2026-27 games (+3pp).
+
+**No record yet.** The first picks on these two are logged from the next
+prices read; nothing here says they beat a book.
+
+**The pools are packed in `nba-data.js`.** Seven pools of 12,000 games
+put the file past its 1 MB ceiling on a full night, so a pool's sorted
+projections are stored as runs (`runs: [value, count, ...]`, `nba.js`
+packPool) and laid out again on first read. The file was 480 KB on a
+one-game night. A browser holding the older `nba.js` cannot read the new
+file's pools; it shows projections without chances until it reloads.
 
 ## Tonight, the book's line, My bets (2026-12-10)
 

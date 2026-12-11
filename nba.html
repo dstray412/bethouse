@@ -118,7 +118,8 @@
 /* The page is football-board.js, told what basketball does not have: no touchdown view, no game lines, no parlay slip
    (no lift has been measured here). What is the NBA's own is the
    model, the data, the record, and the numbers it quotes -- every one of them from `node backtest-nba.mjs --from 2026`
-   on 2026-11-23: the 2025-26 season and the 2026-27 games played by then, neither of which a constant was chosen on. */
+   on 2026-11-23: the 2025-26 season and the 2026-27 games played by then, neither of which a constant was chosen on.
+   The two props added 2026-12-11 (pts + reb, pts + ast) quote the same command run that day, to 2026-12-09, and say so. */
 BetHouseFootballBoard.mount({
   model: window.BetHouseNBA,
   data: window.BetHouseNBAData,
@@ -162,7 +163,15 @@ BetHouseFootballBoard.mount({
       pra: 'Chance of going <b>over</b> a <b>points plus rebounds plus assists</b> line, the three added and priced as one number: '+
         'his total a minute (recent games weighted up, 10% a game of age) times the minutes he is getting now, pulled a little toward an ordinary rotation player, '+
         'moved by three quarters of what tonight\'s defence allows against the league, with the over read off real games by players projected near his level. '+
-        'Checked against <b>19,058</b> unseen player-games at five lines each: bias under 0.1 points, no ten-point band off by more than 3.5.'
+        'Checked against <b>19,058</b> unseen player-games at five lines each: bias under 0.1 points, no ten-point band off by more than 3.5.',
+      pr: 'Chance of going <b>over</b> a <b>points plus rebounds</b> line, the two added and priced as one number: '+
+        'his total a minute (recent games weighted up, 6% a game of age) times the minutes he is getting now, pulled a little toward an ordinary rotation player, '+
+        'moved by three quarters of what tonight\'s defence allows against the league, with the over read off real games by players projected near his level. '+
+        'Checked on 2026-12-11 against <b>21,939</b> unseen player-games at five lines each: bias 1.4 points warm (it says a little more than happens), no ten-point band off by more than 3.9.',
+      pa: 'Chance of going <b>over</b> a <b>points plus assists</b> line, the two added and priced as one number: '+
+        'his total a minute (recent games weighted up, 6% a game of age) times the minutes he is getting now, pulled a little toward an ordinary rotation player, '+
+        'moved by three quarters of what tonight\'s defence allows against the league, with the over read off real games by players projected near his level. '+
+        'Checked on 2026-12-11 against <b>20,639</b> unseen player-games at five lines each: bias 1.4 points warm (it says a little more than happens), no ten-point band off by more than 2.4.'
     }
   }
 });

@@ -28,7 +28,7 @@ were removed):
 | `offence.html` | the offensive cheat sheet, the twin: what either offence does most. Added 2026-10-02 |
 | `consistency.html` | the consistency cards: a prop a card, players ranked by hits in their last ten games. Added 2026-10-02 |
 | `nfl.html` | anytime TD; receiving, rushing, rush + rec and passing yards and receptions, each with a ladder of alternate lines; game matchups from play-by-play. Spreads and totals shown with the board saying they do not beat the close |
-| `nba.html` | the NBA board: points, rebounds, assists, threes made, pts + reb + ast, each with a ladder. Added 2026-11-23 |
+| `nba.html` | the NBA board: points, rebounds, assists, threes made, pts + reb + ast, and since 2026-12-11 pts + reb and pts + ast, each with a ladder. Added 2026-11-23 |
 | `bets.html` | the bet log: history, win rate by bet type |
 | `parlays.html` | the prop parlay page: N+ legs on the model's ladder, the consistency count and the cheat-sheet rank beside each, the slip |
 
@@ -37,6 +37,46 @@ Zero dependencies, no build step, no server, no API key. `node --test` with
 calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
+
+## 2026-12-11: points + rebounds and points + assists on the NBA board
+
+**What.** Two more NBA props, `pr` and `pa` (`nba.js` STATS), asked for by
+the owner. They flow through everything keyed on STATS: the board, the
+card, Tonight, the record, My bets, live counts, parlays. Prices: markets
+`player_points_rebounds` and `player_points_assists` added to
+`props-leagues.mjs` (PropLine's one request; The Odds API backup still
+asks for three markets only, to keep its credits).
+
+**State.** Shipped. Decay 0.94 for both, chosen on the fit window and
+validated; opponent and teammate-out terms checked for both; table in
+`nba.js`, summary in the README ("Points + rebounds and points +
+assists"). Tests written first for the stat table, the settle, the market
+map and the packed pools.
+
+**Decisions.**
+- The pools in `nba-data.js` are packed (`packPool`, `runs` in place of
+  `exp`): seven unpacked pools would have failed the fetcher's 1 MB check
+  on a full night. `nba.js` poolSize and poolReads unpack on first read;
+  the NFL file is untouched.
+- The terms stamp on a record row is longer (seven columns); the test's
+  length limit went from 180 to 240.
+- `experiment-nba-bias.mjs` is pinned to the five props it was run on.
+
+**Not known yet.**
+- Whether PropLine returns the two markets. The fetch logs "markets the
+  provider did not return"; check the first NBA prices run after this.
+- No live record on either prop. The page notes say "checked 2026-12-11";
+  the older five props' notes still quote 2026-11-23 figures, and all
+  seven run about a point warm on validation today.
+- The pool terms were not re-measured for these two.
+- The money record now logs up to four bets on one player's scoring a
+  night (points, pts + reb, pts + ast, pts + reb + ast) when all clear
+  the gap. They win and lose together, so the record's pick count
+  overstates how many separate opinions it holds. Raised by the review,
+  not changed: whether to cap picks a player is the owner's call.
+- A browser holding the `nba.js` from before the packed pools is told to
+  reload (`football-board.js` packedPools); the Tonight page has no such
+  guard and shows NBA projections without chances until it reloads.
 
 ## 2026-12-10, night: the site reorganised around the book's line
 

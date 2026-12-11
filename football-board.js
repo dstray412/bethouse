@@ -65,6 +65,8 @@
        off the whole pool -- the shape the ladder replay measured as wrong
        by size -- and look normal doing it. A flat pool is the tell. */
     var stalePools = Object.keys(D.pools||{}).some(function(k){ return Array.isArray(D.pools[k]); });
+    /* ...and the other way again: a data file with packed pools (nba.js packPool, 2026-12-11) under a cached model from before them reads every pool as empty and would show projections with no chances. */
+    var packedPools = typeof N.packPool !== 'function' && Object.keys(D.pools||{}).some(function(k){ return D.pools[k] && Array.isArray(D.pools[k].runs); });
     /* ...and an older page than script: the drawer's markup arrived with
        phase 2 (2026-09-29); without it a row click would go nowhere. */
     var stalePage = ['drawer','dbody','starseg','tray','tcards','dcompare','parlayseg','dhead','dbar'].some(function(id){ return !document.getElementById(id); });
@@ -81,9 +83,9 @@
       /* A stamp with no role key is a file from before the role weight: its totals carry none, which is a role of 0. A stamp with no decay key is left alone, as before. */
       : !!(D.model&&DECAYS.some(function(k){ var have=D.model[k]!=null?Number(D.model[k]):(/Role$/.test(k)?0:null); return have!=null&&have!==Number(N.DEFAULTS[k]); }));
     if(decayMismatch) (D.players||[]).forEach(function(p){ if(p.w) delete p.w; });
-    if (missing.length || stalePools || stalePage) {
+    if (missing.length || stalePools || stalePage || packedPools) {
       app.innerHTML = '<div class="empty"><div class="big">Reload this page</div>' +
-        '<div>Your browser has a '+(stalePools?'newer model than data file':stalePage?'newer script than page':'newer page than model script')+'. A hard refresh (Cmd/Ctrl+Shift+R) fixes it.</div></div>';
+        '<div>Your browser has a '+(stalePools?'newer model than data file':packedPools?'newer data file than model script':stalePage?'newer script than page':'newer page than model script')+'. A hard refresh (Cmd/Ctrl+Shift+R) fixes it.</div></div>';
       return;
     }
 

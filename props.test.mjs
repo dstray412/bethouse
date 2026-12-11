@@ -665,7 +665,7 @@ const NBA_BOARD = { season: 2027, date: "2026-11-24", games: [{ id: "401909314",
 test("the leagues: each names its sport key, its markets, its files and its model, and an unknown one is refused", () => {
   const L = PROPS_LEAGUES;
   assert.equal(L.nfl.sport, "football_nfl"); assert.equal(L.nba.sport, "basketball_nba");
-  assert.deepEqual(L.nba.markets, { player_points: "pts", player_rebounds: "reb", player_assists: "ast", player_threes: "tpm", player_points_rebounds_assists: "pra" });
+  assert.deepEqual(L.nba.markets, { player_points: "pts", player_rebounds: "reb", player_assists: "ast", player_threes: "tpm", player_points_rebounds_assists: "pra", player_points_rebounds: "pr", player_points_assists: "pa" });
   assert.deepEqual(Object.values(L.nba.markets).sort(), Object.keys(nba.STATS).sort(), "an NBA market the board has no prop for, or a prop with no market");
   assert.equal(L.nfl.markets, P.MARKETS);
   assert.deepEqual([L.nfl.out, L.nfl.recDir, L.nfl.recFile], ["nfl-props.js", "nfl-props-record", "nfl-props-record.js"], "the NFL's files must not move: a record is already in them");
@@ -716,6 +716,8 @@ test("the NBA model prices a book's line and its picks settle off an NBA box-sco
   const r = logPicks(rec, payload, { ...D, generated: new Date(now - 60e3).toISOString() }, nba, now);
   assert.equal(r.added, 1); assert.equal(rec.picks[0].side, "over"); assert.equal(rec.picks[0].stat, "pts");
   assert.equal(valueOf("pra", { played: true, pts: 20, reb: 7, ast: 5, tpm: 2 }, nba), 32);
+  assert.equal(valueOf("pr", { played: true, pts: 20, reb: 7, ast: 5, tpm: 2 }, nba), 27);
+  assert.equal(valueOf("pa", { played: true, pts: 20, reb: 7, ast: 5, tpm: 2 }, nba), 25);
   assert.equal(valueOf("tpm", { played: true, pts: 20, reb: 7, ast: 5, tpm: 2 }, nba), 2);
   gradeGame(rec, g.id, new Map([[String(p.id), { played: true, pts: 99, reb: 0, ast: 0, tpm: 0 }]]), nba);
   assert.equal(rec.picks[0].outcome, "win");
@@ -726,7 +728,7 @@ test("the NBA model prices a book's line and its picks settle off an NBA box-sco
 test("fetchPropLine: the league's sport key and markets", async () => {
   const urls = [];
   await fetchPropLine("K", async (url) => { urls.push(url); return { ok: true, json: async () => [], headers: new Map() }; }, PROPS_LEAGUES.nba);
-  assert.ok(urls[0].startsWith(PL_BASE + "/v1/sports/basketball_nba/odds?markets=player_points,player_rebounds,player_assists,player_threes,player_points_rebounds_assists&"));
+  assert.ok(urls[0].startsWith(PL_BASE + "/v1/sports/basketball_nba/odds?markets=player_points,player_rebounds,player_assists,player_threes,player_points_rebounds_assists,player_points_rebounds,player_points_assists&"));
 });
 
 /* ------------------------------------------------------------------ *

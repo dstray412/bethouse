@@ -2615,7 +2615,8 @@ test("a game row's drawer opens with a link to the game's preview, built from th
 
 const NBA_GAMES = [{ id: "n1", date: "2099-11-24T00:30Z", home: "ATL", away: "NY", completed: false }];
 const nbaPool = (stat, level) => ({ stat, exp: Array.from({ length: 400 }, () => level), ratio: Array.from({ length: 400 }, (_, i) => i / 200) });
-const NBA_POOLS = { pts: nbaPool("pts", 22), reb: nbaPool("reb", 6), ast: nbaPool("ast", 5), tpm: nbaPool("tpm", 2), pra: nbaPool("pra", 33) };
+/* Unpacked, as a file before 2026-12-11 carried them; the mount packs them as the fetcher does unless a test asks for these. */
+const NBA_POOLS = { pts: nbaPool("pts", 22), reb: nbaPool("reb", 6), ast: nbaPool("ast", 5), tpm: nbaPool("tpm", 2), pra: nbaPool("pra", 33), pr: nbaPool("pr", 28), pa: nbaPool("pa", 27) };
 const nbaPlayer = (id, name, team, more) => Object.assign({ id, name, team, opp: team === "ATL" ? "NY" : "ATL", home: team === "ATL", pos: "G", games: 20, min: 680, pts: 440, reb: 120, ast: 100, tpm: 48,
   recent: [["261122", "BOS", 34, 28, 9, 6, 4, team], ["261120", "MIA", 30, 12, 4, 2, 0, team]] }, more || {});
 const NBA_PLAYERS = [
@@ -2625,8 +2626,11 @@ const NBA_PLAYERS = [
   nbaPlayer("4", "Delta Dtd", "ATL", { pos: "C", pts: 360, status: "Day-To-Day", injury: "Ankle" }),
 ];
 
-async function mountNba({ players, model, record, search, games, noData } = {}) {
-  const nba = (await import("./nba.js")).default;
+async function mountNba({ players, model, record, search, games, noData, plainPools, oldModel } = {}) {
+  const shipped = (await import("./nba.js")).default;
+  /* oldModel: the script a browser cached before the pools were packed. */
+  const nba = oldModel ? Object.assign({}, shipped, { packPool: undefined }) : shipped;
+  const pools = plainPools ? NBA_POOLS : JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(NBA_POOLS).map(([k, v]) => [k, shipped.packPool(v)]))));
   const doc = stubDoc();
   const win = { BetHouseFaces: (await import("./faces.js")).default, BetHouseWatchlist: (await import("./watchlist.js")).default, BetHouseChips: (await import("./chips.js")).default, pushed: [], listeners: {} };
   win.location = { search: search || "", pathname: "/nba.html" };
@@ -2642,8 +2646,8 @@ async function mountNba({ players, model, record, search, games, noData } = {}) 
   // eslint-disable-next-line no-new-func
   const cfg = new Function("window", "Intl", "return " + call[1])({ BetHouseNBA: nba, BetHouseNBAData: noData ? undefined : {
     season: 2027, date: "2026-11-23", generated: "2026-11-23T17:00:00.000Z", gamesCached: 10, statsSeasons: [2026, 2027],
-    games: games || NBA_GAMES, teamFactors: { ATL: { allow: { pts: 1.2, reb: 1, ast: 1, tpm: 1, pra: 1 } }, NY: { allow: { pts: 1, reb: 1, ast: 1, tpm: 1, pra: 1 } } },
-    players: players || NBA_PLAYERS, pools: NBA_POOLS, model: model === undefined ? { terms: nba.TERMS } : model,
+    games: games || NBA_GAMES, teamFactors: { ATL: { allow: { pts: 1.2, reb: 1, ast: 1, tpm: 1, pra: 1, pr: 1, pa: 1 } }, NY: { allow: { pts: 1, reb: 1, ast: 1, tpm: 1, pra: 1, pr: 1, pa: 1 } } },
+    players: players || NBA_PLAYERS, pools, model: model === undefined ? { terms: nba.TERMS } : model,
   }, BETHOUSE_NBA_RECORD: record || null }, Intl);
   win.BetHouseFootballBoard.mount(cfg);
   const press = (id, label) => { const b = doc.getElementById(id).children.find((x) => x.textContent === label); assert.ok(b, `no "${label}" button in #${id}`); b.handlers.click[0](); };
@@ -2764,7 +2768,10 @@ test("the NBA reaches the home, the record page and the pipeline through the sha
     assert.match(js, /= contextFor\(M, d\.lines\.teamFactors|projectedStat\(stat, rec, null, contextFor\(model, lines\.teamFactors/, `${f} does not hand a projection the opponent through contextFor`);
   }
   assert.match(src("track-nba.mjs"), /import \{ run \} from "\.\/track-football\.mjs";/, "the NBA tracker is not the shared tracker");
-  assert.match(src("nba.js"), /sortedPool: core\.sortedPool, poolNear: core\.poolNear/, "nba.js carries its own pool arithmetic");
+  assert.match(src("nba.js"), /sortedPool: core\.sortedPool/, "nba.js carries its own pool arithmetic");
+  /* poolNear and poolSize lay a packed pool out (packPool) and hand it to football's: still no second copy. */
+  assert.match(src("nba.js"), /const poolNear = \(pool, expected, k\) => core\.poolNear\(unpacked\(pool\), expected, k\);/);
+  assert.match(src("nba.js"), /const poolSize = \(pool\) => core\.poolSize\(unpacked\(pool\)\);/);
   // The cache is not committed; the board, the record and the workflow are.
   assert.match(src(".gitignore"), /^nba-history\.json$/m);
   const wf = src(".github/workflows/refresh-nba.yml");
@@ -2868,4 +2875,14 @@ test("every page's inline scripts parse", () => {
       assert.doesNotThrow(() => new Function(m[1]), f + ": an inline script does not parse");
     }
   }
+});
+
+test("the NBA board prices off packed pools, off a file from before the packing, and tells a cached older model to reload", async () => {
+  const chances = (m) => m.app.__rows.filter((r) => r.chance != null).length;
+  const packed = await mountNba(), plain = await mountNba({ plainPools: true });
+  assert.ok(chances(packed) > 0, "no row has a chance off the packed pools the fetcher writes");
+  assert.equal(chances(packed), chances(plain));
+  const old = await mountNba({ oldModel: true });
+  assert.match(old.app.innerHTML, /newer data file than model script/);
+  assert.match(old.app.innerHTML, /hard refresh/i);
 });

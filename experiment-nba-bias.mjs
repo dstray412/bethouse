@@ -56,7 +56,8 @@ const nba = shippedNow.bind({ poolBand: 0, poolKeep: 6000 });
 
 if (!existsSync(HISTORY_FILE)) { console.error(`No ${HISTORY_FILE}. Run: node fetch-nba.mjs --history --seasons 2024,2025,2026,2027`); process.exit(1); }
 const games = JSON.parse(readFileSync(HISTORY_FILE, "utf8")).games;
-const STATS = Object.keys(nba.STATS);
+/* The five props the experiment was run on: the stand-in book lines below were read for these (BOOK_AT). */
+const STATS = ["pts", "reb", "ast", "tpm", "pra"];
 const FIT = (s) => s === 2025, VAL = (s) => s >= 2026;
 /* Where the books' main lines sat against the shipped projection on 2026-11-24 (148 offers, DraftKings and FanDuel). One night. */
 const BOOK_AT = { pts: 0.961, reb: 0.961, ast: 0.958, tpm: 0.924, pra: 0.997 };

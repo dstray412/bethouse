@@ -500,7 +500,8 @@ export function boardPayload({ history, slate, day, model, now = new Date(), ros
     for (const stat of STAT_IDS) {
       const e = entries[stat].slice(-keep);
       const pool = model.sortedPool(e.map((x) => x.exp), e.map((x) => x.ratio), stat);
-      pools[stat] = { stat, exp: round(pool.exp, 1), ratio: round(pool.ratio, 3) };
+      /* Packed (nba.js packPool): the projections as runs. */
+      pools[stat] = model.packPool({ stat, exp: round(pool.exp, 1), ratio: round(pool.ratio, 3) });
     }
   }
 
