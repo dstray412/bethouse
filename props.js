@@ -720,7 +720,7 @@
       : "So far none of the closing prices was read within " + NEAR_CLOSE + " minutes of the start, so whether the market moves toward these picks is not measured yet.";
     return '<table class="money">' + rows + "</table>" +
       '<p class="note">Return is what one unit on every pick came to, as a share of the money staked, at the price on file when the pick was logged' + (R.since ? ", since " + esc(R.since) : "") + ". " +
-      "The picks' return could plausibly sit anywhere from " + signed(a.roiLo) + " to " + signed(a.roiHi) + ": a few hundred bets is not proof either way. " + close + (R.open ? " <b>" + esc(R.open) + "</b> picks are still open." : "") + (o.sides ? " A dash is a week whose side picks had no price on file." : "") + "</p>";
+      (R.pickGap != null && R.test ? "The bar of " + esc(R.pickGap) + " points was set on 2026-12-10 from this same record, so the weeks before it flatter the picks; the weeks after are the test. " : "") + "The picks' return could plausibly sit anywhere from " + signed(a.roiLo) + " to " + signed(a.roiHi) + ": a few hundred bets is not proof either way. " + close + (R.open ? " <b>" + esc(R.open) + "</b> picks are still open." : "") + (o.sides ? " A dash is a week whose side picks had no price on file." : "") + "</p>";
   }
 
   /** The record page's table: prop picks at a book's price, a row a market. "" with nothing settled. */

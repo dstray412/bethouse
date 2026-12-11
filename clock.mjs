@@ -97,9 +97,11 @@ export function plan(now, starts, last) {
 function readGlobal(file, name) {
   const f = path.join(DIR, file);
   if (!fs.existsSync(f)) return null;
-  const w = {};
-  try { new Function("window", fs.readFileSync(f, "utf8"))(w); } catch { return null; }
-  return w[name] || null;
+  /* Parsed, never run: this job holds a token that can start workflows, and a data file is data. The fetchers write `window.X = <JSON>;`. */
+  try {
+    const m = new RegExp("window\\." + name + "\\s*=\\s*(\\{[\\s\\S]*\\})\\s*;?\\s*$").exec(fs.readFileSync(f, "utf8"));
+    return m ? JSON.parse(m[1]) : null;
+  } catch { return null; }
 }
 const boards = (now) => ({ nfl: startsOf(readGlobal("nfl-data.js", "BetHouseNFLData"), now), nba: startsOf(readGlobal("nba-data.js", "BetHouseNBAData"), now) });
 const sh = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
