@@ -63,8 +63,9 @@ map and the packed pools.
 - `experiment-nba-bias.mjs` is pinned to the five props it was run on.
 
 **Not known yet.**
-- Whether PropLine returns the two markets. The fetch logs "markets the
-  provider did not return"; check the first NBA prices run after this.
+- (Settled 2026-12-11T23:15Z.) PropLine returns both markets: the first
+  prices run after the push carried pts + reb for 13 players and
+  pts + ast for 10, beside the other five.
 - No live record on either prop. The page notes say "checked 2026-12-11";
   the older five props' notes still quote 2026-11-23 figures, and all
   seven run about a point warm on validation today.
