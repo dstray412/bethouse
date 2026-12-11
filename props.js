@@ -689,5 +689,5 @@
   }
 
   return { MARKETS, BOOKS, MIN_GAP, PICK_GAP, tierOf, weekOf, bestQuote, slate, ONE_SIDED_CUT, MAX_SHOWN_AGE, MAX_PICK_AGE, BIASED, NEAR_CLOSE, cutsOf, roleMoved, gapBucket, priceSide, decimal, noVig, normName, parseEvents, matchOffers, contextFor, siteChance, recentAt, quote, closeMove, grade, summarise,
-    slateOf, offersFor, betLabel, legOf, trackOf, tonightHtml, rowTag, bookHtml, gameHtml, recordHtml };
+    slateOf, offersFor, priceText: price, BOOK_SHORT: { draftkings: "DK", fanduel: "FD" }, betLabel, legOf, trackOf, tonightHtml, rowTag, bookHtml, gameHtml, recordHtml };
 });

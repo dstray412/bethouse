@@ -80,8 +80,8 @@ header>.ctl{order:2;flex:1 1 100%}
 .game.nostar .thead{grid-template-columns:var(--cols)}
 /* The football views' column sets: rank, player, matchup, the figures,
    the caret. No price cell since 2026-10-17. */
-.game.v-td{--cols:34px 44px 1fr 150px 96px 18px}
-.game.v-stat{--cols:34px 44px 1fr 150px 90px 90px 18px}
+.game.v-td{--cols:34px 44px 1fr 78px 104px 84px 84px 18px}
+.game.v-stat{--cols:34px 44px 1fr 78px 104px 84px 84px 18px}
 .game.v-game{--cols:34px 44px 1fr 130px 90px 18px}
 .thead span{font-family:var(--label);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
 .thead .r{text-align:right}
@@ -291,8 +291,8 @@ footer td{padding:1px 14px 1px 0}
    block sits BEFORE the phone block so the phone's own sets win at 760px
    and below, and no fractional width falls between two ranges. */
 @media (max-width:959px){
-  .game.v-td{--cols:34px 44px 1fr 112px 84px 18px}
-  .game.v-stat{--cols:34px 44px 1fr 112px 74px 74px 18px}
+  .game.v-td{--cols:34px 44px 1fr 70px 96px 78px 76px 18px}
+  .game.v-stat{--cols:34px 44px 1fr 70px 96px 78px 76px 18px}
 }
 @media (max-width:760px){
   .wrap{padding:14px 12px 40px}
@@ -304,14 +304,14 @@ footer td{padding:1px 14px 1px 0}
   .row{gap:6px;padding:6px 4px 6px 10px;min-height:56px}
   .thead{gap:6px;padding:8px 4px 7px 10px}
   .who{font-size:16px}
-  .thead .mtch,.row .mtch{display:none}
   /* On a phone the rank goes: the order shows it, and the name needs the room. The face stays. */
   span.slot,.thead .rk{display:none}
   .game{--cols:28px 1fr 72px 66px 14px}
-  .game.v-td{--cols:28px 1fr 58px 14px}
+  .game.v-td{--cols:28px 1fr 56px 38px 52px 10px}
+  .game.v-stat{--cols:28px 1fr 56px 38px 52px 10px}
+  .game.v-td .pj,.game.v-stat .pj{display:none}
   /* The stat view: the heads say Proj and Over, so the figures drop their sublabels and the name gets the room. */
   .game.v-stat .prob small,.game.v-stat .be small{display:none}
-  .game.v-stat{--cols:28px 1fr 40px 46px 14px}
   .game.v-game{--cols:28px 1fr 96px 68px 14px}
   .face{width:28px;height:28px}
   .face.pair img{width:16px;height:16px}
@@ -752,3 +752,21 @@ button.rung:hover{border-color:var(--rule)}
   .pk .pkact button{flex:1 1 0}
 }
 @media (pointer:coarse){ .pk .pkact button{min-height:44px} }
+/* A board row at the book's line (2026-12-10): under the name, who he plays and when; then the projection, the book's
+   line and price at a readable size, our chance at that line over the book's, and the gap. */
+.who .mtch{display:block;font-family:var(--body);font-weight:400;font-size:13.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who .mtch .pill{margin:0 0 0 4px}
+.mtch .started{color:var(--warn);font-weight:600}
+.rowline.gone .row{opacity:.55}
+.bkc{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.bkc b{display:block;font-size:17px;font-weight:600;color:var(--text)}
+.bkc small{display:block;color:var(--muted);font-size:13px}
+.bkc.none b{color:var(--muted);font-weight:400}
+.gapc{font-family:var(--mono);font-weight:600;font-size:22px;font-variant-numeric:tabular-nums;text-align:right;letter-spacing:-.02em;color:var(--accent)}
+.gapc.test{color:var(--text)} .gapc.none{color:var(--muted);font-weight:400;font-size:15px}
+.tile .old b{color:var(--warn)}
+@media (max-width:760px){ .bkc b{font-size:14px} .gapc{font-size:16px} .bkc small,.be small{font-size:11px} .game.v-td .be small{display:none} .who .mtch{font-size:12.5px} }
+.rung.book{border-color:var(--rule)} .rung small{grid-column:1/-1;font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.dband.book .bl small{font-size:14px;color:var(--text)}
+.trackrow .logbet{font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:var(--accent);border:1px solid var(--accent);border-radius:var(--r-btn);padding:8px 14px;cursor:pointer}
+.trackrow .logbet[aria-pressed=true]{background:var(--surface2);color:var(--text);border-color:var(--line)}

@@ -1062,7 +1062,7 @@ const PLAYERS = [
     recent: [["260928", "DEN", 110, 8, 0, 0, 1], ["260921", "NYG", 40, 3, 0, 0, 0], ["250914", "LV", 75, 6, 0, 0, 2]] },
   { id: "b", name: "Bravo Back", team: "LAC", pos: "RB", games: 10, tds: 2, carries: 150, targets: 20, recYds: 100, rushYds: 700, recs: 15, passAtt: 0, passYds: 0, opp: "KC" },
   { id: "c", name: "Charlie End", team: "KC", pos: "TE", games: 10, tds: 0, carries: 0, targets: 60, recYds: 500, rushYds: 0, recs: 45, passAtt: 0, passYds: 0, opp: "LAC" },
-  // On a bye this week: no game, no opponent, still on the board.
+  // On a bye this week: no game, no opponent, so not on the board (2026-12-10).
   { id: "d", name: "Delta Bye", team: "ZZZ", pos: "RB", games: 10, tds: 3, carries: 120, targets: 10, recYds: 60, rushYds: 500, recs: 8, passAtt: 0, passYds: 0, opp: null },
   // A defensive listing with a trick-play record: not a position the board files under.
   { id: "e", name: "Echo Safety", team: "LAC", pos: "S", games: 10, tds: 1, carries: 12, targets: 0, recYds: 0, rushYds: 40, recs: 0, passAtt: 0, passYds: 0, opp: "KC" },
@@ -1071,7 +1071,7 @@ const PLAYERS = [
 ];
 
 /** Mount the real board on the TD view with players and watchlist.js present. */
-async function mountPlayers({ players, storage, storageThrows, noWatchlist, search, pools, games, record, teamFactors, noChips, model, bound, props }) {
+async function mountPlayers({ players, storage, storageThrows, noWatchlist, search, pools, games, record, teamFactors, noChips, model, bound, props, generated, bets }) {
   /* `bound`: a model with other constants (nfl.bind(...)), for a term the shipped constants hold at 0. */
   const nfl = bound || (await import("./nfl.js")).default;
   const doc = stubDoc();
@@ -1084,6 +1084,7 @@ async function mountPlayers({ players, storage, storageThrows, noWatchlist, sear
   if (!noChips) win.BetHouseChips = (await import("./chips.js")).default;
   /* `props`: the file fetch-props.mjs writes, with the module that prices it, as nfl.html loads them. */
   if (props) win.BetHouseProps = (await import("./props.js")).default;
+  if (bets) win.BetHouseBets = (await import("./bets.js")).default;
   if (storageThrows) Object.defineProperty(win, "localStorage", { get() { throw new Error("SecurityError: storage is disabled"); } });
   else win.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
   // eslint-disable-next-line no-new-func
@@ -1091,7 +1092,7 @@ async function mountPlayers({ players, storage, storageThrows, noWatchlist, sear
   win.BetHouseFootballBoard.mount({
     model: nfl,
     data: {
-      season: 2026, week: 2, statsSeasons: [2025, 2026], generated: "2026-09-21T00:00", gamesCached: 2,
+      season: 2026, week: 2, statsSeasons: [2025, 2026], generated: generated || "2026-09-21T00:00", gamesCached: 2,
       games: games || GAMES, ratings: RATINGS, teamFactors: teamFactors || {}, players, pools: pools || {}, usagePool: [],
       ...(model ? { model } : {}),
     },
@@ -1111,9 +1112,9 @@ async function mountPlayers({ players, storage, storageThrows, noWatchlist, sear
   return { app, doc, win, store, press };
 }
 
-test("team and position filters narrow the rows, a bye team is still a team, roster noise is not a position", async () => {
+test("team, game and position filters narrow the rows, a team with no game this week is off the board, roster noise is not a position", async () => {
   const { app, doc, press } = await mountPlayers({ players: PLAYERS });
-  assert.equal(app.__rows.length, 6);
+  assert.equal(app.__rows.length, 5);
   press("posseg", "WR");
   assert.deepEqual(app.__rows.map((r) => r.p.id), ["a"]);
   press("posseg", "All");
@@ -1123,18 +1124,20 @@ test("team and position filters narrow the rows, a bye team is still a team, ros
   assert.ok(!labels.includes("S"), "a safety with a trick-play record is not a filter button");
   const sel = doc.getElementById("teamsel");
   const teams = sel.children.map((o) => o.value);
-  assert.ok(teams.includes("ZZZ"), "a team on a bye is still on the board, so it is still a choice");
+  /* 2026-12-10, the owner's rule: a team with no game this week (week 14: DAL, ARI) is on no view, as consistency.html already had it. */
+  assert.ok(!teams.includes("ZZZ"), "a team with no game this week is still a choice");
+  assert.ok(!app.__rows.some((r) => r.p.team === "ZZZ"), "a player whose team has no game is on the board");
   sel.value = "KC"; sel.onchange();
   assert.deepEqual(app.__rows.map((r) => r.p.id).sort(), ["a", "c"]);
   sel.value = ""; sel.onchange();
-  assert.equal(app.__rows.length, 6);
+  assert.equal(app.__rows.length, 5);
 });
 
 test("a browser that refuses storage still gets a board, and so does a page without watchlist.js", async () => {
   const { app } = await mountPlayers({ players: PLAYERS, storageThrows: true });
-  assert.equal(app.__rows.length, 6, "the board did not render");
+  assert.equal(app.__rows.length, 5, "the board did not render");
   const bare = await mountPlayers({ players: PLAYERS, noWatchlist: true });
-  assert.equal(bare.app.__rows.length, 6, "the board did not render without watchlist.js");
+  assert.equal(bare.app.__rows.length, 5, "the board did not render without watchlist.js");
   assert.doesNotMatch(bare.app.innerHTML, /data-star/, "a star with nothing behind it");
 });
 
@@ -1158,7 +1161,7 @@ test("the football board carries no price: no input, no fair price, no edge, no 
 
 test("sort by boost orders rows by projection over his own rate, with no rate last", async () => {
   const { app, press } = await mountPlayers({ players: PLAYERS });
-  press("sortseg", "Boost");
+  press("sortseg", "vs his average");
   const ratio = (r) => r.s.observedRate > 0 ? r.s.lambda / r.s.observedRate : -Infinity;
   const got = app.__rows.map(ratio);
   for (let i = 1; i < got.length; i++) assert.ok(got[i - 1] >= got[i], `boost not descending at ${i}: ${got}`);
@@ -1281,7 +1284,11 @@ test("with a book's lines on file a stat row carries the book's line and its dra
   assert.match(app.__detail(tdRow), /At the book[^]*<b>FanDuel<\/b>[^]*to score[^]*One-sided/, "the touchdown drawer has no book block");
   press("view", "Receiving yards");
   const r = app.__rows.find((x) => x.p.id === "a");
-  assert.match(app.innerHTML, /<span class="bk">DK 60\.5<\/span>/, "the row does not show the book's line");
+  assert.match(app.innerHTML, /<span class="bkc"><b>[ou] 60\.5<\/b><small>DK −110<\/small><\/span>/, "the row does not show the book's line and price");
+  /* The row sits AT the book's line by default (2026-12-10): its line, our chance there beside the book's, and the gap. */
+  assert.equal(r.line, 60.5); assert.equal(r.atBook, true);
+  assert.ok(Math.abs(r.q.gap - 100 * (r.q.site - 0.5)) < 1e-9, "the gap is not ours minus the book's");
+  assert.match(app.innerHTML, /<span class="be">\d+%<small>book 50%<\/small><\/span><span class="gapc[^"]*">[+−]\d+\.\d<\/span>/, "no chance-against-the-book and gap cells");
   const html = app.__detail(r);
   assert.match(html, /At the book[^]*<b>DraftKings<\/b><\/td><td>[^<]*<\/td><td>(over|under) <b>60\.5<\/b>/);
   const site = P.siteChance(nfl, { teamFactors: {}, pools: recPool(nfl) }, PLAYERS[0], "recyds", 60.5);
@@ -1291,7 +1298,7 @@ test("with a book's lines on file a stat row carries the book's line and its dra
   for (const other of [undefined, { ...props, week: 1 }, { ...props, fetched: new Date(Date.now() - 13 * 3600e3).toISOString() }]) {
     const plain = await mountPlayers({ players: PLAYERS, pools: recPool(nfl), props: other });
     plain.press("view", "Receiving yards");
-    assert.doesNotMatch(plain.app.innerHTML, /class="bk"/);
+    assert.doesNotMatch(plain.app.innerHTML, /<span class="bkc">/);
     assert.doesNotMatch(plain.app.__detail(plain.app.__rows.find((x) => x.p.id === "a")), /At the book/);
   }
 });
@@ -1416,7 +1423,7 @@ test("a star is kept in the browser and lit in place without opening the row; St
   assert.deepEqual(app.__rows.map((r) => r.p.id).sort(), ["a", "f"]);
   assert.ok(app.innerHTML.includes('data-star="' + ka + '" aria-pressed="true"'), "a re-render does not light the star");
   press("starseg", "Starred only");
-  assert.equal(app.__rows.length, 6, "the toggle did not come back off");
+  assert.equal(app.__rows.length, 5, "the toggle did not come back off");
 });
 
 test("the slip from stars is the starred players' legs and nothing else, one per game, through the same gates", async () => {
@@ -1484,7 +1491,7 @@ test("every football view renders one column-head row that names its columns, on
   const headed = (html) => {
     const hs = [...heads(html).matchAll(/<span([^>]*)>([^<]*)<\/span>/g)];
     const cells = (html.match(/<button class="row[^"]*"[^>]*>([\s\S]*?)<\/button>/) || ["", ""])[1];
-    const figures = (cells.match(/class="(prob|be)[ "]/g) || []).length;
+    const figures = (cells.match(/class="(prob|be|bkc|gapc)[ "]/g) || []).length;
     // A figure head is a right-aligned span (thead's r:1) with words in it; one per figure cell, exactly.
     const figureHeads = hs.filter((m) => /class="r[ "]/.test(m[1]) && m[2].trim()).length;
     return { labels: hs.map((m) => m[2]).filter(Boolean), figures, figureHeads };
@@ -1507,8 +1514,11 @@ test("every football view renders one column-head row that names its columns, on
 test("the stat tile carries the players projected and the build time, and a graded count only when there is a record", async () => {
   const { doc } = await mountPlayers({ players: PLAYERS });
   const tile = doc.getElementById("tile").innerHTML;
-  assert.match(tile, /<b>6<\/b><span>players projected<\/span>/);
-  assert.match(tile, /<b>00:00<\/b><span>built, UTC<\/span>/);
+  assert.match(tile, /<b>5<\/b><span>players projected<\/span>/, "the count is not the players with a game this week");
+  /* The board's age, not a clock time a reader has to subtract from (2026-12-10); a build over a day old is flagged. */
+  assert.match(tile, /<div class="old"><b>\d+d<\/b><span>since the board was built<\/span><\/div>/);
+  const fresh = await mountPlayers({ players: PLAYERS, generated: new Date(Date.now() - 3 * 3600e3).toISOString() });
+  assert.match(fresh.doc.getElementById("tile").innerHTML, /<div><b>3h<\/b><span>since the board was built<\/span><\/div>/);
   assert.doesNotMatch(tile, /graded/, "a graded cell with no record behind it");
 });
 
@@ -2169,7 +2179,7 @@ test("the drawer's hero takes the team's tint and the tray card its edge, both f
   const i = app.__rows.findIndex((r) => r.p.id === "a"); // KC
   clickRow(app, i);
   assert.equal(doc.getElementById("dhead").attrs.style, "background:rgba(227,24,55,0.16)", "the hero is not tinted with KC's primary at the faint alpha");
-  const j = app.__rows.findIndex((r) => r.p.id === "d"); // ZZZ: no colour on file
+  const j = app.__rows.findIndex((r) => r.p.id === "f"); // AAA: no colour on file
   clickRow(app, j);
   assert.equal(doc.getElementById("dhead").attrs.style, "", "the previous team's tint survived onto a team with none");
   // The tray card: a left edge in the team's primary.
@@ -2339,7 +2349,7 @@ test("a featured card for a player under the twenty-row cut lifts the cut and ke
   const many = Array.from({ length: 30 }, (_, k) => Object.assign({}, PLAYERS[1], { id: "m" + k, name: "Back " + k, team: "LAC", opp: "KC", tds: 1 + (k % 7), games: 10 }));
   const { app, doc, press } = await mountPlayers({ players: many, pools: recPool(nfl), record });
   press("posseg", "RB");
-  press("sortseg", "Boost");
+  press("sortseg", "vs his average");
   const strip = (app.innerHTML.match(/<div class="featured">[\s\S]*?<\/div><\/div>/) || [""])[0];
   const fid = strip.match(/data-fid="([^"]+)"/)[1];
   const shown = app.__rows.map((r) => r.p.id);
@@ -2646,7 +2656,10 @@ test("nba.html: the football page's shell, basketball's scripts in order, and th
   const at = order.map((f) => s.indexOf('<script src="' + f + '">'));
   assert.ok(at.every((i) => i >= 0), "nba.html is missing one of " + order.join(", "));
   assert.deepEqual(at, [...at].sort((a, b) => a - b), "nba.html loads its scripts out of order: nba.js needs nfl.js, the board needs both");
-  assert.match(s, /td: false, games: false, track: false/, "the NBA page does not say it has no touchdown view, game lines or live feed");
+  assert.match(s, /td: false, games: false,/, "the NBA page does not say it has no touchdown view or game lines");
+  /* 2026-12-10: ESPN's cdn box score serves the NBA to a browser (live.js basketballLine), so the card offers Track and Log bet. */
+  assert.doesNotMatch(s, /track: false/, "the NBA page still switches tracking off");
+  assert.match(s, /<script src="bets\.js"><\/script>/, "the NBA page cannot log a bet");
   assert.doesNotMatch(s, /parlay\.js|tendencies|sheet-page\.js/, "the NBA page loads a football-only module");
   assert.doesNotMatch(s, /fair price|odds\b/i, "the site shows chances, not odds");
 });
@@ -2665,7 +2678,7 @@ test("the NBA board: a view per prop and nothing football-shaped, a slate date f
     assert.equal(r.line, nba.lineFor(r.exp), "at the model's own line");
     assert.ok(Math.abs(r.line - r.exp) <= 0.5);
   }
-  assert.match(app.innerHTML, /<span class="prob">\d+\.\d<small>points<\/small><\/span>/, "a projection prints to one decimal with its unit");
+  assert.match(app.innerHTML, /<span class="be pj">\d+\.\d<small>points<\/small><\/span>/, "a projection prints to one decimal with its unit");
   assert.match(app.innerHTML, /<span class="tag q" title="Listed day-to-day">DTD<\/span>/, "day-to-day is flagged in basketball's word");
   assert.doesNotMatch(app.innerHTML, /yards|catches|touchdown|Questionable/i, "a football word on the NBA board");
   // Bravo faces ATL, which gives up 20% more points: the opponent is in his number at the model's strength.
@@ -2676,7 +2689,7 @@ test("the NBA board: a view per prop and nothing football-shaped, a slate date f
   assert.ok(app.__rows.every((r) => r.line === nba.lineFor(r.exp)));
 });
 
-test("the NBA card: basketball's words, the game log's own columns, the ladder, and no Track button", async () => {
+test("the NBA card: basketball's words, the game log's own columns, the ladder, and a Track button on a rung", async () => {
   const { app, doc, nba } = await mountNba({ search: "?player=1&prop=pts" });
   const r = app.__rows.find((x) => x.p.id === "1");
   assert.equal(doc.getElementById("dtitle").textContent, "Alpha Guard");
@@ -2697,7 +2710,7 @@ test("the NBA card: basketball's words, the game log's own columns, the ladder, 
   assert.match(body, /<td>2026-11-22 BOS<\/td><td>34<\/td><td>28<\/td><td>9<\/td><td>6<\/td><td>4<\/td>/);
   assert.equal((body.match(/<rect class="bar/g) || []).length, 2, "a bar a game");
   tabs.find((b) => b.textContent === "Alternate lines").handlers.click[0]();
-  assert.doesNotMatch(doc.getElementById("dbody").innerHTML, /data-track/, "the live page has no NBA feed, so nothing is offered to track");
+  assert.match(doc.getElementById("dbody").innerHTML, /data-track="pts\|\d+"/, "the NBA has a live feed since 2026-12-10, and no rung is offered to track");
   tabs.find((b) => b.textContent === "Overview").handlers.click[0]();
   assert.doesNotMatch(doc.getElementById("dbody").innerHTML, /data-track/);
 });
@@ -2719,7 +2732,7 @@ test("the football board is still asked for everything: a page that does not say
   const js = src("football-board.js");
   assert.match(js, /var HAS_TD = cfg\.td !== false, HAS_GAMES = cfg\.games !== false;/, "the capability flags no longer default to football");
   assert.doesNotMatch(src("nfl.html"), /td: false|games: false|track: false/, "the NFL page switched a view off");
-  assert.match(js, /N\.lineFor\(y\.exp,state\.lineMult\)/, "the board computes a line itself instead of asking the model");
+  assert.match(js, /N\.lineFor\(y\.exp,multOf\(\)\)/, "the board computes a line itself instead of asking the model");
   assert.doesNotMatch(js, /Math\.round\(y\.exp\*state\.lineMult\)/, "a second copy of the line rule");
   assert.match(src("track-football.mjs"), /M\.lineFor\(y\.exp, LINE_MULT\)/, "the tracker records a line the board does not compute");
 });
@@ -2777,4 +2790,67 @@ test("index.html is Tonight's picks: both models and both price files before the
   for (const gone of ["gscroll", "vocab", "conssec"]) { assert.doesNotMatch(m, new RegExp('id="' + gone + '"'), "#" + gone + " is still on the home"); assert.match(markup("slate.html"), new RegExp('id="' + gone + '"'), "#" + gone + " was dropped, not moved"); }
   assert.match(m, /href="parlays\.html"/, "Parlays is not reachable from Tonight");
   assert.match(src(SHEET), /\.picks \.pkhead,\.picks \.pk\{[^}]*grid-template-columns/, "no row grid for the list");
+});
+
+/* ------------------------------------------------------------------ *
+ * The board at the book's line (2026-12-10). Oracle: the owner's spec
+ * (default each row to the book's line, sort by gap, a filter by game,
+ * started games marked and last; the card leads with the book's line,
+ * carries it as a rung, shows one chance a line, and offers Log bet and
+ * Track), with props.js for what a quote is and bets.js / watchlist.js
+ * for what the two buttons keep.
+ * ------------------------------------------------------------------ */
+test("a board with a book's prices: rows by gap, a started game last and marked, one game at a time; the card leads with the book, its line is a rung, and Log bet and Track keep it", async () => {
+  const nfl = (await import("./nfl.js")).default;
+  const P = (await import("./props.js")).default, B = (await import("./bets.js")).default, W = (await import("./watchlist.js")).default;
+  const soon = new Date(Date.now() + 6 * 3600e3).toISOString(), past = new Date(Date.now() - 3600e3).toISOString();
+  const games = [{ ...GAMES[0], date: soon }, ...GAMES.slice(1).map((g) => ({ ...g, date: g.home === "BBB" || g.away === "BBB" ? past : soon }))];
+  const g1 = games.find((g) => g.home === "KC" || g.away === "KC"), gid = String(g1.id);
+  const props = { season: 2026, week: 2, fetched: new Date().toISOString(), source: "propline",
+    offers: { a: { recyds: { draftkings: { line: 60.5, over: -110, under: -110, g: gid } } }, c: { recyds: { fanduel: { line: 20.5, over: -110, under: -110, g: gid } } } } };
+  const { app, doc, press, store } = await mountPlayers({ players: PLAYERS, pools: recPool(nfl), props, games, bets: true });
+  assert.deepEqual(doc.getElementById("lineseg").children.map((b) => b.textContent).slice(0, 4), ["Book's line", "Low", "Projection", "High"]);
+  assert.equal(doc.getElementById("sortseg").children[0].textContent, "Gap");
+  press("view", "Receiving yards");
+  /* Priced rows first by gap, then the unpriced; a row whose game has started is last whatever its number. */
+  const priced = app.__rows.filter((r) => r.q);
+  assert.deepEqual(priced.map((r) => r.p.id).sort(), ["a", "c"]);
+  assert.ok(app.__rows.indexOf(priced[0]) === 0 && app.__rows.indexOf(priced[1]) === 1 && priced[0].q.gap >= priced[1].q.gap, "not sorted by gap");
+  const f = app.__rows.find((r) => r.p.id === "f");
+  if (f) { assert.equal(app.__rows.indexOf(f), app.__rows.length - 1, "a started game is not last"); assert.match(app.innerHTML, /<div class="rowline gone">[\s\S]*<b class="started">Started<\/b>/, "a started game is not marked"); }
+  assert.match(app.innerHTML, /<span class="mtch">[^]*?KC[^]*?vs[^]*?LAC · [A-Z][a-z]{2} /, "a row does not say who he plays and when");
+  /* The game filter. */
+  const sel = doc.getElementById("gamesel");
+  assert.ok(sel.children.length === games.filter((g) => g.home && g.away).length + 1, "not an option a game and All games");
+  sel.value = gid; sel.onchange();
+  assert.ok(app.__rows.length && app.__rows.every((r) => r.p.team === "KC" || r.p.team === "LAC"), "the game filter let another game through");
+  sel.value = ""; sel.onchange();
+  /* The card. */
+  const r = app.__rows.find((x) => x.p.id === "a");
+  const bands = app.__bands(r);
+  assert.match(bands, new RegExp("^<div class=\"dband head book\">[^]*" + P.betLabel(nfl, "recyds", r.q.side, 60.5) + "[^]*DraftKings −110[^]*gap <b>[+−]\\d+\\.\\d</b> · book 50%"), "the card does not lead with the book's line, price, our chance and the gap");
+  assert.doesNotMatch(bands, /over 60\.5 hits/, "two chances for one line on the card");
+  const rungs = app.__ladder(r), book = rungs.filter((x) => x.book != null);
+  assert.deepEqual(book.map((x) => [x.at, x.book]), [[61, 60.5]], "the book's line is not a rung: over 60.5 is 61 or more");
+  assert.ok(Math.abs(book[0].prob - nfl.empiricalOver(r.exp, 60.5, recPool(nfl).recyds)) < 1e-12, "the book's rung is not read off the same games");
+  assert.deepEqual(rungs.map((x) => x.at), rungs.map((x) => x.at).slice().sort((x, y) => x - y));
+  clickRow(app, app.__rows.indexOf(r));
+  const body = () => doc.getElementById("dbody").innerHTML;
+  assert.match(body(), /data-logbet="recyds" aria-pressed="false">Log bet<[^]*data-trackbook="recyds" aria-pressed="false">Track</);
+  const drawer = doc.getElementById("drawer");
+  const clickIn = (attr) => drawer.handlers.click[0]({ target: { closest: (q) => (q.includes(attr) ? { hasAttribute: (a) => a === attr, getAttribute: () => "recyds" } : null) } });
+  clickIn("data-logbet");
+  const held = B.parse(store.get(B.STORAGE_KEY));
+  assert.equal(held.length, 1);
+  assert.deepEqual([held[0].legs[0].side, held[0].legs[0].line, held[0].legs[0].price, held[0].legs[0].book, held[0].legs[0].league, held[0].stake], [r.q.side, 60.5, -110, "draftkings", "NFL", 1]);
+  assert.match(body(), /data-logbet="recyds" aria-pressed="true">Logged ✓</);
+  clickIn("data-trackbook");
+  const tracks = W.parseTracks(store.get(W.TRACK_KEY));
+  assert.deepEqual(tracks.map((t) => [t.sport, t.prop, t.side, t.line]), [["football", "recyds", r.q.side, 60.5]]);
+  clickIn("data-logbet");
+  assert.equal(B.parse(store.get(B.STORAGE_KEY)).length, 0, "a second press does not take the bet back");
+  /* Low, Projection and High are still the model's own lines. */
+  press("lineseg", "Projection");
+  const own = app.__rows.find((x) => x.p.id === "a");
+  assert.equal(own.atBook, false); assert.equal(own.line, nfl.lineFor(own.exp, 1));
 });

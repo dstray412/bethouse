@@ -38,7 +38,9 @@
     /* A book's prop lines beside the board's own numbers (props.js, 2026-11-24): only where the page passes the file fetch-props.mjs wrote, and only while it is this week's. */
     var BK = cfg.props && window.BetHouseProps ? window.BetHouseProps : null;
     var bookFor=function(p,stat){ return BK ? BK.bookHtml(N,D,p,stat,cfg.props) : ''; };
-    var bookTag=function(p,stat){ var t=BK?BK.rowTag(BK.offersFor(cfg.props,D,p,stat)):''; return t?'<span class="bk">'+t+'</span>':''; };
+    /* The one quote the site acts on for a player and prop (props.js bestQuote: the tracker's rule), or null without a fresh price. */
+    var bookOf=function(p,stat){ if(!BK||typeof BK.bestQuote!=='function') return null; var o=BK.offersFor(cfg.props,D,p,stat); return o?BK.bestQuote(N,D,p,stat,o):null; };
+    var B=window.BetHouseBets||null;
     var app = document.getElementById("app");
     if (!D || !D.players) {
       app.innerHTML = '<div class="empty"><div class="big">No board yet</div>' +
@@ -97,16 +99,27 @@
     var dpOf=function(stat){ var st=N.STATS[stat]; return st&&st.decimals!=null?st.decimals:0; };
     var fig=function(stat,v){ return dpOf(stat)?Number(v).toFixed(dpOf(stat)):String(Math.round(v)); };
     var BEFORE=C.before||'kickoff';
-    var LINES = [{id:0.7,label:'Low'},{id:1,label:'Projection'},{id:1.3,label:'High'}];
-    var state = { view:HAS_TD?'td':STAT_IDS[0], lineMult:1, showAll:false, q:'',
+    /* With a book's prices on file a row sits at the book's line (2026-12-10): the line a reader can actually bet. Without them, at the projection as before. */
+    var LINES = (BK?[{id:'book',label:'Book\'s line'}]:[]).concat([{id:0.7,label:'Low'},{id:1,label:'Projection'},{id:1.3,label:'High'}]);
+    var multOf=function(){ return state.lineMult==='book'?1:state.lineMult; };
+    var state = { view:HAS_TD?'td':STAT_IDS[0], lineMult:BK?'book':1, showAll:false, q:'', game:'',
       /* The parlay slip: what the suggester built, or why it could not;
          its controls stay behind one button until asked for. */
       candidates:[], slip:null, slipError:null, slipLegs:null, slipScope:'slate', slipGame:null, pin:null, parlayOpen:false,
-      sort:'proj', team:'', pos:'',
+      sort:BK?'gap':'proj', team:'', pos:'',
       /* Which kinds of leg the suggester may draw on: touchdowns, the counting props, the game lines. */
       kinds:{ td:true, props:true, game:true } };
     /* Which game each team plays this week, and whether it is still open. */
     var gameOf={}; (D.games||[]).forEach(function(g){ gameOf[g.home]=g; gameOf[g.away]=g; });
+    /* A game under way or over: its rows are marked and sink to the bottom, since nothing on them can be bet any more. */
+    var startedGame=function(team){ var g=gameOf[team]; return !!g&&(!!g.completed||Date.parse(g.date)<=Date.now()); };
+    var whenOf=function(team){
+      var g=gameOf[team]; if(!g) return '';
+      if(g.completed) return 'Final';
+      var t=Date.parse(g.date); if(!isFinite(t)) return '';
+      if(t<=Date.now()) return 'Started';
+      return new Date(t).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'});
+    };
     var openGame=function(team){ var g=gameOf[team]; return g&&!g.completed&&Date.parse(g.date)>Date.now()?g:null; };
     /* Game script for the touchdown model: this team's projected points
        against the league's, from the same projection the game view prints.
@@ -156,6 +169,42 @@
       var what=prop==='td'?'anytime TD':rung+'+';
       return '<p class="trackrow"><button type="button" class="track" data-track="'+esc(prop==='td'?'td':prop+'|'+rung)+'" aria-pressed="'+on+'">'+(on?'Tracking '+what+' ✓':'Track '+what)+'</button>'+
         (on?' <span class="pos">on <a href="bets.html">My bets</a></span>':'')+'</p>';
+    };
+    /* A bet at the book's line, from the card (2026-12-10): the row as props.js slate() would hand it over, so the bet logged here, the bet logged on Tonight and the pick on the record are one shape. */
+    var slateRow=function(r,stat){ return {p:r.p, stat:stat, q:r.q, book:r.book, game:gameOf[r.p.team]}; };
+    var STAKE_KEY='bethouse.stake.v1';
+    var stakeNow=function(){ var v=NaN; try{ v=store?Number(store.getItem(STAKE_KEY)):NaN; }catch(e){} return isFinite(v)&&v>0?v:1; };
+    var readBets=function(){ if(!B||!store) return []; try{ return B.parse(store.getItem(B.STORAGE_KEY)); }catch(e){ return []; } };
+    var localDay=function(iso){ var d=new Date(iso); if(isNaN(d)) return ''; var two=function(n){ return String(n).padStart(2,'0'); }; return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate()); };
+    var betFor=function(r,stat){
+      if(!B||!BK||!r.q||!gameOf[r.p.team]||startedGame(r.p.team)) return null;
+      return B.single(BK.legOf(cfg.league,N,slateRow(r,stat)), localDay(gameOf[r.p.team].date), {stake:stakeNow()});
+    };
+    var bookTrackFor=function(r,stat){
+      if(cfg.track===false||!BK||!W||!W.trackKey||!r.q||!gameOf[r.p.team]) return null;
+      return Object.assign(BK.trackOf(cfg.league,cfg.sport||'football',slateRow(r,stat)),{teamKey:teamKeyOf(r.p.team)||undefined});
+    };
+    /* Log bet and Track at the book's line; '' with no price on file or once the game has started. */
+    var bookBtns=function(r,stat){
+      if(!r.q||!BK||startedGame(r.p.team)) return '';
+      var h='', b=betFor(r,stat), t=bookTrackFor(r,stat);
+      if(b){ var on=B.has(readBets(),b.key); h+='<button type="button" class="logbet" data-logbet="'+esc(stat)+'" aria-pressed="'+on+'">'+(on?'Logged ✓':'Log bet')+'</button> '; }
+      if(t){ var on2=W.hasTrack(readTracks(),W.trackKey(t)); h+='<button type="button" class="track" data-trackbook="'+esc(stat)+'" aria-pressed="'+on2+'">'+(on2?'Tracking ✓':'Track')+'</button>'; }
+      if(!h) return '';
+      return '<p class="trackrow">'+h+' <span class="pos">'+esc(BK.betLabel(N,stat,r.q.side,r.q.line))+' at '+esc(BK.BOOKS[r.book]||r.book)+' '+BK.priceText(r.q.price)+' · kept on <a href="bets.html">My bets</a></span></p>';
+    };
+    var toggleBookBet=function(stat,track){
+      var d=state.drawer; if(!d) return;
+      var i=findRow(d.id); if(i<0) return;
+      var r=app.__rows[i];
+      if(track){ var t=bookTrackFor(r,stat); if(!t) return; var list=W.toggleTrack(readTracks(),t); if(store){ try{ store.setItem(W.TRACK_KEY,W.serialise(list)); }catch(e){} } }
+      else { var b=betFor(r,stat); if(!b) return; var held=readBets(); if(store){ try{ store.setItem(B.STORAGE_KEY,B.serialise(B.has(held,b.key)?B.remove(held,b.key):B.add(held,b))); }catch(e){} } }
+      renderDrawer();
+    };
+    /* The card's first band when a book has a line: the bet in a book's words, the price, our chance at that line and the gap. */
+    var bookBand=function(r,stat){
+      var q=r.q; if(!q||!BK) return '';
+      return band('head book',esc(BK.betLabel(N,stat,q.side,q.line)),pct(q.site,0),'gap <b>'+(q.gap>=0?'+':'−')+Math.abs(q.gap).toFixed(1)+'</b> · book '+pct(q.fair,0)+(q.oneSided?'*':''),esc(BK.BOOKS[r.book]||r.book)+' '+BK.priceText(q.price)+' · our chance at this line');
     };
     var toggleTrack=function(spec){
       var d=state.drawer; if(!d||!W||!W.toggleTrack) return;
@@ -222,7 +271,22 @@
     var edgeOf=function(team){ return (TC&&TC.paint(cfg.league,teamKeyOf(team)))||''; };
     var mark=function(team,px){ return F?F.mark(cfg.league,teamKeyOf(team),px):''; };
     var face=function(p,px){ return F?F.face(cfg.league,p&&p.id,px):'<span class="face"></span>'; };
-    var mtch=function(p,ratio){ return '<span class="mtch">'+mark(p.team)+esc(p.team)+(p.opp?' vs '+mark(p.opp)+esc(p.opp):'')+(ratio!==undefined?'<br>'+ratePill(ratio):'')+'</span>'; };
+    /* Under the name: who he plays and when (or that it has started), then the rate pill. On every width, so a phone shows it too. */
+    var mtch=function(p,ratio){
+      var when=whenOf(p.team), st=startedGame(p.team);
+      return '<span class="mtch">'+mark(p.team)+esc(p.team)+(p.opp?' vs '+mark(p.opp)+esc(p.opp):'')+(when?' · '+(st?'<b class="started">'+esc(when)+'</b>':esc(when)):'')+(ratio!==undefined&&ratio!==null?' '+ratePill(ratio):'')+'</span>';
+    };
+    /* The three cells a book's line adds to a row: the line and price, our chance at that line beside the book's, and the gap. A row with no price on file says so and shows the model's own line. */
+    var bkShort=function(b){ return (BK&&BK.BOOK_SHORT&&BK.BOOK_SHORT[b])||b; };
+    var bookCells=function(r,td){
+      var q=r.q;
+      if(!q) return '<span class="bkc none">'+(td?'<b>—</b>':'<b>o '+esc(r.line)+'</b>')+'<small>'+(td?'no price':'our line')+'</small></span>'+
+        '<span class="be">'+pct(r.chance,0)+'<small>'+(td?'to score':'over')+'</small></span><span class="gapc none">—</span>';
+      var side=td?(q.side==='over'?'Yes':'No'):(q.side==='over'?'o':'u')+' '+esc(q.line);
+      return '<span class="bkc"><b>'+side+'</b><small>'+esc(bkShort(r.book))+' '+BK.priceText(q.price)+'</small></span>'+
+        '<span class="be">'+pct(q.site,0)+'<small>book '+pct(q.fair,0)+(q.oneSided?'*':'')+'</small></span>'+
+        '<span class="gapc'+(q.gap<BK.MIN_GAP?' none':q.gap<BK.PICK_GAP?' test':'')+'">'+(q.gap>=0?'+':'−')+Math.abs(q.gap).toFixed(1)+'</span>';
+    };
     /* The chips (chips.js): each a measured number past a threshold that
        lives there. A row wears up to three under the name; the card's
        overview wears them all with their notes. The red-zone share's
@@ -380,7 +444,8 @@
     /* Which rows show: ruled out never, then the search box, the team and
        the position. One gate for every player view. */
     var keep=function(p){
-      return available(p)&&find(p)&&(!state.team||p.team===state.team)&&(!state.pos||p.pos===state.pos)&&(!state.starOnly||isStarred(p));
+      /* A player whose team has no game on this slate (a bye) has nothing to bet: off every view, as the consistency page already had it. */
+      return available(p)&&!!gameOf[p.team]&&find(p)&&(!state.team||p.team===state.team)&&(!state.game||String(gameOf[p.team].id)===state.game)&&(!state.pos||p.pos===state.pos)&&(!state.starOnly||isStarred(p));
     };
     /* Ranking. Projection is the board's own order. Boost is projection
        over his own per-game rate, two numbers the panel already prints, so
@@ -388,12 +453,19 @@
        sorts last. */
     function sortRows(rows,by){
       var proj=function(a,b){ return by.proj(b)-by.proj(a); };
-      if(state.sort==='boost') rows.sort(function(a,b){
+      /* By gap: the rows a book has priced, biggest gap first, then the rest by projection. */
+      if(state.sort==='gap') rows.sort(function(a,b){
+        if(!!a.q!==!!b.q) return a.q?-1:1;
+        if(a.q&&b.q&&a.q.gap!==b.q.gap) return b.q.gap-a.q.gap;
+        return proj(a,b); });
+      else if(state.sort==='boost') rows.sort(function(a,b){
         var xa=by.boost(a), xb=by.boost(b);
         if(xa!=null&&xb!=null&&xa!==xb) return xb-xa;
         if(xa!=null&&xb==null) return -1; if(xa==null&&xb!=null) return 1;
         return proj(a,b); });
       else rows.sort(proj);
+      /* Whatever the order, a game that has started goes last (the sort is stable). */
+      rows.sort(function(a,b){ return (startedGame(a.p.team)?1:0)-(startedGame(b.p.team)?1:0); });
     }
     /* Twenty rows is a board; eighty is a spreadsheet. The rest are one tap away. */
     var SHOW=20, MAX=80;
@@ -467,7 +539,8 @@
       var of=p.opp?oppFactorFor(p.opp):1;
       var s=N.scoreAnytimeTD(p,{teamFactor:tf, oppFactor:of, usagePool:usagePool, scriptFactor:scriptOf(p.team), vacRec:vacR(p), vacRush:vacC(p)});
       if(!s) return null;
-      return {p:p,s:s,chance:s.prob,chips:chipsOf(p,s.oppFactor,'touchdowns')};
+      var b=bookOf(p,'td');
+      return {p:p,s:s,chance:s.prob,q:b?b.q:null,book:b?b.book:null,chips:chipsOf(p,s.oppFactor,'touchdowns')};
     }
     function renderTD(){
       var rows=[];
@@ -481,15 +554,14 @@
       var t=trim(rows); rows=t.rows;
 
       var html=slipHtml()+featured+'<div class="'+gameClass('td')+'"><div class="ghead"><h2 class="gtitle">Most likely to score</h2>'+
-        '<div class="gmeta">'+rows.length+' players · '+seasons+' form · the chance to score, nothing priced</div></div>'+
-        thead([{t:'Rk',cls:'rk'},{t:''},{t:'Player'},{t:'Matchup · vs rate',cls:'mtch'},{t:'Chance',r:1},{t:''}]);
+        '<div class="gmeta">'+rows.length+' players · '+(BK?'the book\'s price, our chance at it and the gap':'the chance to score, nothing priced')+'</div></div>'+
+        thead([{t:'Rk',cls:'rk'},{t:''},{t:'Player'},{t:'To score',r:1,cls:'pj'},{t:'Book',r:1},{t:'Ours',r:1},{t:'Gap',r:1},{t:''}]);
       rows.forEach(function(r,i){
         r.i=i;
-        html+='<div class="rowline"><button class="row" aria-haspopup="dialog" data-i="'+i+'">'+
+        html+='<div class="rowline'+(startedGame(r.p.team)?' gone':'')+'"><button class="row" aria-haspopup="dialog" data-i="'+i+'">'+
           '<span class="slot">'+(i+1)+'</span>'+face(r.p)+
-          '<span class="who">'+esc(r.p.name)+posTag(r.p)+qTag(r.p)+rowChips(r.chips)+'</span>'+
-          mtch(r.p,r.s.observedRate>0?r.s.lambda/r.s.observedRate:null)+
-          '<span class="prob">'+pct(r.s.prob,0)+'</span>'+
+          '<span class="who">'+esc(r.p.name)+posTag(r.p)+qTag(r.p)+mtch(r.p,r.s.observedRate>0?r.s.lambda/r.s.observedRate:null)+rowChips(r.chips)+'</span>'+
+          '<span class="be pj">'+pct(r.s.prob,0)+'</span>'+bookCells(r,true)+
           '<span class="caret">›</span></button>'+starBtn(r.p)+'</div>';
       });
       app.innerHTML=html+(rows.length?'':nothing())+moreBtn(t.hidden)+'</div>';
@@ -509,7 +581,7 @@
           /* The vacated share, by what it did to his workload rate as a whole; only when a strength moved it. */
           {f:s.vacFactor||1, t:vacMoved(s.vacFactor)?factorWhy(vacNames(r.p)+' out',s.vacFactor,vacHis(r.p)+' share of the '+(s.vacRec>=s.vacRush?oppWord:'carries')+' goes to those still in',''):''}
         ].filter(function(x){ return x.t; }).sort(function(a,b){ return Math.abs(b.f-1)-Math.abs(a.f-1); }).map(function(x){ return x.t; });
-        return band('head','Chance to score',pct(r.s.prob),'',r.s.usageAveraged?'averaged over real week-to-week workload swings':'')+
+        return bookBand(r,'td')+band('head','Chance to score',pct(r.s.prob),'',r.s.usageAveraged?'averaged over real week-to-week workload swings':'')+
           whyBand([line].concat(terms))+
           rateBand(r.s.observedRate>0?r.s.lambda/r.s.observedRate:null, r.s.observedRate.toFixed(3)+' a game', r.s.lambda-r.s.observedRate, 'TD')+
           receiptBand('td',r);
@@ -517,7 +589,7 @@
       /* The overview: the Track row, then how he gets there. */
       app.__over=function(r){
         var rec=r.p.recent, scored=rec&&rec.length?N.recentTdHits(rec):null;
-        return actRow(trackBtn(r,'td'))+
+        return actRow(bookBtns(r,'td')||trackBtn(r,'td'))+
           howHtml(r.chips, scored!=null?'Scored in <b>'+scored+'</b> of his last <b>'+rec.length+'</b> games.':'');
       };
       app.__detail=function(r){
@@ -543,14 +615,16 @@
       /* `home` is whether he is at home, where the data file says (the NBA's); a model with no home term ignores it. */
       var y=N.statEligible(stat,p,null,{oppFactor:allowFor(p.opp,stat), vacRec:vacR(p), vacRush:vacC(p), home:p.home});
       if(!y) return null;
-      var line=N.lineFor(y.exp,state.lineMult);
-      var over=N.empiricalOver(y.exp,line,pool);
+      /* At the book's line when the view asks for it and a fresh price is on file; at the model's own otherwise. A whole-number line is the over of the next half (props.js siteChance, the same rule). */
+      var b=bookOf(p,stat), atBook=state.lineMult==='book'&&!!b;
+      var line=atBook?b.q.line:N.lineFor(y.exp,multOf());
+      var over=N.empiricalOver(y.exp,Number.isInteger(line)?line+0.5:line,pool);
       if(over==null) return null;
       /* The defence chip only where the opponent is in this number, and
          then the factor the model applied (the allowance at the stat's
          strength), so the chip means the same thing on every view. */
       var strength=N.DEFAULTS[N.STATS[stat].oppShrinkKey];
-      return {p:p,exp:y.exp,base:y.base,oppFactor:y.oppFactor,vacFactor:y.vacFactor,line:line,over:over,chance:over,
+      return {p:p,exp:y.exp,base:y.base,oppFactor:y.oppFactor,vacFactor:y.vacFactor,line:line,over:over,chance:over,q:b?b.q:null,book:b?b.book:null,atBook:atBook,
         chips:chipsOf(p,strength?y.oppFactor:null,N.STATS[stat].label.toLowerCase())};
     }
     function renderStat(stat){
@@ -577,20 +651,22 @@
       /* At the projection line every player's over is near a coin flip,
          so that column is dimmed and the projection carries the row. Low and
          High are where the chances separate. */
-      var atProj=state.lineMult===1;
+      var atProj=state.lineMult===1, priced=rows.filter(function(r){ return r.q; }).length;
       var html=slipHtml()+'<div class="'+gameClass('stat')+'"><div class="ghead"><h2 class="gtitle">'+esc(ST.label)+'</h2>'+
-        '<div class="gmeta">'+rows.length+' players · '+(atProj
-          ? 'ranked by projection · at his own line every player is near a coin flip, so pick Low or High to see the chances move'
-          : 'ranked by projection · the chance of the over at the line shown, nothing priced')+'</div></div>'+
-        thead([{t:'Rk',cls:'rk'},{t:''},{t:'Player'},{t:'Matchup · vs rate',cls:'mtch'},{t:'Proj',r:1},{t:'Over',r:1},{t:''}]);
+        '<div class="gmeta">'+rows.length+' players · '+(state.lineMult==='book'
+          ? priced+' with a book\'s line · our chance at that line, and the gap to the book\'s'
+          : atProj
+          ? 'at his own line every player is near a coin flip, so pick Low or High to see the chances move'
+          : 'the chance of the over at the line shown')+'</div></div>'+
+        thead([{t:'Rk',cls:'rk'},{t:''},{t:'Player'},{t:'Proj',r:1,cls:'pj'},{t:'Book',r:1},{t:'Ours',r:1},{t:'Gap',r:1},{t:''}]);
       rows.forEach(function(r,i){
         r.i=i;
-        html+='<div class="rowline"><button class="row" aria-haspopup="dialog" data-i="'+i+'">'+
+        html+='<div class="rowline'+(startedGame(r.p.team)?' gone':'')+'"><button class="row" aria-haspopup="dialog" data-i="'+i+'">'+
           '<span class="slot">'+(i+1)+'</span>'+face(r.p)+
-          '<span class="who">'+esc(r.p.name)+posTag(r.p)+qTag(r.p)+bookTag(r.p,stat)+rowChips(r.chips)+'</span>'+
-          mtch(r.p,(function(){ var avg=N.statTotal(stat,r.p)/r.p.games; return avg>0?r.exp/avg:null; })())+
-          '<span class="prob">'+f1(r.exp)+'<small>'+esc(unitOf(stat))+'</small></span>'+
-          '<span class="be'+(atProj?' dim':'')+'">'+pct(r.over,0)+'<small>o'+r.line+'</small></span>'+
+          '<span class="who">'+esc(r.p.name)+posTag(r.p)+qTag(r.p)+mtch(r.p,(function(){ var avg=N.statTotal(stat,r.p)/r.p.games; return avg>0?r.exp/avg:null; })())+rowChips(r.chips)+'</span>'+
+          '<span class="be pj">'+f1(r.exp)+'<small>'+esc(unitOf(stat))+'</small></span>'+
+          /* At the book's line the three cells are the book's; at Low, Projection or High they are the model's line and its over. */
+          (r.atBook||state.lineMult==='book'?bookCells(r,false):'<span class="bkc none"><b>o '+esc(r.line)+'</b><small>our line</small></span><span class="be'+(atProj?' dim':'')+'">'+pct(r.over,0)+'<small>over</small></span><span class="gapc none">—</span>')+
           '<span class="caret">›</span></button>'+starBtn(r.p)+'</div>';
       });
       /* A stat the model has and this data file has no pool for: the view
@@ -603,7 +679,16 @@
       app.__rows=rows;
       /* The alternate lines: every rung of the model's ladder, read off
          the same pool the row is. The drawer's ladder tab renders them. */
-      app.__ladder=function(r){ return N.ladder(stat,r.exp,pool); };
+      /* The book's own line is a rung too: over 25.5 is 26+, read off the same games, so the card never shows two chances that look like one line. */
+      app.__ladder=function(r){
+        var rungs=N.ladder(stat,r.exp,pool).slice();
+        if(r.q){
+          var at=Math.floor(r.q.line)+1, have=rungs.filter(function(g){ return g.at===at; })[0];
+          if(have) have.book=r.q.line;
+          else { var pr=N.empiricalOver(r.exp,at-0.5,pool); if(pr!=null&&isFinite(pr)){ rungs.push({at:at,line:at-0.5,prob:pr,book:r.q.line}); rungs.sort(function(a,b){ return a.at-b.at; }); } }
+        }
+        return rungs;
+      };
       /* The panel: the decision first, in two lines, then the alternate
          lines, then the arithmetic in words a bettor already uses. The
          constants behind each step are in nfl.js and the README; they do
@@ -626,7 +711,8 @@
         /* The vacated share, when the prop's strength moved the number: what it added, on top of the opponent. */
         var vacWhy=vacMoved(r.vacFactor)?factorWhy(vacNames(r.p)+' out',r.vacFactor,vacHis(r.p)+' share of the '+(N.STATS[stat].vac==='rush'?'carries':oppWordFor)+' goes to those still in, which adds <b>'+f1(Math.abs(r.exp-r.base*r.oppFactor))+'</b>',''):'';
         var movers=[{f:r.oppFactor||1,t:oppWhy},{f:r.vacFactor||1,t:vacWhy}].filter(function(x){ return x.t; }).sort(function(a,b){ return Math.abs(b.f-1)-Math.abs(a.f-1); }).map(function(x){ return x.t; });
-        return band('head','Projected '+word,f1(r.exp),'over '+r.line+' hits '+pct(r.over,0),'')+
+        /* One chance a line: with the book's band above, the projection band says only the projection. */
+        return bookBand(r,stat)+band('head','Projected '+word,f1(r.exp),r.atBook?'':'over '+r.line+' hits '+pct(r.over,0),'')+
           whyBand([line].concat(movers).concat([hitWhy]))+
           rateBand(avg>0?r.exp/avg:null, f1(avg)+esc(unit)+' a game', r.exp-avg, unitOf(stat), dpOf(stat))+
           receiptBand(stat,r);
@@ -635,7 +721,7 @@
          feed does not open on a bare Track button. */
       app.__over=function(r){
         var hit=hitsOf(r);
-        return howHtml(r.chips, hit?'Cleared <b>'+Math.ceil(r.line)+'+</b> in <b>'+hit.hits+'</b> of his last <b>'+hit.n+'</b> games.':'No game log on file for him yet.');
+        return actRow(bookBtns(r,stat))+howHtml(r.chips, hit?'Cleared <b>'+Math.ceil(r.line)+'+</b> in <b>'+hit.hits+'</b> of his last <b>'+hit.n+'</b> games.':'No game log on file for him yet.');
       };
       app.__detail=function(r){
         var games=r.p.games, avg=N.statTotal(stat,r.p)/games;
@@ -980,11 +1066,11 @@
          sorted by edge): pin him and lift the cut, the filters untouched. */
       if(i<0){ state.pin=id; state.showAll=true; render(); i=findRow(id); if(i<0){ state.pin=null; } }
       if(i<0){
-        var was={showAll:state.showAll,team:state.team,pos:state.pos,q:state.q,starOnly:state.starOnly};
-        state.showAll=true; state.team=''; state.pos=''; state.q=''; state.starOnly=false; state.pin=id;
+        var was={showAll:state.showAll,team:state.team,pos:state.pos,q:state.q,starOnly:state.starOnly,game:state.game};
+        state.showAll=true; state.team=''; state.game=''; state.pos=''; state.q=''; state.starOnly=false; state.pin=id;
         var qEl=document.getElementById('q'); if(qEl) qEl.value='';
         render(); i=findRow(id);
-        if(i<0){ state.showAll=was.showAll; state.team=was.team; state.pos=was.pos; state.q=was.q; state.starOnly=was.starOnly; state.pin=null; render(); closeDrawer('replace'); return; }
+        if(i<0){ state.showAll=was.showAll; state.team=was.team; state.game=was.game; state.pos=was.pos; state.q=was.q; state.starOnly=was.starOnly; state.pin=null; render(); closeDrawer('replace'); return; }
       }
       openDrawer(i,null,quiet);
     }
@@ -1030,14 +1116,17 @@
       if(!rungs.length) return '<p>No alternate lines for this row.</p>';
       var d=state.drawer, near=0;
       rungs.forEach(function(g,i){ if(Math.abs(g.line-r.line)<Math.abs(rungs[near].line-r.line)) near=i; });
+      /* The book's rung first when there is one: it is the line on the row. */
+      rungs.forEach(function(g,i){ if(g.book!=null) near=i; });
       if(d.rung==null||!rungs.some(function(g){return g.at===d.rung;})) d.rung=rungs[near].at;
       var cur=rungs.filter(function(g){return g.at===d.rung;})[0];
-      var h='<p class="verdict"><b>'+cur.at+'+</b> hits <b>'+pct(cur.prob,0)+'</b> of the time.</p>'+
-        '<p class="lhead">Every alternate line the book might offer, read off the same games as the row. Press one.</p><div class="rungs" id="rungs">';
+      /* A rung is "N or more", which is the over of N - 0.5; said once in the verdict so 25+ and over 25.5 are never read as one line. */
+      var h='<p class="verdict"><b>'+cur.at+'+</b> (over '+(cur.at-0.5)+')'+(cur.book!=null?', the book\'s line,':'')+' hits <b>'+pct(cur.prob,0)+'</b> of the time.</p>'+
+        '<p class="lhead">Every line, read off the same games as the row: N+ means N or more. Press one.</p><div class="rungs" id="rungs">';
       rungs.forEach(function(g){
         var on=g.at===d.rung;
-        h+='<button class="rung'+(on?' near':'')+'" type="button" data-rung="'+g.at+'" aria-pressed="'+on+'">'+
-          '<b>'+g.at+'+</b><span class="rp">'+pct(g.prob,0)+'</span></button>';
+        h+='<button class="rung'+(on?' near':'')+(g.book!=null?' book':'')+'" type="button" data-rung="'+g.at+'" aria-pressed="'+on+'">'+
+          '<b>'+(g.book!=null?'o'+esc(g.book):g.at+'+')+'</b><span class="rp">'+pct(g.prob,0)+'</span>'+(g.book!=null?'<small>book</small>':'')+'</button>';
       });
       return h+'</div>'+trackBtn(r,state.view,d.rung);
     }
@@ -1083,6 +1172,8 @@
       return head+svg+t+'</table><p>Newest on the right; the dashed line is the threshold; a bar in the accent cleared it.</p>';
     }
     if(drawerEl&&drawerEl.addEventListener) drawerEl.addEventListener('click',function(e){
+      var lb=e.target&&e.target.closest?e.target.closest('[data-logbet],[data-trackbook]'):null;
+      if(lb){ var isTrack=lb.hasAttribute('data-trackbook'); toggleBookBet(lb.getAttribute(isTrack?'data-trackbook':'data-logbet'),isTrack); return; }
       var tb=e.target&&e.target.closest?e.target.closest('[data-track]'):null;
       if(tb){ toggleTrack(tb.getAttribute('data-track')); return; }
       var b=e.target&&e.target.closest?e.target.closest('[data-rung]'):null;
@@ -1194,7 +1285,7 @@
           // The replay counted a counting-prop leg only with 300+ games in its pool; so does the slip.
           // ...and "in its pool" means the games the over is actually read off, the stat's share nearest his level.
           var pool=poolFor(stat); if(N.poolReads(pool,y.exp).length<300) return;
-          var line=N.lineFor(y.exp,state.lineMult), over=N.empiricalOver(y.exp,line,pool);
+          var line=N.lineFor(y.exp,multOf()), over=N.empiricalOver(y.exp,line,pool);
           if(over==null||!isFinite(over)) return;
           out.push({key:g.id+'|'+p.id+'|'+stat, playerId:String(p.id), gameId:g.id, team:p.team, opp:p.opp, name:p.name, prob:over, prop:stat, propLabel:N.STATS[stat].label+' o'+line, line:line});
         });
@@ -1293,7 +1384,7 @@
       }
     }
 
-    var SORTS=[{id:'proj',label:'Projection'},{id:'boost',label:'Boost'}];
+    var SORTS=(BK?[{id:'gap',label:'Gap'}]:[]).concat([{id:'proj',label:'Projection'},{id:'boost',label:'vs his average'}]);
     /* The positions the board files under, in depth-chart order. A safety
        with a trick-play record is on the board under All and is not a
        button: roster noise is not navigation. */
@@ -1302,7 +1393,7 @@
        this week and is still on the board, so it is still a choice. */
     var TEAMS=[], POSS=[];
     (D.players||[]).forEach(function(p){
-      if(p.team&&TEAMS.indexOf(p.team)<0) TEAMS.push(p.team);
+      if(p.team&&gameOf[p.team]&&TEAMS.indexOf(p.team)<0) TEAMS.push(p.team);
       if(p.pos&&POS_ORDER.indexOf(p.pos)>=0&&POSS.indexOf(p.pos)<0) POSS.push(p.pos);
     });
     TEAMS.sort(); POSS.sort(function(a,b){ return POS_ORDER.indexOf(a)-POS_ORDER.indexOf(b); });
@@ -1312,8 +1403,19 @@
       TEAMS.forEach(function(t){ var o=el('option',null,t); o.value=t; teamSel.appendChild(o); });
       teamSel.onchange=function(){ state.team=teamSel.value||''; render(); };
     }
+    /* A game at a time: the slate's games in start order. Only on a page that carries the control. */
+    var gameSel=document.getElementById('gamesel');
+    if(gameSel){
+      var allGames=el('option',null,'All games'); allGames.value=''; gameSel.appendChild(allGames);
+      (D.games||[]).slice().sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); }).forEach(function(g){
+        if(!g.home||!g.away) return;
+        var o=el('option',null,g.away+' at '+g.home+(whenOf(g.home)?' · '+whenOf(g.home):'')); o.value=String(g.id); gameSel.appendChild(o);
+      });
+      gameSel.onchange=function(){ state.game=gameSel.value||''; render(); };
+    }
     function renderFilters(){
       if(teamSel) teamSel.value=state.team;
+      if(gameSel) gameSel.value=state.game;
       var sw=document.getElementById('starwrap'); if(sw) sw.hidden=!W;
       if(W) seg(document.getElementById('starseg'),[{id:'on',label:'Starred only'}],state.starOnly?'on':'',function(){ state.starOnly=!state.starOnly; render(); });
       var wrap=document.getElementById('poswrap'); if(wrap) wrap.hidden=!POSS.length;
@@ -1326,8 +1428,12 @@
     function renderTile(){
       var t=document.getElementById('tile'); if(!t) return;
       var cell=function(v,l){ return '<div><b>'+esc(String(v))+'</b><span>'+l+'</span></div>'; };
-      var built=String(D.generated||'').slice(11,16);
-      var h=cell((D.players||[]).length,'players projected')+(built?cell(built,'built, UTC'):'');
+      /* How old the board is, in words a reader can act on; a build over a day old is flagged. The prices' age beside it when there are any. */
+      var age=function(iso){ var m=Math.round((Date.now()-Date.parse(iso))/60000); return !isFinite(m)||m<0?null:m<60?m+'m':m<48*60?Math.round(m/60)+'h':Math.round(m/1440)+'d'; };
+      var built=age(D.generated), old=built&&Date.now()-Date.parse(D.generated)>26*3600e3;
+      var h=cell((D.players||[]).filter(function(p){ return !!gameOf[p.team]; }).length,'players projected')+(built?'<div'+(old?' class="old"':'')+'><b>'+esc(built)+'</b><span>since the board was built</span></div>':'');
+      var pf=cfg.props&&cfg.props.fetched?age(cfg.props.fetched):null;
+      if(pf) h+=cell(pf,'since prices were read');
       if(cfg.record&&cfg.record.total) h+=cell(Number(cfg.record.total).toLocaleString('en-US'),'predictions graded');
       t.innerHTML=h;
     }
@@ -1339,7 +1445,7 @@
          parlay button in it applies, so the rest of the row hides. */
       var isGame=state.view==='game';
       document.getElementById('controls').hidden=false;
-      ['linewrap','sortwrap','teamwrap','poswrap','starwrap'].forEach(function(id){ var e=document.getElementById(id); if(e) e.hidden=isGame; });
+      ['linewrap','sortwrap','teamwrap','gamewrap','poswrap','starwrap'].forEach(function(id){ var e=document.getElementById(id); if(e) e.hidden=isGame; });
       document.getElementById('linewrap').hidden = !N.STATS[state.view];
       if(!isGame) renderFilters();
       document.getElementById('find').hidden = isGame;
