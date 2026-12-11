@@ -23,9 +23,11 @@
      shows without a data file. */
   function trackKey(t) {
     const base = [t.league, t.gameId, t.playerId, t.prop].map(String).join("|");
+    /* A track at a book's line is that side of that line (2026-12-10); a rung track is what it was. */
+    if ((t.side === "over" || t.side === "under") && t.line != null && isFinite(Number(t.line))) return base + "|" + t.side + Number(t.line);
     return t.prop === "td" || t.rung == null ? base : base + "|" + String(t.rung);
   }
-  const TRACK_FIELDS = ["league", "sport", "gameId", "playerId", "name", "team", "opp", "teamKey", "prop", "rung", "addedAt"];
+  const TRACK_FIELDS = ["league", "sport", "gameId", "playerId", "name", "team", "opp", "teamKey", "prop", "rung", "side", "line", "price", "book", "addedAt"];
   function normTrack(t) {
     const out = {};
     for (const f of TRACK_FIELDS) if (t[f] != null) out[f] = t[f];

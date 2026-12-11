@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BetHouse — Home</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BetHouse — Tonight's picks</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="board.css">
 </head>
@@ -12,263 +12,165 @@
 <header>
   <div class="brand">
     <h1 class="logo">BETHOUSE</h1>
-    <!-- The one nav every page carries (the three boards as a switch; Home, Bets, Live, Record; the research pages behind
-         Research), with the count badges the home alone fills. -->
-    <nav class="mnav" aria-label="Boards">
-      <span class="prim"><a href="nfl.html">NFL<i class="dot" hidden></i></a><a href="nba.html">NBA<i class="dot" hidden></i></a><a href="baseball.html">Baseball<i class="dot" hidden></i></a></span>
-      <span class="sec"><a href="index.html" aria-current="page">Home</a><a href="bets.html">Bets<b id="betsn" hidden></b></a><a href="live.html">Live<b id="liven" hidden></b></a><a href="record.html">Record</a></span>
-      <details class="research"><summary>Research</summary><div><a href="teams.html">Teams</a><a href="defence.html">Defences</a><a href="offence.html">Offences</a><a href="consistency.html">Consistency</a><a href="parlays.html">Parlays</a></div></details>
-    </nav>
+    <div class="tagline" id="tagline">Tonight's picks</div>
+  <nav class="mnav" aria-label="Site"></nav>
   </div>
   <div class="tile" id="tile"></div>
 </header>
 
-<div class="week" id="week"><span class="kick" id="wkick"></span><h2 id="htitle">Tonight's slate</h2><p id="hsent">Reading the boards…</p></div>
-<div class="gscroll" id="gscroll"></div>
-<!-- The vocabulary (2026-10-21, after xep.ai's "every term, defined"): what a number on this site is and is not, in three
-     cells; the third is the thing a projection-beside-the-line site cannot show, the record, filled from the record files. -->
-<div class="vocab" id="vocab">
-  <div><small>01 · Ours</small><b>Projection</b><p>The model's number for a player or a game, built from real box scores before kickoff and written down there.</p></div>
-  <div><small>02 · How often</small><b>Chance</b><p>How often a line like his cleared in comparable real games. A share of games, never a quote. Where a book's prop line is on file, the NFL board sets what the book is offering beside that chance; everywhere else the site shows chances alone.</p></div>
-  <div><small>03 · The receipt</small><b>Record</b><p id="vrec">Every call is recorded before kickoff and graded off the box score once the game is final. <a class="open" href="record.html">The record →</a></p></div>
-</div>
-<div class="note" id="caveat" hidden>The projected score and the favourite on a football card are the market's line moved a tenth of the way to the board's own model, or the model alone before a line is posted. The replay found the model adds nothing to the closing line: read the card as what the market thinks, not as a bet.</div>
+<div class="note" id="note">Every prop where our chance and a sportsbook's price are 10 points or more apart, for games that have not started, biggest gap first. Log a bet to keep score on <a href="bets.html">My bets</a>, or build a slip on <a href="parlays.html">Parlays</a>.</div>
 
-<div class="two">
-  <section id="playsec" hidden>
-    <div class="shead"><h2 class="gtitle"><span class="kick">Top plays</span> The best leg of each family</h2><div class="gmeta"><span id="playwhen"></span>one a player, in turn, as the slip picks them · never table stakes · <a class="open" href="parlays.html">Every line →</a></div></div>
-    <div class="plays" id="plays"></div>
-  </section>
-  <section id="parsec" hidden>
-    <div class="shead"><h2 class="gtitle"><span class="kick">Parlay of the day</span> Three legs from three games</h2><div class="gmeta"><span id="parwhen"></span>NFL · lines sold as a number and up, never the projection's line · <span id="parrule"></span> · ranked by chance within a family, never a price · <a class="open" href="parlays.html">Pick your own legs and floor →</a></div></div>
-    <div id="parstrip"></div>
-  </section>
+<div class="cbar" id="bar">
+  <div class="ctl">
+    <label id="lab-lg">League</label>
+    <div class="seg" id="lgseg" role="group" aria-labelledby="lab-lg"></div>
+  </div>
+  <div class="ctl">
+    <label id="lab-tier">Show</label>
+    <div class="seg" id="tierseg" role="group" aria-labelledby="lab-tier"></div>
+  </div>
+  <div class="ctl">
+    <label for="stake">Stake a bet</label>
+    <input class="search stake" id="stake" type="number" min="0" step="any" inputmode="decimal" autocomplete="off">
+  </div>
 </div>
 
-<section id="research" hidden>
-  <div class="shead"><h2 class="gtitle"><span class="kick">Research</span> Consistency and the cheat sheets</h2><div class="gmeta"><a class="open" href="teams.html">Teams →</a> <a class="open" href="teams.html#games">Defences →</a> <a class="open" href="teams.html#games">Offences →</a> <a class="open" href="consistency.html">Consistency →</a></div></div>
-  <div class="tabs" id="tabs" role="group" aria-label="Research">
-    <button type="button" data-tab="cons" aria-pressed="true">Consistency</button>
-    <button type="button" data-tab="cheat" aria-pressed="false">Cheat sheets</button>
-  </div>
-  <div id="tab-cons">
-<section id="conssec" hidden>
-  <div class="shead"><h2 class="gtitle"><span class="kick">Consistency</span> Hits in his last ten games</h2><div class="gmeta">NFL · this season and last, at a line the board projects · six hits or better, five a card · <b>Q</b> questionable on the report · a count, not a chance: the chance is in his drawer on the <a class="open" href="nfl.html">NFL board →</a> · <a class="open" href="consistency.html">Every line →</a></div></div>
-  <div class="cons strip" id="consstrip"></div>
-</section>
-  </div>
-  <div id="tab-cheat" hidden>
-<section id="cheatsec" hidden>
-  <div class="shead"><h2 class="gtitle"><span class="kick">Cheat sheet</span> Where each defence is softest, each offence strongest</h2><div class="gmeta"><span id="cheatwhen"></span>this season · the top five of <span id="cheatfield">32</span> · turnovers, takeaways and a defence's sacks rank from the fewest · <b>D</b> the defence, <b>O</b> the offence · <a class="open" href="teams.html#games">Defences →</a> <a class="open" href="teams.html#games">Offences →</a></div></div>
-  <div class="sheet" id="cheat"></div>
-</section>
-  </div>
-</section>
-
+<div class="game picks" id="app"><div class="empty"><div class="big">Loading…</div></div></div>
+<details class="method" id="how"><summary>How this works</summary><div class="note" id="hownote"></div></details>
 <footer id="foot"></footer>
 </div>
 
-<!-- Models first, then this page's module, then every board's data. A
-     data file that is missing is a board the home does not show. -->
+<!-- The models, then the module that prices a book's line with them, then each board's data and the price file
+     fetch-props.mjs wrote beside it. A file that is missing is a league the list does not show. -->
 <script src="faces.js"></script>
-<!-- Written by fetch-teams.mjs: each team's colours, for the stripe on a game card. -->
-<script src="teams-data.js"></script>
-<script src="teams.js"></script>
 <script src="nfl.js"></script>
-<script src="watchlist.js"></script>
+<script src="nba.js"></script>
+<script src="props.js"></script>
 <script src="bets.js"></script>
-<script src="home.js"></script>
-<script src="sheet-page.js"></script>
-<script src="consistency-page.js"></script>
-<script src="parlay.js"></script>
-<script src="parlay-page.js"></script>
-<!-- TODO(simplify): the NFL file is ~780 KB before gzip; fine on a laptop
-     and a phone on wifi. If the home drags, have the fetcher write a small
-     slate-data.js (games + top picks) and load that instead. -->
-<script src="mlb-data.js" onerror="void 0"></script>
+<script src="watchlist.js"></script>
 <script src="nfl-data.js" onerror="void 0"></script>
-<!-- The NBA slate: the home reads its games and its player count, not its model, so nba.js is not loaded here. -->
 <script src="nba-data.js" onerror="void 0"></script>
-<script src="record.js" onerror="void 0"></script>
-<script src="nfl-record.js" onerror="void 0"></script>
-<script src="nba-record.js" onerror="void 0"></script>
+<script src="nfl-props.js" onerror="void 0"></script>
+<script src="nba-props.js" onerror="void 0"></script>
+<script src="nfl-props-record.js" onerror="void 0"></script>
+<script src="nba-props-record.js" onerror="void 0"></script>
 <script>
 (function(){
   'use strict';
-  try { render(); } catch (e) {
-    /* One bad file must not leave the placeholder at the site root. */
-    var app=document.getElementById('gscroll'); if(app) app.innerHTML='<div class="empty" style="flex:1 1 100%"><div class="big">The home could not read a board</div>Reload this page; if it keeps happening the data file is a build behind the code.</div>';
-    var hs=document.getElementById('hsent'); if(hs) hs.textContent='A board did not load.';
-    if(window.console&&console.error) console.error(e);
-  }
-  function render(){
-  var H=window.BetHouseHome, N=window.BetHouseNFL, W=window.BetHouseWatchlist;
-  var F=window.BetHouseFaces||null, T=window.BetHouseTeams||null;
+  var P=window.BetHouseProps, B=window.BetHouseBets, W=window.BetHouseWatchlist, F=window.BetHouseFaces||null;
+  var app=document.getElementById('app');
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
-  var el=function(id){ return document.getElementById(id); };
-  var data={ nfl:window.BetHouseNFLData||null, nba:window.BetHouseNBAData||null, mlb:window.BETHOUSE_MLB||null,
-             records:[window.BETHOUSE_RECORD, window.BETHOUSE_NFL_RECORD, window.BETHOUSE_NBA_RECORD] };
-  var now=Date.now();
-  var all=H.normalise(data, now);
-  var s=H.slate(all, now);
-  var longDay=function(day){ return new Intl.DateTimeFormat('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z')); };
+  /* The two boards that carry a book's prices (props-leagues.mjs). */
+  var LEAGUES=[
+    {id:'NFL', sport:'football', href:'nfl.html', model:window.BetHouseNFL, data:window.BetHouseNFLData||null, props:window.BetHouseNFLProps||null, record:window.BetHouseNFLPropsRecord||null},
+    {id:'NBA', sport:'basketball', href:'nba.html', model:window.BetHouseNBA, data:window.BetHouseNBAData||null, props:window.BetHouseNBAProps||null, record:window.BetHouseNBAPropsRecord||null}
+  ];
+  var store=null; try{ store=window.localStorage; }catch(e){ store=null; }
+  var read=function(k){ if(!store) return null; try{ return store.getItem(k); }catch(e){ return null; } };
+  var write=function(k,v){ if(!store) return false; try{ store.setItem(k,v); return true; }catch(e){ return false; } };
+  var STAKE_KEY='bethouse.stake.v1';
+  var state={ league:'all', tier:'pick', rows:[], stake:(function(){ var v=Number(read(STAKE_KEY)); return isFinite(v)&&v>0?v:1; })() };
 
-  /* The tile: numbers the page has, and only those. */
-  var c=H.counts(data, s.games.length);
-  var cell=function(v,l){ return '<div><b>'+esc(v)+'</b><span>'+l+'</span></div>'; };
-  el('tile').innerHTML=cell(c.games, s.when==='today'?'games today':s.when==='next'?(s.label==='Tomorrow'?'games tomorrow':s.label?'games on '+esc(s.label):'games next up'):'games')+
-    cell(c.players.toLocaleString('en-US'),'players projected')+(c.graded?cell(c.graded.toLocaleString('en-US'),'predictions graded'):'');
-  /* The vocabulary's record cell: each board's own said and hit, named, because the two leagues' base rates differ
-     (a baseball 1+ hit call says 66%, a touchdown call 22%) and one pooled figure would describe neither. */
-  var vr=el('vrec'), said=[];
-  [['NFL',window.BETHOUSE_NFL_RECORD],['NBA',window.BETHOUSE_NBA_RECORD],['Baseball',window.BETHOUSE_RECORD]].forEach(function(x){
-    var rh=H.saidHit([x[1]]); if(!rh) return;
-    said.push(x[0]+' said <span class="n">'+rh.said.toFixed(1)+'%</span>, hit <span class="n">'+rh.hit.toFixed(1)+'%</span> over <span class="n">'+rh.n.toLocaleString('en-US')+'</span> calls');
+  /* The data file's weighted totals belong to the model terms stamped on it (football-board.js says why): a browser holding a newer model than data file drops them, as the boards do. */
+  LEAGUES.forEach(function(L){
+    var N=L.model, D=L.data; if(!N||!D||!D.model) return;
+    var stale=typeof N.TERMS==='string'&&D.model.terms!=null&&String(D.model.terms)!==N.TERMS;
+    if(stale) (D.players||[]).forEach(function(p){ if(p.w) delete p.w; });
   });
-  if(vr&&said.length) vr.innerHTML=said.join(' · ')+', every one graded at a line and written down before kickoff. <a class="open" href="record.html">The record →</a>';
 
-  /* The nav's counts: open bets in the log, props tracked live. Each in its own guard: a bad store is a missing count, never a missing home. */
-  try{
-    var B=window.BetHouseBets, raw=window.localStorage.getItem(B.STORAGE_KEY);
-    var open=raw?B.summarise(B.migrate(B.parse(raw))).pending:0;
-    if(open>0){ el('betsn').textContent=String(open); el('betsn').hidden=false; }
-  }catch(e){ el('betsn').hidden=true; }
-  try{
-    var tracked=W&&W.parseTracks?W.parseTracks(window.localStorage.getItem(W.TRACK_KEY)).length:0;
-    if(tracked>0){ el('liven').textContent=String(tracked); el('liven').hidden=false; }
-  }catch(e){ el('liven').hidden=true; }
-
-  /* The week line: which day the slate is, the NFL week when football is on it, one measured sentence. */
-  var hasFb=s.games.some(function(g){ return g.sport==='football'; }), hasBb=s.games.some(function(g){ return g.sport==='baseball'; }), hasNba=s.games.some(function(g){ return g.sport==='basketball'; });
-  var week=hasFb&&data.nfl&&data.nfl.week!=null?'Week '+data.nfl.week+' · ':'';
-  el('wkick').textContent=s.day?week+longDay(s.day):'';
-  el('htitle').textContent=s.when==='today'?'Tonight\'s slate':s.when==='next'?'Next up':'Nothing on the boards';
-  el('hsent').textContent=H.sentence(s)+(hasFb?' · projected score and the model favourite on each football card':'')+(hasNba?' · the players projected on each basketball card':'')+(hasBb?' · probable pitchers and whether lineups are posted on each baseball card':'');
-  el('caveat').hidden=!hasFb; // the warning is about football numbers; a baseball day has none to warn about
-
-  /* One card per game, in a strip that scrolls. The logo is the one image the site ships: ESPN's,
-     by a key the module has already reduced to letters and digits, sent without a referrer, and
-     hidden if it does not load. */
-  var logo=function(g,side){
-    var u=H.logoUrl(g.league, side==='home'?g.homeKey:g.awayKey);
-    return u&&F?F.img(u,'tlogo',36):'';
-  };
-  var sideHtml=function(g,side,card){
-    var abbr=side==='home'?g.home:g.away;
-    var line='';
-    if(g.sport==='football'){ var pts=card?(side==='home'?card.homePts:card.awayPts):null; if(pts!=null) line='<span class="pts">'+esc(pts)+'</span>'; }
-    else if(g.sport==='basketball'){ line=''; }
-    else { var f=side==='home'?g.raw.homeFaces:g.raw.awayFaces; line='<span class="pit" title="'+esc(f&&f.name||'')+'">'+esc(H.pitcherLabel(f))+'</span>'; }
-    return '<span class="side">'+logo(g,side)+'<b title="'+esc(side==='home'?g.homeName:g.awayName)+'">'+esc(abbr)+'</b>'+line+'</span>';
-  };
-  var lineupWord=function(g){
-    var a=g.raw.away&&g.raw.away.confirmed, h=g.raw.home&&g.raw.home.confirmed;
-    return a&&h?'Lineups posted':a?'Away posted':h?'Home posted':'No lineups yet';
-  };
-  var stateWord=function(g){ return g.state==='in'?(g.sport==='baseball'?'Live':'Started'):g.state==='post'?'Final':null; };
-  /* A basketball card says how many of its players the board projects tonight: the one number the NBA file has about a game. */
-  var nbaTeams={}; ((data.nba&&data.nba.players)||[]).forEach(function(p){ if(p&&p.team) nbaTeams[p.team]=(nbaTeams[p.team]||0)+1; });
-  var projectedWord=function(g){ var n=(nbaTeams[g.home]||0)+(nbaTeams[g.away]||0); return n?n+' projected':esc(g.league); };
-  var h='';
-  s.games.forEach(function(g){
-    var card=g.sport==='football'?H.footballCard(N,data.nfl,g):null;
-    var fav=card?H.favLabel(card.fav):null;
-    var left=stateWord(g)||(g.sport==='football'?(fav?esc(fav):(card?'pick \'em':esc(g.league))):g.sport==='basketball'?projectedWord(g):lineupWord(g));
-    /* The two teams' colours as a stripe along the top (teams.js): a background, never a text colour. */
-    var stripe=T?T.stripe(g.league,g.awayKey,g.homeKey):'';
-    /* A football card opens the game's preview (ratings, matchup, sheet, consistency); a baseball card opens its board. */
-    h+='<a class="gcard mini '+esc(g.state)+'" href="'+esc(g.preview||g.board)+'" aria-label="'+(g.preview?'Preview '+esc(g.away)+' at '+esc(g.home):'Open the '+esc(g.league)+' board: '+esc(g.away)+' at '+esc(g.home))+'">'+(stripe?'<span class="gstripe" style="background:'+esc(stripe)+'"></span>':'')+
-      '<span class="t">'+sideHtml(g,'away',card)+'<span class="at">at</span>'+sideHtml(g,'home',card)+'</span>'+
-      '<span class="m"><span>'+left+'</span><span class="gtime">'+esc(H.clock(g.start))+'</span></span></a>';
-  });
-  if(!s.games.length) h='<div class="empty" style="flex:1 1 100%"><div class="big">No games on the boards</div>The boards rebuild on their own schedule; the NFL file daily, the NBA through the afternoon and evening, baseball every half hour in season.</div>';
-  el('gscroll').innerHTML=h;
-
-  /* The NFL slate day: today's NFL games, or the next day that has any, the same rule the slate itself uses.
-     The plays, the slip and the cheat sheets all read this day, so a Sunday leg is never paired with a
-     Monday one under one heading. */
-  var nfs=H.slate(all.filter(function(g){ return g.league==='NFL'; }), now);
-  var dayWord=function(){ return nfs.when!=='today'?(nfs.label||'next up')+' · ':''; };
-  /* The slate day's game ids, as strings (the fetcher writes strings; a number would otherwise miss), and the
-     parlay page's legs on those games, built ONCE: the plays and the slip both read this list. Walking every
-     player and stat over the NFL file is the one expensive step on the page, so it runs one time. */
-  var PP=window.BetHouseParlayPage||null, P=window.BetHouseParlay||null, pnfl=data.nfl||null;
-  var pids=nfs.games.map(function(g){ return g.raw&&g.raw.id; }).filter(Boolean).map(String);
-  var rawLegs=[];
-  try{
-    if(PP&&pnfl&&pids.length){
-      var pd=Object.assign({}, pnfl, {games:(pnfl.games||[]).filter(function(g){ return g&&pids.indexOf(String(g.id))>=0; })});
-      rawLegs=PP.legs(N, pd, window.BETHOUSE_NFL_RECORD||null, {now:now, floor:PP.cleanState(null).floor});
-    }
-  }catch(e){ rawLegs=[]; }
-
-  /* The top plays: the legs filtered at the page's own defaults with every family on (so the touchdown is in),
-     then the slip's rule (the best leg of each family in turn, one a player), so the strip is never six
-     "2+ receptions". Its own guard: a fault here hides the section, never the slate. */
-  try{
-    var ph='';
-    if(PP&&P&&rawLegs.length){
-      var list=PP.filter(rawLegs, Object.assign({}, PP.cleanState(null), {fams:PP.FAMILIES.map(function(f){ return f.id; })}));
-      var plays=PP.topPlays(list, {parlay:P, n:6, lift:N.DEFAULTS.parlayLift});
-      plays.forEach(function(l){ ph+=PP.playCardHtml(l, {faces:F, league:'NFL'}); });
-    }
-    el('playwhen').textContent=ph?dayWord():'';
-    el('plays').innerHTML=ph;
-    el('playsec').hidden=!ph;
-  }catch(e){ el('playsec').hidden=true; }
-
-  /* The parlay page's slip at its defaults, from the same module as the page, on the one leg list; its own guard too. */
-  try{
-    var pstrip=PP&&typeof PP.stripHtml==='function'?PP.stripHtml(N, pnfl, window.BETHOUSE_NFL_RECORD||null, window.BetHouseParlay||null, {faces:F, league:'NFL', now:now, gameIds:pids, legs:rawLegs}):'';
-    if(PP&&typeof PP.ruleText==='function') el('parrule').textContent=PP.ruleText(PP.cleanState(null));
-    el('parwhen').textContent=pstrip&&nfs.when!=='today'?(nfs.label||'next up')+' · ':'';
-    el('parstrip').innerHTML=pstrip;
-    el('parsec').hidden=!pstrip;
-  }catch(e){ el('parsec').hidden=true; }
-
-  /* The consistency cards, three of them, from the same module as the page; its own guard too. */
-  try{
-    var CP=window.BetHouseConsistency||null, cnfl=data.nfl||null;
-    var cstrip=CP&&typeof CP.stripHtml==='function'?CP.stripHtml(N, cnfl, {faces:F, league:'NFL'}):'';
-    el('consstrip').innerHTML=cstrip;
-    el('conssec').hidden=!cstrip;
-  }catch(e){ el('conssec').hidden=true; }
-
-  /* The cheat sheets, one compact card per NFL game on the slate day, from the same module as the two pages.
-     Its own guard: a fault in the strip hides the strip, never the slate above it. */
-  try{
-    var SP=window.BetHouseSheetPage||null, nflData=data.nfl||{};
-    var strip='';
-    if(SP&&(nflData.defence||nflData.offence)){
-      nfs.games.filter(function(g){ return g.state==='pre'; }).forEach(function(g){
-        strip+=SP.miniHtml(nflData.defence||null, nflData.offence||null, g.raw, {faces:F, teams:T, league:'NFL'}, 4);
+  function build(){
+    var now=Date.now(), rows=[];
+    LEAGUES.forEach(function(L){
+      if(!L.model||!L.data||!L.props) return;
+      P.slate(L.model,L.data,L.props,now).forEach(function(r){
+        if(!r.tier||!r.game) return;
+        rows.push(Object.assign({league:L.id, sport:L.sport, model:L.model, href:L.href},r));
       });
+    });
+    rows.sort(function(a,b){ return b.q.gap-a.q.gap; });
+    return rows;
+  }
+  var bets=function(){ return B?B.parse(read(B.STORAGE_KEY)):[]; };
+  var tracks=function(){ return W?W.parseTracks(read(W.TRACK_KEY)):[]; };
+  var dayOf=function(iso){ var d=new Date(iso); if(isNaN(d)) return ''; var p=function(n){ return String(n).padStart(2,'0'); }; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
+  var betOf=function(r){ return B.single(P.legOf(r.league,r.model,r), dayOf(r.game.date), {stake:state.stake}); };
+  var clock=function(iso){ var d=new Date(iso); return isNaN(d)?'':d.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}); };
+  var ago=function(iso){ var m=Math.round((Date.now()-Date.parse(iso))/60000); if(!isFinite(m)) return 'at an unknown time'; return m<1?'just now':m<90?m+' min ago':Math.round(m/60)+' hours ago'; };
+
+  function seg(host,items,cur,pick){
+    host.innerHTML='';
+    items.forEach(function(it){
+      var b=document.createElement('button'); b.type='button'; b.textContent=it.label;
+      b.setAttribute('aria-pressed',String(it.id===cur));
+      b.addEventListener('click',function(){ pick(it.id); });
+      host.appendChild(b);
+    });
+  }
+
+  function render(){
+    var all=build();
+    var have=LEAGUES.filter(function(L){ return all.some(function(r){ return r.league===L.id; }); });
+    seg(document.getElementById('lgseg'),[{id:'all',label:'All'}].concat(LEAGUES.map(function(L){ return {id:L.id,label:L.id}; })),state.league,function(v){ state.league=v; render(); });
+    var nTest=all.filter(function(r){ return r.tier==='test'; }).length;
+    seg(document.getElementById('tierseg'),[{id:'pick',label:'Picks'},{id:'all',label:'Picks + test group ('+nTest+')'}],state.tier,function(v){ state.tier=v; render(); });
+    var rows=all.filter(function(r){ return (state.league==='all'||r.league===state.league)&&(state.tier==='all'||r.tier==='pick'); });
+    state.rows=rows;
+    var held=bets(), tr=tracks();
+    var picks=all.filter(function(r){ return r.tier==='pick'; }).length;
+    var cell=function(v,l){ return '<div><b>'+esc(v)+'</b><span>'+l+'</span></div>'; };
+    document.getElementById('tile').innerHTML=cell(picks,picks===1?'pick tonight':'picks tonight')+cell(have.length,have.length===1?'league':'leagues');
+    var h='<div class="ghead"><h2 class="gtitle">'+rows.length+' '+(state.tier==='all'?'props':(rows.length===1?'pick':'picks'))+'</h2><div class="gmeta">biggest gap first · the price is the one on file when the page was built, check it at the book</div></div>';
+    if(rows.length){
+      h+=P.tonightHtml(rows,{clock:clock, face:function(r){ return F?F.face(r.league,r.p.id,32):''; },
+        logged:function(r){ var b=betOf(r); return !!b&&B.has(held,b.key); },
+        tracked:function(r){ return W.hasTrack(tr,W.trackKey(P.trackOf(r.league,r.sport,r))); }});
+    } else {
+      /* Why the list is empty, league by league: no price file, an old one, or simply nothing that clears the bar. */
+      var why=LEAGUES.map(function(L){
+        if(!L.data) return L.id+': no board on file.';
+        if(!L.props||!L.props.offers) return L.id+': no sportsbook prices on file.';
+        if(P.slateOf(L.props)!==P.slateOf(L.data)) return L.id+': the prices on file are for another slate; they refresh with the next build.';
+        if(!(Date.now()-Date.parse(L.props.fetched)<=P.MAX_SHOWN_AGE)) return L.id+': prices were last read '+ago(L.props.fetched)+', too old to show.';
+        return L.id+': prices read '+ago(L.props.fetched)+'; nothing left to play clears '+P.PICK_GAP+' points.';
+      });
+      h+='<div class="empty"><div class="big">No picks right now</div>'+why.map(function(x){ return '<div>'+esc(x)+'</div>'; }).join('')+'</div>';
     }
-    var field=(nflData.defence&&nflData.defence.field)||(nflData.offence&&nflData.offence.field)||null;
-    el('cheat').innerHTML=strip;
-    el('cheatwhen').textContent=strip&&nfs.when!=='today'?(nfs.label||'next up')+' · ':'';
-    if(field) el('cheatfield').textContent=String(field);
-    el('cheatsec').hidden=!strip;
-  }catch(e){ el('cheatsec').hidden=true; }
+    app.innerHTML=h;
+    var st=document.getElementById('stake'); if(st&&document.activeElement!==st) st.value=String(state.stake);
 
-  /* The research tabs: one section at a time; a tab with nothing behind it cannot be pressed, and the
-     section shows only when one of them has something. */
-  var tabs=el('tabs'), panels={cons:'conssec', cheat:'cheatsec'};
-  var show=function(id){
-    tabs.querySelectorAll('button[data-tab]').forEach(function(b){ var on=b.getAttribute('data-tab')===id; b.setAttribute('aria-pressed', on?'true':'false'); el('tab-'+b.getAttribute('data-tab')).hidden=!on; });
-  };
-  var live=Object.keys(panels).filter(function(id){ return !el(panels[id]).hidden; });
-  tabs.querySelectorAll('button[data-tab]').forEach(function(b){ b.disabled=live.indexOf(b.getAttribute('data-tab'))<0; });
-  el('research').hidden=!live.length;
-  if(live.length) show(live.indexOf('cons')>=0?'cons':live[0]);
-  tabs.addEventListener('click',function(e){ var b=e.target.closest('button[data-tab]'); if(b&&!b.disabled) show(b.getAttribute('data-tab')); });
+    /* The fold: what a pick is and how the bar was set, with each league's settled record beside it. */
+    var rec=LEAGUES.map(function(L){ var R=L.record; return R&&R.all?'<b>'+L.id+'</b>: '+esc(R.all.n)+' picks settled, won '+esc(R.all.rate)+'%, a unit on each returned '+(R.all.roi>=0?'+':'−')+Math.abs(R.all.roi)+'% of stake':''; }).filter(Boolean);
+    document.getElementById('hownote').innerHTML=
+      '<p><b>Our chance</b> is how often the player clears that exact line in comparable real games, read off the model\'s projection for tonight. <b>Book</b> is the chance the sportsbook\'s two prices imply once its margin is taken out. <b>Gap</b> is ours minus the book\'s, in percentage points, for the side we like.</p>'+
+      '<p>A gap of '+P.PICK_GAP+' or more is a pick. Gaps of '+P.MIN_GAP+' to '+P.PICK_GAP+' are a test group: still recorded, kept out of the headline, because on the live record they lost money. One row a player and prop, at whichever of DraftKings and FanDuel pays better.</p>'+
+      (rec.length?'<p>So far: '+rec.join('; ')+'. <a href="record.html">The full record →</a></p>':'')+
+      '<p>* The book posts only one side of that market, so its chance is the price less an estimated margin.</p>'+
+      '<p>Stake is whatever unit you count in; it is saved with each bet you log and can be changed on My bets until the game settles. Bets and tracked props live in this browser only.</p>';
+    document.getElementById('foot').innerHTML=LEAGUES.filter(function(L){ return L.data; }).map(function(L){
+      return '<p>'+L.id+': board built '+esc(ago(L.data.generated))+(L.props&&L.props.fetched?', prices read '+esc(ago(L.props.fetched)):', no prices on file')+'.</p>';
+    }).join('')+'<p>Prices: DraftKings and FanDuel through PropLine. Box scores: ESPN. Nothing here is a guarantee; the record page says how these have done.</p>';
+  }
 
-  /* The footer: when each board's data was built. */
-  var built=[];
-  if(data.nfl&&data.nfl.generated) built.push('NFL '+String(data.nfl.generated).slice(0,16).replace('T',' '));
-  if(data.nba&&data.nba.generated) built.push('NBA '+String(data.nba.generated).slice(0,16).replace('T',' '));
-  if(data.mlb&&data.mlb.fetchedAt) built.push('baseball '+String(data.mlb.fetchedAt).slice(0,16).replace('T',' '));
-  el('foot').innerHTML='<p>Built from the boards\' own data files'+(built.length?' ('+esc(built.join(' · '))+' UTC)':'')+'. Every number on this page is one a board measured; the projected score and favourite are the NFL board\'s game view, with the board\'s verdict on them above. Team logos are ESPN\'s.</p>';
+  app.addEventListener('click',function(e){
+    var lb=e.target.closest('[data-log]'), tb=e.target.closest('[data-track]');
+    if(lb){
+      var r=state.rows[+lb.getAttribute('data-log')]; if(!r||!B) return;
+      var b=betOf(r), held=bets(); if(!b) return;
+      write(B.STORAGE_KEY,B.serialise(B.has(held,b.key)?B.remove(held,b.key):B.add(held,b)));
+      render(); return;
+    }
+    if(tb){
+      var r2=state.rows[+tb.getAttribute('data-track')]; if(!r2||!W) return;
+      write(W.TRACK_KEY,W.serialise(W.toggleTrack(tracks(),P.trackOf(r2.league,r2.sport,r2))));
+      render();
+    }
+  });
+  var stakeEl=document.getElementById('stake');
+  stakeEl.addEventListener('change',function(){ var v=Number(stakeEl.value); if(isFinite(v)&&v>0){ state.stake=v; write(STAKE_KEY,String(v)); } render(); });
+
+  try{ render(); }catch(err){
+    app.innerHTML='<div class="empty"><div class="big">The list could not be built</div><div>Reload the page; a hard refresh (Cmd/Ctrl+Shift+R) clears an old script.</div></div>';
+    if(window.console&&console.error) console.error(err);
   }
 })();
 </script>

@@ -155,7 +155,7 @@
       var on=W.hasTrack(readTracks(),W.trackKey(t));
       var what=prop==='td'?'anytime TD':rung+'+';
       return '<p class="trackrow"><button type="button" class="track" data-track="'+esc(prop==='td'?'td':prop+'|'+rung)+'" aria-pressed="'+on+'">'+(on?'Tracking '+what+' ✓':'Track '+what)+'</button>'+
-        (on?' <span class="pos">on the <a href="live.html">live page</a></span>':'')+'</p>';
+        (on?' <span class="pos">on <a href="bets.html">My bets</a></span>':'')+'</p>';
     };
     var toggleTrack=function(spec){
       var d=state.drawer; if(!d||!W||!W.toggleTrack) return;

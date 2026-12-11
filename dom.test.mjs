@@ -34,10 +34,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
-const BOARDS = ["index.html", "baseball.html", "nfl.html", "nba.html", "bets.html", "live.html", "record.html", "teams.html", "defence.html", "offence.html", "consistency.html", "parlays.html"];
+const BOARDS = ["index.html", "baseball.html", "nfl.html", "nba.html", "bets.html", "record.html", "teams.html", "consistency.html", "parlays.html", "slate.html"];
 /* Every page: the nav's twelve plus the pages reached from a card (the game preview), which the site-wide rules cover and the nav rules do not. */
 /* The two cheat-sheet pages are redirect stubs to teams.html since 2026-12-10: still a nav destination while the nav links them, but no page of their own (no nav, no stylesheet, no script). */
-const STUBS = ["defence.html", "offence.html"];
+const STUBS = ["defence.html", "offence.html", "live.html"];
 const PAGES = BOARDS.filter((f) => !STUBS.includes(f)).concat(["game.html"]);
 const src = (f) => readFileSync(resolve(DIR, f), "utf8");
 
@@ -170,25 +170,36 @@ test("the design tokens exist once, in the shared stylesheet", () => {
 
 
 
-/* One nav on every page since 2026-10-16: the two boards as a switch, Home, Bets, Live and Record beside it, and the five
-   research pages behind a native Research dropdown. The markup is identical on every page but for the one link marked
-   aria-current, which is the page itself, so a reader can build a map of the site from any page. */
-const NAV = (f) => (markup(f).match(/<nav class="mnav"[\s\S]*?<\/nav>/) || [""])[0];
+/* One nav on every page, and since 2026-12-10 one copy of it: nav.js writes the row into an empty <nav class="mnav">
+   (Tonight, the boards, My bets, Record, and More), so the row is read here from the module, on a December day
+   (football and basketball in season, baseball out). */
+import Nav from "./nav.js";
+const NAV_DAY = new Date(2026, 11, 10);
+const NAV = (f) => Nav.html(f, NAV_DAY);
 const NAV_LINKS = (f) => [...NAV(f).matchAll(/<a href="([^"]+)"([^>]*)>([^<]+)</g)].map((m) => ({ href: m[1], current: /aria-current="page"/.test(m[2]), label: m[3].trim() }));
 
 test("every page carries the one nav: a link to every page, itself marked current, nowhere broken", () => {
-  for (const f of BOARDS.filter((b) => !STUBS.includes(b))) {
-    const links = NAV_LINKS(f);
-    assert.ok(links.length, f + " has no .mnav");
-    const hrefs = links.map((l) => l.href);
-    assert.deepEqual([...new Set(hrefs)].sort(), [...BOARDS].sort(), f + " does not link every page exactly once");
-    assert.equal(hrefs.length, BOARDS.length, f + " links a page twice");
+  for (const f of BOARDS) {
+    assert.match(markup(f), /<nav class="mnav" aria-label="Site"><\/nav>/, f + " does not carry the empty nav nav.js fills");
+    assert.match(src(f), /<script src="nav\.js"><\/script>/, f + " does not load nav.js, so it has no nav at all");
+    const links = NAV_LINKS(f), hrefs = links.map((l) => l.href);
+    assert.deepEqual([...hrefs].sort(), [...BOARDS].sort(), f + " does not link every page exactly once");
     assert.deepEqual(links.filter((l) => l.current).map((l) => l.href), [f], f + " does not mark itself, and only itself, current");
     for (const h of hrefs) assert.ok(existsSync(resolve(DIR, h)), f + " links to " + h + ", which does not exist");
-    assert.match(NAV(f), /<span class="prim">[\s\S]*href="nfl\.html"[\s\S]*href="nba\.html"[\s\S]*href="baseball\.html"[\s\S]*<\/span>[\s\S]*<span class="sec">[\s\S]*href="index\.html"[\s\S]*href="bets\.html"[\s\S]*href="live\.html"[\s\S]*href="record\.html"[\s\S]*<\/span>[\s\S]*<details class="research">[\s\S]*<summary>Research/, f + ": the nav is not the switch, the four pages and the Research dropdown, in that order");
-    assert.doesNotMatch(src(f), /class="navlink"|class="boards"/, f + " still carries the old link row");
-    assert.match(src(f), /<script src="nav\.js"><\/script>/, f + " does not load nav.js, so the Research panel never closes on a click outside it");
+    assert.doesNotMatch(src(f), /class="navlink"|class="boards"|class="prim"|class="research"/, f + " still carries a nav of its own");
   }
+  /* The row the owner asked for, in order, and the rest under More; the redirect stubs are in neither. */
+  assert.deepEqual(Nav.links(NAV_DAY).main.map((x) => x[1]), ["Tonight", "NFL", "NBA", "My bets", "Record"]);
+  assert.deepEqual(Nav.links(NAV_DAY).more.map((x) => x[1]), ["Parlays", "Teams", "Consistency", "Slate", "Baseball"]);
+  assert.match(NAV("nfl.html"), /^(<a [^>]*>[^<]*(<i [^>]*><\/i>)?<\/a>){5}<details class="navmore"><summary>More<\/summary><div>/, "the nav is not one row then More");
+  assert.match(NAV("teams.html"), /<summary class="cur">More/, "a page under More does not mark the menu");
+  /* In season baseball is in the row and out of the menu, never both. */
+  const july = Nav.links(new Date(2026, 6, 10));
+  assert.ok(july.main.some((x) => x[0] === "baseball.html") && !july.more.some((x) => x[0] === "baseball.html"));
+  for (const stub of STUBS) assert.doesNotMatch(NAV("nfl.html"), new RegExp(stub.replace(".", "\\.")), "the nav links the redirect stub " + stub);
+  const js = src("nav.js");
+  assert.match(js, /closest\("\.mnav details\.navmore"\)/, "the More menu never closes on a click outside it");
+  assert.match(src(SHEET), /\.mnav a\[aria-current\]/, "the current page has no style");
 });
 
 test("a destination has ONE name everywhere it is linked", () => {
@@ -206,7 +217,7 @@ test("a destination has ONE name everywhere it is linked", () => {
 
 test("every board states which board it is", () => {
   /* The home is the one page with no tagline: the root is the home, and no "Home" link is missing from its nav. */
-  for (const f of PAGES.filter((b) => b !== "index.html")) {
+  for (const f of PAGES.filter((b) => b !== "slate.html")) {
     const s = src(f);
     const hasStatic = /class="tagline"[^>]*>[^<]*\S[^<]*</.test(s);
     const hasDynamic = /tagline'\)\.textContent\s*=\s*'[A-Z]/.test(s);
@@ -250,7 +261,7 @@ test("no board defines the same id twice", () => {
 /* ------------------------------------------------------------------ *
  * The parlay may only be built on the prop it was measured on
  *
- * index.html hid the SUGGEST control on total bases and home runs, which
+ * slate.html hid the SUGGEST control on total bases and home runs, which
  * looked like the scope rule was enforced. It was not: every row still
  * rendered a live + button, so a total-bases slip was two clicks away and
  * arrived carrying "cross-game slips cashed 1.03-1.08x as often as the
@@ -1141,7 +1152,7 @@ test("the football board carries no price: no input, no fair price, no edge, no 
   assert.doesNotMatch(drawer, /fair|<input|edge at|Price you are offered/i, "the drawer still offers a price");
   press("dtabs", "The arithmetic");
   assert.doesNotMatch(doc.getElementById("dbody").innerHTML, /<dt>Edge<\/dt>|fair/, "the arithmetic prices the row");
-  for (const page of ["nfl.html", "index.html", "parlays.html", "live.html", "baseball.html"]) assert.doesNotMatch(src(page), /edge\.js|BetHouseEdge/, page + " still loads the price module");
+  for (const page of ["nfl.html", "slate.html", "parlays.html", "live.html", "baseball.html"]) assert.doesNotMatch(src(page), /edge\.js|BetHouseEdge/, page + " still loads the price module");
 });
 
 
@@ -1553,33 +1564,32 @@ test("the drawer offers a Track button on the pressed rung and on the touchdown 
   assert.match(doc.getElementById("dbody").innerHTML, /Tracking \d+\+ ✓/, "the button does not say it is tracking");
 });
 
-test("live.html is a board: shared stylesheet, the scripts it needs, a card list and a status strip", () => {
-  const html = src("live.html");
-  for (const s of ["watchlist.js", "bets.js", "nfl.js", "live.js"]) assert.match(html, new RegExp(`src="${s}"`), `live.html does not load ${s}`);
-  for (const id of ["cards", "lstrip", "tile", "updated"]) assert.match(html, new RegExp(`id="${id}"`), `live.html has no #${id}`);
+test("the live tracker is part of My bets: the scripts it needs, the card list, the feed line, and live.html only sends a reader there", () => {
+  const html = src("bets.html");
+  for (const s of ["watchlist.js", "bets.js", "nfl.js", "nba.js", "live.js"]) assert.match(html, new RegExp(`src="${s}"`), `bets.html does not load ${s}`);
+  for (const id of ["livesec", "cards", "tile", "updated", "keep"]) assert.match(html, new RegExp(`id="${id}"`), `bets.html has no #${id}`);
   assert.doesNotMatch(html, /fonts\.googleapis|https?:\/\/[^"]*\.(js|css)"/, "an off-origin script or sheet");
+  assert.match(html, /L\.stateOf\(t, feed\)[\s\S]*L\.lineOf\(t, feed\)/, "the page reads a feed by sport itself instead of asking live.js");
+  assert.match(html, /T\.outcomeOf\(t\.leg, t\.progress\.value\)/, "a final game settles nothing");
+  assert.match(html, /t\.progress\.state !== 'post' \|\| !t\.progress\.fetched \|\| t\.progress\.stale/, "a bet can settle off a game that is not final, or a feed that is not answering");
+  /* The two things the owner saw broken: a link typed into a text node, and an empty tile box. */
+  assert.doesNotMatch(html, /createTextNode\([^)]*<a /, "a link is written into a text node and prints as markup");
+  assert.match(markup("bets.html"), /<div class="tile" id="tile" hidden><\/div>/, "the tile shows as an empty box before there is a bet");
+  assert.match(html, /Export a copy/, "no reminder to export");
+  const stub = src("live.html");
+  assert.match(stub, /<meta http-equiv="refresh" content="0; ?url=bets\.html">/);
+  assert.match(stub, /<body>[\s\S]*<a href="bets\.html">/);
+  assert.doesNotMatch(stub, /<script|<nav/);
 });
 
-/* ------------------------------------------------------------------ *
- * index.html is the home: tonight's slate, built from the boards' data
- *
- * The root URL used to open the baseball board. It opens a home now:
- * the slate across the boards, one card per game with the two teams'
- * logos, and a row of top picks. The logos are the one image the site
- * ships and they come from ESPN's logo CDN, so this test pins that
- * every <img> points there and nothing else loads off-origin.
- * ------------------------------------------------------------------ */
-
-test("index.html is the home: the two-board switch, the week line, the game scroller, the top plays by the slip's rule, the research tabs, logos only from ESPN's CDN", () => {
-  const html = src("index.html"), m = markup("index.html");
+test("slate.html is the home: the two-board switch, the week line, the game scroller, the top plays by the slip's rule, the research tabs, logos only from ESPN's CDN", () => {
+  const html = src("slate.html"), m = markup("slate.html");
   for (const s of ["faces.js", "teams-data.js", "teams.js", "nfl.js", "watchlist.js", "bets.js", "home.js", "sheet-page.js", "consistency-page.js", "parlay.js", "parlay-page.js", "mlb-data.js", "nfl-data.js", "record.js", "nfl-record.js"]) {
-    assert.match(html, new RegExp('<script src="' + s.replace(".", "\\.") + '"'), "index.html loads " + s);
+    assert.match(html, new RegExp('<script src="' + s.replace(".", "\\.") + '"'), "slate.html loads " + s);
   }
-  for (const id of ["tile", "week", "caveat", "gscroll", "vocab", "vrec", "playsec", "plays", "parsec", "research", "tabs", "conssec", "cheatsec", "foot"]) assert.match(m, new RegExp('id="' + id + '"'), "index.html has #" + id);
+  for (const id of ["tile", "week", "caveat", "gscroll", "vocab", "vrec", "playsec", "plays", "parsec", "research", "tabs", "conssec", "cheatsec", "foot"]) assert.match(m, new RegExp('id="' + id + '"'), "slate.html has #" + id);
   for (const gone of ["hero", "bstrip", "tops", "topsec", "gcards", "slate"]) assert.doesNotMatch(m, new RegExp('id="' + gone + '"'), "the old home's #" + gone + " is still on the page");
-  // The nav: the two boards as a switch, then the three pages a bettor keeps open, with a count where there is one; the research pages are linked from their sections, not the nav.
-  assert.match(m, /<nav class="mnav"[\s\S]*class="prim"[\s\S]*href="nfl\.html"[\s\S]*href="baseball\.html"[\s\S]*class="sec"[\s\S]*href="bets\.html"[\s\S]*id="betsn"[\s\S]*href="live\.html"[\s\S]*id="liven"[\s\S]*href="record\.html"/, "the nav is not the two-board switch with Bets, Live and Record");
-  for (const page of PAGES.filter((b) => b !== "index.html")) assert.doesNotMatch(src(page), /id="(betsn|liven)"/, page + " carries the home's count badges with no script to fill them");
+  for (const page of PAGES) assert.doesNotMatch(src(page), /id="(betsn|liven)"|getElementById\('(betsn|liven)'\)|el\('(betsn|liven)'\)/, page + " carries the old home's count badges, which no nav has any more");
   assert.doesNotMatch(m, /class="navlink"/, "the home still carries the boards' link row");
   for (const f of ["teams.html", "consistency.html", "parlays.html"]) assert.match(m, new RegExp('href="' + f.replace(".", "\\.") + '"'), "the home no longer links " + f);
   assert.doesNotMatch(html, /fonts\.googleapis|https?:\/\/[^"]*\.(js|css)"/, "an off-origin script or sheet");
@@ -1606,7 +1616,7 @@ test("the baseball board kept its page under its new name, and every board calls
   const b = src("baseball.html");
   assert.match(b, /<title>BetHouse — Baseball<\/title>/);
   assert.match(b, /BETHOUSE_MLB|mlb-data\.js/);
-  for (const page of PAGES) assert.ok(NAV_LINKS(page).some((l) => l.href === "index.html" && l.label === "Home"), page + " links Home");
+  for (const page of PAGES) assert.ok(NAV_LINKS(page).some((l) => l.href === "index.html" && l.label === "Tonight"), page + " links Tonight");
 });
 
 /* ------------------------------------------------------------------ *
@@ -2133,7 +2143,7 @@ test("the stylesheet carries the chips line, the why list, the how list and the 
  * ------------------------------------------------------------------ */
 
 test("the home's game card wears the two teams' stripe from teams.js, as a background, and nothing without the module", () => {
-  const html = src("index.html");
+  const html = src("slate.html");
   assert.match(html, /T=window\.BetHouseTeams\|\|null/, "the home does not feature-detect teams.js");
   assert.match(html, /T\?T\.stripe\(g\.league,g\.awayKey,g\.homeKey\):''/, "the stripe is not teams.js's, away then home");
   assert.match(html, /<span class="gstripe" style="background:'\+esc\(stripe\)\+'"><\/span>/, "the stripe is not an escaped background on its own element");
@@ -2169,7 +2179,7 @@ test("the drawer's hero takes the team's tint and the tray card its edge, both f
   // Where the colours may go: background and border properties only. A team colour on text is the one
   // thing DESIGN.md forbids, so the whole file is scanned for a text-colour sink, not just the call line:
   // a `.style.color` write anywhere, or a `color:` CSS string concatenated with a team value.
-  for (const page of ["football-board.js", "index.html"]) {
+  for (const page of ["football-board.js", "slate.html"]) {
     const s = src(page);
     assert.doesNotMatch(s, /\.style\.color\b/, page + " writes a text colour from script");
     assert.doesNotMatch(s, /[^-]color:\s*['"]?\s*\+\s*(esc\()?(tint|edge|stripe)\b/, page + ": a team colour is concatenated into a color: declaration");
@@ -2382,13 +2392,13 @@ test("the teams page's panel scrolls sideways inside itself, the team cell stick
   assert.match(teamsM, /<details class="method"[^>]*><summary>How this works<\/summary>[\s\S]*id="tfoot"[\s\S]*<\/details>/, "the method is not folded under How this works");
   assert.doesNotMatch(teamsM.replace(/<[^>]+>/g, " "), /\bEPA\b|\bPROE\b/, "jargon in the page's own words");
   /* The old pages are stubs that send a reader on: a refresh, a plain link for a browser that will not follow it, and nothing else to keep in step. */
-  for (const page of STUBS) {
+  for (const page of ["defence.html", "offence.html"]) {
     assert.match(src(page), /<meta http-equiv="refresh" content="0; ?url=teams\.html(#games)?">/, page + " does not redirect to the Teams page");
     assert.match(src(page), /<body>[\s\S]*<a href="teams\.html(#games)?">/, page + " has no plain link for a browser that does not follow the refresh");
     assert.doesNotMatch(src(page), /<script|<nav/, page + " is still a page of its own");
   }
   /* Nothing of the site's own links a stub; the nav's two entries are the nav's to change, so it is set aside here. */
-  for (const f of ["index.html", "game.html", "teams.html", "game-page.js", "football-board.js", "sheet-page.js", "teams-page.js"]) {
+  for (const f of ["slate.html", "game.html", "teams.html", "game-page.js", "football-board.js", "sheet-page.js", "teams-page.js"]) {
     assert.doesNotMatch(src(f).replace(/<nav class="mnav"[\s\S]*?<\/nav>/, ""), /href="(defence|offence)\.html/, f + " links a redirect stub outside the nav");
   }
   /* The consistency page: the model (for recentHits and availability), the marks, the NFL data file, the page module; the data global. */
@@ -2438,25 +2448,25 @@ test("the teams page's panel scrolls sideways inside itself, the team cell stick
   for (const k of [".plegs{", ".plegs li{", ".plegs .pe .up{", ".slip.warn{"]) assert.ok(src(SHEET).includes(k), "no rule for " + k);
   assert.match(src(SHEET), /\.ccard \.cmore,#plegs \.cmore,\.scard \.smore\{/, "the parlay list's cut line does not share the cheat strip's style");
   /* The home carries the parlay page's slip: parlay.js and the page module loaded, a section to write, the call with the NFL data, model, record, parlay module, the slate day's game ids and the clock; the heading's rule written from the module's defaults; hidden when none builds. */
-  for (const f of ["parlay.js", "parlay-page.js"]) assert.ok(src("index.html").indexOf('<script src="' + f + '"></script>') > 0, "the home does not load " + f);
-  assert.match(src("index.html"), /<section id="parsec" hidden>[\s\S]*id="parrule"[\s\S]*id="parstrip"/, "the home has no parlay section with a rule and a strip");
-  assert.match(src("index.html"), /PP\.stripHtml\(N, pnfl, window\.BETHOUSE_NFL_RECORD\|\|null, window\.BetHouseParlay\|\|null, \{faces:F, league:'NFL', now:now, gameIds:pids, legs:rawLegs\}\)/, "the home does not build the strip from the module, on the slate day's games, at the home's clock");
-  assert.match(src("index.html"), /var pids=nfs\.games\.map\(function\(g\)\{ return g\.raw&&g\.raw\.id; \}\)/, "the strip's games are not the cheat strip's slate day");
-  assert.match(src("index.html"), /el\('parrule'\)\.textContent=PP\.ruleText\(PP\.cleanState\(null\)\)/, "the heading's rule is prose, not the module's defaults");
-  assert.match(src("index.html"), /el\('parwhen'\)\.textContent=/, "the heading does not name the day when it is not today");
-  assert.match(src("index.html"), /el\('parsec'\)\.hidden=/, "the section is not hidden when there is nothing to show");
-  assert.match(src("index.html"), /catch\(e\)\{ el\('parsec'\)\.hidden=true; \}/, "a fault in the strip is not contained to the strip");
-  assert.doesNotMatch(src("index.html"), /at least 70%|six of his last ten/, "the heading hardcodes the defaults the module owns");
-  assert.doesNotMatch(markup("index.html"), /over\/under|\bo\d+\.5\b/i, "the home's parlay copy mentions an over");
+  for (const f of ["parlay.js", "parlay-page.js"]) assert.ok(src("slate.html").indexOf('<script src="' + f + '"></script>') > 0, "the home does not load " + f);
+  assert.match(src("slate.html"), /<section id="parsec" hidden>[\s\S]*id="parrule"[\s\S]*id="parstrip"/, "the home has no parlay section with a rule and a strip");
+  assert.match(src("slate.html"), /PP\.stripHtml\(N, pnfl, window\.BETHOUSE_NFL_RECORD\|\|null, window\.BetHouseParlay\|\|null, \{faces:F, league:'NFL', now:now, gameIds:pids, legs:rawLegs\}\)/, "the home does not build the strip from the module, on the slate day's games, at the home's clock");
+  assert.match(src("slate.html"), /var pids=nfs\.games\.map\(function\(g\)\{ return g\.raw&&g\.raw\.id; \}\)/, "the strip's games are not the cheat strip's slate day");
+  assert.match(src("slate.html"), /el\('parrule'\)\.textContent=PP\.ruleText\(PP\.cleanState\(null\)\)/, "the heading's rule is prose, not the module's defaults");
+  assert.match(src("slate.html"), /el\('parwhen'\)\.textContent=/, "the heading does not name the day when it is not today");
+  assert.match(src("slate.html"), /el\('parsec'\)\.hidden=/, "the section is not hidden when there is nothing to show");
+  assert.match(src("slate.html"), /catch\(e\)\{ el\('parsec'\)\.hidden=true; \}/, "a fault in the strip is not contained to the strip");
+  assert.doesNotMatch(src("slate.html"), /at least 70%|six of his last ten/, "the heading hardcodes the defaults the module owns");
+  assert.doesNotMatch(markup("slate.html"), /over\/under|\bo\d+\.5\b/i, "the home's parlay copy mentions an over");
   /* The home carries a strip of the consistency cards: the module loaded, a section to write, the call with the NFL data and model, hidden when there is nothing. */
-  assert.ok(src("index.html").indexOf('<script src="consistency-page.js"></script>') > 0, "the home does not load consistency-page.js");
-  assert.match(src("index.html"), /<section id="conssec"[\s\S]*id="consstrip"/, "the home has no consistency section");
-  assert.match(src("index.html"), /CP\.stripHtml\(N, cnfl, \{faces:F, league:'NFL'\}\)/, "the home does not build the strip from the module, with its own data variable");
-  assert.match(src("index.html"), /el\('conssec'\)\.hidden=/, "the section is not hidden when there is nothing to show");
-  assert.match(src("index.html"), /catch\(e\)\{ el\('conssec'\)\.hidden=true; \}/, "a fault in the strip is not contained to the strip");
-  assert.match(src("index.html"), /six hits or better, five a card · <b>Q<\/b> questionable/, "the home's heading does not state the floor and the chip");
+  assert.ok(src("slate.html").indexOf('<script src="consistency-page.js"></script>') > 0, "the home does not load consistency-page.js");
+  assert.match(src("slate.html"), /<section id="conssec"[\s\S]*id="consstrip"/, "the home has no consistency section");
+  assert.match(src("slate.html"), /CP\.stripHtml\(N, cnfl, \{faces:F, league:'NFL'\}\)/, "the home does not build the strip from the module, with its own data variable");
+  assert.match(src("slate.html"), /el\('conssec'\)\.hidden=/, "the section is not hidden when there is nothing to show");
+  assert.match(src("slate.html"), /catch\(e\)\{ el\('conssec'\)\.hidden=true; \}/, "a fault in the strip is not contained to the strip");
+  assert.match(src("slate.html"), /six hits or better, five a card · <b>Q<\/b> questionable/, "the home's heading does not state the floor and the chip");
   /* The home carries a strip of both sheets: the module loaded after the data it reads, a section to write, and the call with both sheets off the NFL data file. */
-  const home = src("index.html");
+  const home = src("slate.html");
   assert.ok(home.indexOf('<script src="sheet-page.js"></script>') > 0, "the home does not load sheet-page.js");
   assert.match(home, /<section id="cheatsec"[\s\S]*id="cheat"/, "the home has no cheat-sheet section");
   assert.match(home, /SP\.miniHtml\(nflData\.defence\|\|null, nflData\.offence\|\|null, g\.raw,/, "the home does not build the strip from both sheets");
@@ -2487,10 +2497,9 @@ test("the teams page's panel scrolls sideways inside itself, the team cell stick
  * record files' shape, the week line's own kicker-then-heading pattern,
  * and DESIGN.md's one-accent rule.
  * ------------------------------------------------------------------ */
-test("the board switch carries a season dot on every page: after the label, hidden until nav.js reads the calendar", async () => {
-  for (const f of PAGES) {
-    assert.match(NAV(f), /<a href="nfl\.html"[^>]*>NFL<i class="dot" hidden><\/i><\/a><a href="nba\.html"[^>]*>NBA<i class="dot" hidden><\/i><\/a><a href="baseball\.html"[^>]*>Baseball<i class="dot" hidden><\/i><\/a>/, f + ": the switch has no season dots after the labels");
-  }
+test("a board in season carries a dot in the nav, with words for a hover and a reader", async () => {
+  assert.match(NAV("index.html"), /<a href="nfl\.html" title="NFL · in season">NFL<i class="dot" role="img" aria-label="in season"><\/i><\/a><a href="nba\.html" title="NBA · in season">NBA<i class="dot"/, "no season dot after the labels");
+  assert.match(NAV("index.html"), /<a href="baseball\.html" title="Baseball · off season">Baseball<\/a>/, "baseball out of season wears a dot, or no words");
   const js = src("nav.js");
   // The module exports the rule like every other module (UMD, window.BetHouseNav), so no global leaks and the test imports it.
   const { inSeason } = (await import("./nav.js")).default;
@@ -2510,14 +2519,11 @@ test("the board switch carries a season dot on every page: after the label, hidd
   assert.equal(inSeason("nba.html", new Date(2026, 9, 10)), false, "the preseason is not the season");
   assert.equal(inSeason("nba.html", new Date(2026, 7, 1)), false);
   assert.equal(inSeason("teams.html", new Date(2026, 9, 20)), null, "a page that is not a board has no season");
-  assert.match(js, /querySelectorAll\("\.mnav \.prim a"\)/, "nav.js never finds the switch");
-  assert.match(js, /dot\.hidden ?= ?!on/, "nav.js never shows the dot");
-  assert.match(js, /a\.title ?=/, "the state has no words for a hover or a reader");
-  assert.match(src(SHEET), /\.mnav \.prim a \.dot\{[^}]*border-radius:50%[^}]*background:var\(--good\)/, "no dot style, or not the measured green");
+  assert.match(src(SHEET), /\.mnav a \.dot\{[^}]*border-radius:50%[^}]*background:var\(--good\)/, "no dot style, or not the measured green");
 });
 
 test("the home's vocabulary strip: projection, chance, record, the record cell from home.js's said and hit, a kicker over every section heading", () => {
-  const m = markup("index.html"), html = src("index.html");
+  const m = markup("slate.html"), html = src("slate.html");
   const strip = m.slice(m.indexOf('<div class="vocab" id="vocab">'), m.indexOf('<div class="two">'));
   assert.ok(strip.length > 0 && m.indexOf('id="vocab"') > m.indexOf('id="gscroll"'), "the strip is not between the slate and the plays");
   assert.match(strip, /<small>[^<]*<\/small><b>Projection<\/b>[\s\S]*<small>[^<]*<\/small><b>Chance<\/b>[\s\S]*<small>[^<]*<\/small><b>Record<\/b><p id="vrec">/, "the three cells are not projection, chance, record with the record cell a host");
@@ -2556,7 +2562,7 @@ test("game.html is the preview: the one nav with nothing current, the hosts in o
   assert.deepEqual([...new Set(links.map((l) => l.href))].sort(), [...BOARDS].sort(), "the preview's nav does not link every nav page");
   assert.ok(PAGES.includes("game.html") && !BOARDS.includes("game.html"), "the preview is a page the site-wide rules cover and the nav does not link");
   assert.deepEqual(links.filter((l) => l.current), [], "the preview marks a nav page current, and it is none of them");
-  assert.match(m, /<nav class="mnav"[\s\S]*<a href="nfl\.html">NFL<i class="dot" hidden><\/i><\/a>/, "no season dot on the switch");
+  assert.match(m, /<nav class="mnav" aria-label="Site"><\/nav>/, "the preview has no nav for nav.js to fill");
   assert.match(html, /<script src="nav\.js"><\/script>/);
   assert.match(m, /id="ghead"[\s\S]*id="ratingssec"[\s\S]*id="ratings"[\s\S]*id="matchupsec"[\s\S]*id="matchup"[\s\S]*id="cheatsec"[\s\S]*id="cheat"[\s\S]*id="conssec"[\s\S]*id="cons"[\s\S]*id="gfoot"/, "the hosts are not in order");
   for (const s of ["ratingssec", "matchupsec", "cheatsec", "conssec"]) assert.match(m, new RegExp('<section id="' + s + '" hidden>'), s + " is not shipped hidden, so an empty section paints a heading");
@@ -2570,7 +2576,7 @@ test("game.html is the preview: the one nav with nothing current, the hosts in o
   for (const h of [...m.matchAll(/<div class="shead">(<h2[\s\S]*?<\/h2>)<div class="gmeta">/g)]) assert.match(h[1], /^<h2 class="gtitle"><span class="kick">[^<]+<\/span> [^<]+<\/h2>$/, "a section head without a kicker: " + h[1].slice(0, 60));
   assert.doesNotMatch(m, /fair price|odds/i, "the preview's shell names a price");
   // The home: a football card opens the preview, a baseball card its board; the preview's URL is home.js's.
-  assert.match(src("index.html"), /href="'\+esc\(g\.preview\|\|g\.board\)\+'"/, "the card does not open the preview when the game has one");
+  assert.match(src("slate.html"), /href="'\+esc\(g\.preview\|\|g\.board\)\+'"/, "the card does not open the preview when the game has one");
   assert.match(src("home.js"), /preview: g\.id != null && g\.id !== "" \? "game\.html\?id=" \+ encodeURIComponent\(String\(g\.id\)\) : undefined/, "the preview URL is not built from the game's id, or a game without one still gets a link");
   assert.match(src(SHEET), /\.mulist li\{/, "no rule for the matchup sentences");
 });
@@ -2727,7 +2733,7 @@ test("the chart's bars are not the live page's progress bar: no unscoped .bar ru
 });
 
 test("the NBA reaches the home, the record page and the pipeline through the shared code, not a copy", () => {
-  const home = src("index.html");
+  const home = src("slate.html");
   assert.match(home, /<script src="nba-data\.js" onerror="void 0"><\/script>/);
   assert.match(home, /nba:window\.BetHouseNBAData\|\|null/);
   const rec = src("record.html");
@@ -2748,4 +2754,27 @@ test("the NBA reaches the home, the record page and the pipeline through the sha
   assert.match(wf, /group: refresh\n/, "the NBA refresh can race the other two to push");
   assert.match(wf, /node fetch-nba\.mjs[\s\S]*node track-nba\.mjs snapshot[\s\S]*node track-nba\.mjs grade[\s\S]*git pull --rebase --autostash origin main/);
   assert.doesNotMatch(wf, /if \(!d\.players\.length\)|empty player list/, "the sanity check refuses an empty slate, which is a real answer in July");
+});
+
+/* ------------------------------------------------------------------ *
+ * Tonight's picks (2026-12-10): the home is one list of the props the
+ * site logs, both leagues, read through props.js slate() so the list on
+ * screen is the list the tracker logs. Oracle: the owner's spec.
+ * ------------------------------------------------------------------ */
+test("index.html is Tonight's picks: both models and both price files before the script, rows from props.js, bets and tracks through their modules", () => {
+  const html = src("index.html"), m = markup("index.html");
+  assert.match(html, /<title>BetHouse — Tonight's picks<\/title>/);
+  const order = ["nfl.js", "nba.js", "props.js", "bets.js", "watchlist.js", "nfl-data.js", "nba-data.js", "nfl-props.js", "nba-props.js"].map((f) => html.indexOf('src="' + f + '"'));
+  assert.ok(order.every((i) => i > 0), "a script the list needs is not loaded");
+  assert.deepEqual(order.slice().sort((a, b) => a - b), order, "the models and props.js do not load before the data they price");
+  for (const id of ["app", "lgseg", "tierseg", "stake", "how", "foot", "tile"]) assert.match(m, new RegExp('id="' + id + '"'), "index.html has no #" + id);
+  assert.match(html, /P\.slate\(L\.model,L\.data,L\.props,now\)/, "the list is not the tracker's own list");
+  assert.match(html, /P\.tonightHtml\(rows,/, "the rows are not props.js's");
+  assert.match(html, /B\.single\(P\.legOf\(/, "a logged bet is not built by bets.js from the row");
+  assert.match(html, /W\.toggleTrack\(tracks\(\),P\.trackOf\(/, "a track is not watchlist.js's");
+  assert.match(html, /r\.tier==='pick'/, "the test group is in the default list");
+  /* Off the home, as asked: the slate cards, the glossary and the consistency block live on slate.html now. */
+  for (const gone of ["gscroll", "vocab", "conssec"]) { assert.doesNotMatch(m, new RegExp('id="' + gone + '"'), "#" + gone + " is still on the home"); assert.match(markup("slate.html"), new RegExp('id="' + gone + '"'), "#" + gone + " was dropped, not moved"); }
+  assert.match(m, /href="parlays\.html"/, "Parlays is not reachable from Tonight");
+  assert.match(src(SHEET), /\.picks \.pkhead,\.picks \.pk\{[^}]*grid-template-columns/, "no row grid for the list");
 });

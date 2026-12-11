@@ -523,7 +523,7 @@ test("reportOf: one summary a market and all of them together, settled picks onl
   assert.deepEqual(Object.keys(R.markets), ["td", "recyds"], "a market with nothing settled has no row");
   assert.equal(R.markets.recyds.label, "Receiving yards"); assert.equal(R.markets.recyds.n, 2); assert.equal(R.markets.recyds.rate, 50);
   assert.equal(R.all.n, 3);
-  assert.deepEqual(reportOf([]), { total: 0, open: 0, since: null, minGap: P.MIN_GAP, all: null, markets: {}, gaps: {}, roles: {}, prices: {} });
+  assert.deepEqual(reportOf([]), { total: 0, open: 0, since: null, minGap: P.MIN_GAP, pickGap: P.PICK_GAP, all: null, markets: {}, gaps: {}, roles: {}, prices: {} });
   assert.equal(pickKey({ gameId: "g", playerId: "p", stat: "td", book: "fanduel" }), "g|p|td", "one pick a player and prop, whichever book");
   /* The record by gap size and by role, so a cap can be set from data. */
   const tagged = reportOf([{ picks: [
@@ -727,4 +727,112 @@ test("fetchPropLine: the league's sport key and markets", async () => {
   const urls = [];
   await fetchPropLine("K", async (url) => { urls.push(url); return { ok: true, json: async () => [], headers: new Map() }; }, PROPS_LEAGUES.nba);
   assert.ok(urls[0].startsWith(PL_BASE + "/v1/sports/basketball_nba/odds?markets=player_points,player_rebounds,player_assists,player_threes,player_points_rebounds_assists&"));
+});
+
+/* ------------------------------------------------------------------ *
+ * The pick bar (2026-12-10). Oracle: the owner's rule, set off the live
+ * record's gap table (5 to 10 points lost 6.5% over 445): 10 points or
+ * more is a pick, 5 to 10 is logged as a test group and kept out of the
+ * headline.
+ * ------------------------------------------------------------------ */
+
+test("tierOf: ten points or more is a pick, five to ten a test, under five nothing; a record row with no gap on it is a pick", () => {
+  assert.equal(P.PICK_GAP, 10);
+  assert.deepEqual([4.9, 5, 9.9, 10, 31].map(P.tierOf), [null, "test", "test", "pick", "pick"]);
+  assert.equal(P.tierOf(undefined), "pick", "a row from before gaps were kept stays in the record it was in");
+});
+
+test("reportOf: the headline is the picks; the five-to-ten group is reported beside it and never inside it", () => {
+  const R = reportOf([{ picks: [
+    { stat: "recyds", outcome: "win", units: 0.9, gap: 12, at: "2026-11-25T12:00:00Z", kickoff: "2026-11-29T18:00Z" },
+    { stat: "recyds", outcome: "loss", units: -1, gap: 15, at: "2026-11-25T12:00:00Z", kickoff: "2026-11-30T18:00Z" },
+    { stat: "recyds", outcome: "loss", units: -1, gap: 6, at: "2026-11-25T12:00:00Z", kickoff: "2026-11-29T18:00Z" },
+    { stat: "recyds", outcome: "win", units: 1, gap: 22, at: "2026-12-01T12:00:00Z", kickoff: "2026-12-06T18:00Z" },
+    { stat: "recyds", gap: 7, at: "2026-12-01T12:00:00Z", kickoff: "2026-12-13T18:00Z" },
+    { stat: "recyds", gap: 17, at: "2026-12-01T12:00:00Z", kickoff: "2026-12-13T18:00Z" }] }]);
+  assert.equal(R.pickGap, 10);
+  assert.equal(R.total, 3); assert.equal(R.all.n, 3); assert.equal(R.markets.recyds.n, 3);
+  assert.equal(R.open, 1); assert.equal(R.testOpen, 1);
+  assert.equal(R.test.n, 1); assert.equal(R.test.roi, -100);
+  /* The gap table still covers everything logged: it is what the bar was set from. */
+  assert.deepEqual([R.gaps["5-10"].n, R.gaps["10-20"].n, R.gaps["20+"].n], [1, 2, 1]);
+  /* Week by week, a week running Tuesday to Monday as the NFL's does, named for its Tuesday; picks only, by the day the game started. */
+  assert.deepEqual(R.weeks.map((w) => [w.week, w.n, w.won, w.units]), [["2026-11-24", 2, 1, -0.1], ["2026-12-01", 1, 1, 1]]);
+  assert.equal(R.weeks[0].roi, -5);
+});
+
+test("weekOf: the Tuesday a day's week starts on", () => {
+  /* By the day in America, eight hours behind UTC: a Tuesday night tip is Wednesday in UTC, and Monday night football kicks off on Tuesday's. */
+  assert.equal(P.weekOf("2026-11-25T00:30:00Z"), "2026-11-24");
+  assert.equal(P.weekOf("2026-12-01T01:15:00Z"), "2026-11-24", "Monday night belongs to the week before it");
+  assert.equal(P.weekOf("2026-12-02T00:30:00Z"), "2026-12-01");
+  assert.equal(P.weekOf("nonsense"), null);
+});
+
+test("slate: every prop with a book's line, one row a player and prop at the book a unit expects most from, biggest gap first", () => {
+  const payload = PAYLOAD();
+  const rows = P.slate(fakeModel, D12, payload, NOW);
+  /* McBride recyds: DK over 68.5 and FD under 70.5 both clear five; FanDuel's is the better return (the tracker's rule). */
+  const mc = rows.find((r) => r.p.name === "Trey McBride" && r.stat === "recyds");
+  assert.equal(mc.book, "fanduel"); assert.equal(mc.q.side, "under"); assert.equal(mc.q.line, 70.5);
+  assert.equal(mc.game.id, "g1");
+  assert.equal(mc.tier, P.tierOf(mc.q.gap));
+  assert.equal(rows.filter((r) => r.p.name === "Trey McBride" && r.stat === "recyds").length, 1, "one row a player and prop");
+  for (let i = 1; i < rows.length; i++) assert.ok(rows[i - 1].q.gap >= rows[i].q.gap, "not sorted by gap");
+  /* What the tracker logs is exactly the rows with a tier. */
+  const rec = { picks: [] }; logPicks(rec, payload, D12, fakeModel, NOW);
+  assert.deepEqual(rows.filter((r) => r.tier).map((r) => [r.p.name, r.stat, r.book, r.q.side].join("|")).sort(), rec.picks.map((p) => [p.name, p.stat, p.book, p.side].join("|")).sort());
+  /* A file from another slate, or none: no rows. */
+  assert.deepEqual(P.slate(fakeModel, { ...D12, week: 13 }, payload, NOW), []);
+  assert.deepEqual(P.slate(fakeModel, D12, null, NOW), []);
+});
+
+/* ------------------------------------------------------------------ *
+ * Tonight's picks (2026-12-10): the rows of slate() as a bet a reader
+ * can log or track. Oracle: the owner's spec for a row (player, team vs
+ * opponent, start, the bet in words, book and price, our chance against
+ * the book's, the gap) and bets.js / watchlist.js for what a logged bet
+ * and a track are.
+ * ------------------------------------------------------------------ */
+import bets from "./bets.js";
+import W from "./watchlist.js";
+
+test("betLabel: the bet in the words a book uses", () => {
+  assert.equal(P.betLabel(fakeModel, "recyds", "over", 68.5), "Over 68.5 receiving yards");
+  assert.equal(P.betLabel(fakeModel, "recyds", "under", 70.5), "Under 70.5 receiving yards");
+  assert.equal(P.betLabel(fakeModel, "td", "over", 0.5), "To score a touchdown");
+  assert.equal(P.betLabel(fakeModel, "td", "under", 0.5), "Not to score a touchdown");
+});
+
+test("legOf and trackOf: a row as the bet the log keeps and the prop the live page counts", () => {
+  const r = P.slate(fakeModel, D12, PAYLOAD(), NOW).find((x) => x.p.name === "Trey McBride" && x.stat === "recyds");
+  const leg = P.legOf("NFL", fakeModel, r);
+  assert.deepEqual([leg.gamePk, leg.playerId, leg.prop, leg.side, leg.line, leg.price, leg.book, leg.league, leg.kickoff, leg.propLabel],
+    ["g1", "4361307", "recyds", "under", 70.5, -108, "fanduel", "NFL", "2026-11-29T21:25Z", "Under 70.5 receiving yards"]);
+  close(leg.prob, r.q.site); close(leg.fair, r.q.fair);
+  const bet = bets.single(leg, "2026-11-29", { stake: 5 });
+  assert.equal(bet.key, "g1|4361307|recyds|under70.5"); assert.equal(bet.stake, 5); assert.equal(bet.legs[0].price, -108);
+  const t = P.trackOf("NFL", "football", r);
+  assert.equal(W.trackKey(t), "NFL|g1|4361307|recyds|under70.5");
+  assert.deepEqual([t.sport, t.name, t.team, t.opp], ["football", "Trey McBride", "ARI", "WSH"]);
+});
+
+test("tonightHtml: a row a pick with the bet, the book and price, both chances and the gap, a Log bet and a Track button; a test-group row is marked; a name is escaped", () => {
+  const rows = P.slate(fakeModel, D12, PAYLOAD(), NOW).filter((r) => r.tier).map((r) => ({ ...r, league: "NFL", model: fakeModel, href: "nfl.html" }));
+  const other = rows.findIndex((r) => r.p.name !== "Trey McBride");
+  rows[other] = { ...rows[other], p: { ...rows[other].p, name: "<img src=x>" } };
+  const h = P.tonightHtml(rows, { logged: () => false, tracked: () => false });
+  assert.equal((h.match(/class="pk[ "]/g) || []).length, rows.length);
+  assert.equal((h.match(/data-log="/g) || []).length, rows.length);
+  assert.equal((h.match(/data-track="/g) || []).length, rows.length);
+  assert.doesNotMatch(h, /<img src=x>/); assert.match(h, /&lt;img src=x&gt;/);
+  const mc = rows.find((r) => r.p.name === "Trey McBride");
+  assert.match(h, /Under 70\.5 receiving yards/);
+  assert.match(h, /FanDuel[\s\S]{0,20}−108/);
+  assert.ok(h.includes((100 * mc.q.site).toFixed(0) + "%") && h.includes((100 * mc.q.fair).toFixed(0) + "%"), "both chances");
+  assert.ok(h.includes("+" + mc.q.gap.toFixed(1)), "the gap");
+  assert.match(h, /ARI vs WSH/);
+  for (const r of rows) assert.equal(h.includes('class="pk test"'), rows.some((x) => x.tier === "test"));
+  assert.match(P.tonightHtml(rows, { logged: () => true, tracked: () => true }), /aria-pressed="true"[^>]*>Logged/);
+  assert.equal(P.tonightHtml([], {}), "");
 });

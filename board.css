@@ -612,16 +612,11 @@ button.rung:hover{border-color:var(--rule)}
 /* The home (2026-10-16, Direction A): the two-board switch with the
    bettor's three pages beside it, the week line, the game scroller,
    the play cards beside the slip, and the research tabs. */
-.mnav{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin:10px 0 0}
-.mnav .prim{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-btn);padding:3px}
-.mnav .prim a{font-family:var(--label);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:7px 12px;border-radius:7px}
-.mnav .prim a:hover{color:var(--text);background:var(--surface2)}
-/* The season dot: nav.js shows it while the league is in season. */
-.mnav .prim a .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--good);margin-left:7px;vertical-align:1px}
-.mnav .sec{display:flex;gap:16px}
-.mnav .sec a{font-family:var(--label);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-decoration:none}
-.mnav .sec a:hover{color:var(--text)}
-.mnav .sec a b{display:inline-block;min-width:18px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--ink);background:var(--accent);border-radius:999px;padding:1px 5px;margin-left:6px;font-variant-numeric:tabular-nums}
+.mnav{display:flex;align-items:center;gap:2px;flex-wrap:wrap;margin:10px 0 0;min-height:32px}
+.mnav a,.mnav .navmore summary{font-family:var(--label);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:7px 11px;border-radius:7px;white-space:nowrap}
+.mnav a:hover,.mnav .navmore summary:hover,.mnav .navmore[open] summary{color:var(--text);background:var(--surface2)}
+/* The season dot: nav.js writes it while the league is in season. */
+.mnav a .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--good);margin-left:6px;vertical-align:1px}
 .week{display:flex;align-items:baseline;gap:14px;margin:22px 0 10px;flex-wrap:wrap}
 .week h2{font-family:var(--display);font-size:30px;font-weight:700;margin:0;font-variation-settings:'opsz' 96;letter-spacing:-.01em}
 .week p{margin:0;color:var(--muted);font-size:15px;flex-basis:100%}
@@ -687,22 +682,18 @@ button.rung:hover{border-color:var(--rule)}
   .plays{grid-template-columns:1fr}
   .gscroll .gcard{flex-basis:164px}
   .week h2{font-size:24px}
-  .mnav{gap:12px;position:relative} .mnav .sec{gap:12px}
-  /* The Research panel spans the nav on a phone rather than hanging off its summary past the right edge. */
-  .mnav .research{position:static} .mnav .research div{left:0;right:0;min-width:0}
+  .mnav{position:relative} .mnav a,.mnav .navmore summary{padding:7px 8px;font-size:11.5px;letter-spacing:.06em}
+  /* The More panel spans the nav on a phone rather than hanging off its summary past the right edge. */
+  .mnav .navmore{position:static} .mnav .navmore div{left:0;right:0;min-width:0}
 }
-/* The current page in the one nav, and the Research dropdown (a native details, no script). */
-.mnav .prim a[aria-current]{background:var(--accent);color:var(--ink)}
-.mnav .sec a[aria-current]{color:var(--text);border-bottom:2px solid var(--accent);padding-bottom:2px}
-.mnav .research{position:relative}
-.mnav .research summary{list-style:none;cursor:pointer;font-family:var(--label);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);user-select:none}
-.mnav .research summary::-webkit-details-marker{display:none}
-.mnav .research summary::after{content:" ▾";font-size:11px}
-.mnav .research summary:hover,.mnav .research[open] summary{color:var(--text)}
-.mnav .research div{position:absolute;top:calc(100% + 6px);left:0;z-index:20;display:flex;flex-direction:column;min-width:170px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-btn);padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
-.mnav .research div a{font-family:var(--label);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:7px}
-.mnav .research div a:hover{color:var(--text);background:var(--surface2)}
-.mnav .research div a[aria-current]{color:var(--text);background:var(--surface2)}
+/* The current page in the one nav, and the More menu (a native details; nav.js closes it on a click outside). */
+.mnav a[aria-current],.mnav .navmore summary.cur{background:var(--accent);color:var(--ink)}
+.mnav .navmore{position:relative}
+.mnav .navmore summary{list-style:none;cursor:pointer;user-select:none}
+.mnav .navmore summary::-webkit-details-marker{display:none}
+.mnav .navmore summary::after{content:" ▾";font-size:11px}
+.mnav .navmore div{position:absolute;top:calc(100% + 6px);left:0;z-index:20;display:flex;flex-direction:column;min-width:170px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-btn);padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.mnav .navmore div a[aria-current]{color:var(--text);background:var(--surface2)}
 /* The NFL board's one control bar (Direction B, 2026-10-16): stuck to the
    top while the table scrolls under it, the controls row inside it. On a
    phone only the bet-type strip pins; the rest sits behind Filters. */
@@ -736,3 +727,28 @@ button.rung:hover{border-color:var(--rule)}
 .booktbl small{color:var(--muted);font-size:11px}
 .bookblk .note{font-size:13px;max-width:72ch;margin:8px 2px 0}
 .bookblk .booktbl td small{display:block;margin-top:2px}
+/* Tonight's picks (2026-12-10): one list of the props the site logs. A row is the player, the bet, the two chances,
+   the gap and two buttons; on a phone the player takes the first line and the rest sit under him. */
+.picks .pkhead,.picks .pk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) 92px 84px 156px;gap:12px;align-items:center;padding:10px 18px;border-top:1px solid var(--line)}
+.picks .pkhead{padding-top:8px;padding-bottom:8px;border-top:1px solid var(--rule)}
+.picks .pkhead span{font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pk .pkwho{display:flex;align-items:center;gap:10px;min-width:0;color:var(--text);text-decoration:none}
+.pk .pkwho:hover b{text-decoration:underline}
+.pk b{display:block;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.pk small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.pk .pkch b,.pk .pkgap{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.pk .pkgap{font-size:22px;font-weight:600;color:var(--accent);letter-spacing:-.02em}
+.pk.test .pkgap{color:var(--muted)}
+.pk .pkact{display:flex;gap:6px;justify-content:flex-end}
+.pk .pkact button,.dact button.logbet{font:inherit;font-size:13px;font-weight:600;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-btn);padding:7px 11px;cursor:pointer;white-space:nowrap}
+.pk .pkact button:hover,.dact button.logbet:hover{border-color:var(--rule)}
+.pk .pkact button[aria-pressed=true],.dact button.logbet[aria-pressed=true]{color:var(--ink);background:var(--accent);border-color:var(--accent)}
+.search.stake{width:96px}
+@media (max-width:760px){
+  .picks .pkhead{display:none}
+  .picks .pk{grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;padding:12px 14px}
+  .pk .pkwho{grid-column:1/-1}
+  .pk .pkact{grid-column:1/-1;justify-content:stretch}
+  .pk .pkact button{flex:1 1 0}
+}
+@media (pointer:coarse){ .pk .pkact button{min-height:44px} }

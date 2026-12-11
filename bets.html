@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>BetHouse — your bets</title>
+<title>BetHouse — My bets</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="board.css">
 <style>
@@ -29,6 +29,12 @@ table.bdown .gap.up{color:var(--good)} table.bdown .gap.down{color:var(--bad)}
 .daygroup{margin-bottom:16px;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--surface);padding:0 18px 4px}
 .dayhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 0 9px;border-bottom:1px solid var(--line)}
 .daytitle{font-family:var(--display);font-size:15px;font-weight:700;margin:0}
+.bet .stake{width:74px;font:inherit;font-family:var(--mono);font-size:13px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 6px;text-align:right}
+.bet .cash{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+.bet .cash.up{color:var(--good)} .bet .cash.down{color:var(--bad)}
+.keep{border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:var(--r-btn);background:var(--surface);padding:10px 14px;margin:0 0 16px;font-size:14px;color:var(--muted);max-width:none}
+.keep button{font:inherit;font-size:13px;font-weight:600;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-btn);padding:5px 10px;cursor:pointer;margin-left:8px}
+#livesec{margin-bottom:18px}
 .daymeta{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 footer{max-width:56ch}
 footer button{background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;font-size:12px;padding:0}
@@ -50,17 +56,14 @@ footer button:hover{color:var(--text)}
 <header>
   <div class="brand">
     <h1 class="logo">BETHOUSE</h1>
-    <div class="tagline" id="tagline">Your bets — wins and losses</div>
-  <nav class="mnav" aria-label="Boards">
-      <span class="prim"><a href="nfl.html">NFL<i class="dot" hidden></i></a><a href="nba.html">NBA<i class="dot" hidden></i></a><a href="baseball.html">Baseball<i class="dot" hidden></i></a></span>
-      <span class="sec"><a href="index.html">Home</a><a href="bets.html" aria-current="page">Bets</a><a href="live.html">Live</a><a href="record.html">Record</a></span>
-      <details class="research"><summary>Research</summary><div><a href="teams.html">Teams</a><a href="defence.html">Defences</a><a href="offence.html">Offences</a><a href="consistency.html">Consistency</a><a href="parlays.html">Parlays</a></div></details>
-    </nav>
+    <div class="tagline" id="tagline">My bets</div>
+  <nav class="mnav" aria-label="Site"></nav>
   </div>
-  <div class="tile" id="tile"></div>
+  <div class="tile" id="tile" hidden></div>
 </header>
 
 <div class="note" id="note"></div>
+<div class="note keep" id="keep" hidden></div>
 
 <div class="controls" id="controls">
   <div class="ctl">
@@ -73,13 +76,23 @@ footer button:hover{color:var(--text)}
   </div>
 </div>
 
+<!-- Live (2026-12-10, live.html folded in): every open bet and tracked prop whose game the public feeds carry, counted as it happens. -->
+<section id="livesec" hidden>
+  <div class="shead"><h2 class="gtitle">Live</h2><div class="gmeta"><span id="updated">not yet asked</span></div></div>
+  <div class="cards" id="cards"></div>
+</section>
+
 <div id="record"></div>
 <main id="history"></main>
 <footer id="footer"></footer>
 </div>
 
 <script src="faces.js"></script>
+<script src="nfl.js"></script>
+<script src="nba.js"></script>
 <script src="bets.js"></script>
+<script src="watchlist.js"></script>
+<script src="live.js"></script>
 <script>
 (function(){
 "use strict";
@@ -127,6 +140,10 @@ function el(tag, cls, text){
 function pct(x, d){
   return (x == null || !isFinite(x)) ? '—' : (100*x).toFixed(d == null ? 1 : d) + '%';
 }
+/* Money in the stake's own unit: no currency sign, because a stake is whatever the bettor counts in. */
+function amt(v){ return (Math.round(100 * v) / 100).toLocaleString(undefined, {maximumFractionDigits: 2}); }
+function signed(v){ return (v >= 0 ? '+' : '−') + amt(Math.abs(v)); }
+function american(a){ return isFinite(a) ? (a > 0 ? '+' : '−') + Math.abs(Math.round(a)) : ''; }
 function fmtDay(iso){
   if(!iso) return '';
   var d = new Date(iso + 'T12:00:00Z');
@@ -193,7 +210,7 @@ function renderRecord(){
   var host = document.getElementById('record');
   host.innerHTML = '';
   var s = T.summarise(BETS);
-  var tileEl = document.getElementById('tile'); if(tileEl) tileEl.innerHTML = '';
+  var tileEl = document.getElementById('tile'); if(tileEl){ tileEl.innerHTML = ''; tileEl.hidden = true; }
   if(!s.tracked) return;
 
   var box = el('div','record');
@@ -203,6 +220,7 @@ function renderRecord(){
   (function(){
     var t = document.getElementById('tile'); if(!t) return;
     var cell = function(v,l){ var d = el('div'); d.appendChild(el('b',null,String(v))); d.appendChild(el('span',null,l)); t.appendChild(d); };
+    t.hidden = false;
     cell(s.tracked, s.tracked===1?'bet tracked':'bets tracked');
     if(s.graded) cell(s.graded, 'graded');
     if(s.graded) cell(pct(s.hitRate,1), 'hit');
@@ -222,6 +240,18 @@ function renderRecord(){
     stat(pct(s.hitRate, 0), 'win rate');
     stat(s.expected.toFixed(1), 'model expected');
   }
+  /* Money first when there is any: over the settled bets that carry a stake and a price. */
+  if(s.money.bets){
+    var cash = el('div','stats'); cash.style.marginBottom = '14px';
+    var cstat = function(value, label, cls){ var d = el('div'); d.appendChild(el('span','big' + (cls ? ' ' + cls : ''), value)); d.appendChild(el('span','lbl', label)); cash.appendChild(d); };
+    cstat(signed(s.money.net), s.money.net >= 0 ? 'won' : 'lost', s.money.net >= 0 ? 'up' : 'down');
+    cstat(amt(s.money.staked), 'staked on ' + s.money.bets + ' settled');
+    cstat((s.money.roi >= 0 ? '+' : '−') + Math.abs(100 * s.money.roi).toFixed(1) + '%', 'return on stake');
+    if(s.money.open) cstat(amt(s.money.open), 'still out');
+    box.appendChild(cash);
+  } else if(s.money.open){
+    box.appendChild(el('div','bnote', amt(s.money.open) + ' staked on open bets; money shows here once one settles.'));
+  }
   box.appendChild(stats);
   box.appendChild(el('div','verdict', verdict(s)));
   box.appendChild(breakdown(s));
@@ -229,7 +259,7 @@ function renderRecord(){
 }
 
 function verdict(s){
-  if(!s.graded) return 'Nothing has settled yet. Baseball grades arrive within about half an hour of a game ending; football grades the morning after, when the NFL board refreshes (12:20 UTC).';
+  if(!s.graded) return 'Nothing has settled yet. Baseball grades arrive within about half an hour of a game ending; football grades the morning after, when the NFL board refreshes (12:20 UTC). A bet at a book\'s line settles here from the final box score, within minutes of the game ending while this page is open.';
   var diff = s.hits - s.expected;
   var head = 'You are ' + s.hits + '–' + (s.graded - s.hits) + '. The model expected ' +
     s.expected.toFixed(1) + ' wins from those same ' + s.graded + ' bets.';
@@ -251,7 +281,8 @@ function verdict(s){
     ' expectation — large enough to be worth a second look, on ' + s.graded + ' bets.' + tail;
 }
 
-var PROP_LABELS = {hrr:'1+ H/R/RBI', hr:'1+ home run', tb2:'2+ total bases',
+var BOOK_NAMES = {draftkings:'DraftKings', fanduel:'FanDuel'};
+var PROP_LABELS = {pts:'Points', reb:'Rebounds', ast:'Assists', tpm:'Threes', pra:'Pts + reb + ast', hrr:'1+ H/R/RBI', hr:'1+ home run', tb2:'2+ total bases',
                    tb3:'3+ total bases', tb4:'4+ total bases',
                    /* The parlay page's legs, a bucket a stat whatever the rung. */
                    td:'Anytime TD', recyds:'Receiving yards', recs:'Receptions', rushyds:'Rushing yards', rushrec:'Rush + rec yards', passyds:'Passing yards'};
@@ -317,9 +348,14 @@ function renderHistory(){
   if(!BETS.length){
     var e = el('div','empty');
     e.appendChild(el('div','big','No bets recorded yet.'));
-    e.appendChild(document.createTextNode(
-      'Tap the circle beside any player on the baseball board, or press "I bet this parlay" on a slip, on the baseball board or the <a href="parlays.html">prop parlay page</a>. ' +
-      'Pick an earlier date from Day to record something you placed then.'));
+    /* Built from nodes: a link typed into a text node prints as its own markup, which this did until 2026-12-10. */
+    var how = el('div');
+    how.appendChild(document.createTextNode('Press Log bet on a row of '));
+    var a1 = el('a', null, "Tonight's picks"); a1.href = 'index.html'; how.appendChild(a1);
+    how.appendChild(document.createTextNode(' or in a player\'s card on the NFL and NBA boards, or "I bet this parlay" on a slip on the '));
+    var a2 = el('a', null, 'Parlays'); a2.href = 'parlays.html'; how.appendChild(a2);
+    how.appendChild(document.createTextNode(' page. Each bet keeps its line, price and stake, and shows here with its live count and what it made.'));
+    e.appendChild(how);
     host.appendChild(e);
     return;
   }
@@ -370,14 +406,29 @@ function betLine(b){
   if(b.retro) left.appendChild(el('span','retro','ENTERED LATER'));
   left.appendChild(el('span','lp', ' ' + (multi
     ? legsIn(b)
-    : [b.legs[0].team, b.legs[0].propLabel].filter(Boolean).join(' · '))));
+    : [b.legs[0].team + (b.legs[0].opp ? ' vs ' + b.legs[0].opp : ''), b.legs[0].propLabel, b.legs[0].book ? BOOK_NAMES[b.legs[0].book] || b.legs[0].book : ''].filter(Boolean).join(' · '))));
   line.appendChild(left);
 
   var right = el('div','right');
+  var price = T.betPrice(b), one = !multi && b.legs[0];
+  if(one && one.price != null) right.appendChild(el('span','lp', american(one.price)));
+  /* The stake: typed while the bet is open, fixed once it settles; the money beside it once it has. */
+  if(price != null){
+    if(b.actual == null && !b.void){
+      var st = el('input','stake'); st.type = 'number'; st.min = '0'; st.step = 'any'; st.inputMode = 'decimal';
+      st.value = b.stake > 0 ? String(b.stake) : ''; st.placeholder = 'stake';
+      st.setAttribute('aria-label', 'Stake on this bet');
+      st.addEventListener('change', function(){ BETS = T.setStake(BETS, b.key, st.value); persist(); render(); });
+      right.appendChild(st);
+    } else {
+      var m = T.money(b);
+      if(m != null) right.appendChild(el('span','cash ' + (m > 0 ? 'up' : m < 0 ? 'down' : ''), signed(m) + ' on ' + amt(b.stake)));
+    }
+  }
   if(isFinite(b.prob)) right.appendChild(el('span','lp', pct(b.prob, 0)));
   /* A void bet (a scratched player, the book's own rule) is settled with nothing to grade. */
   right.appendChild(el('span','out ' + (b.void ? 'void' : b.actual == null ? 'open' : b.actual ? 'win' : 'lost'),
-    b.void ? 'VOID' : b.actual == null ? 'OPEN' : b.actual ? 'WON' : 'LOST'));
+    b.push ? 'PUSH' : b.void ? 'VOID' : b.actual == null ? 'OPEN' : b.actual ? 'WON' : 'LOST'));
   var x = el('button', null, '✕');
   x.type = 'button';
   x.title = 'Remove';
@@ -425,6 +476,8 @@ function exportBets(){
   a.download = 'bethouse-bets.json';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  try { localStorage.setItem(EXPORT_KEY, new Date().toISOString()); } catch(e){}
+  renderKeep();
 }
 
 function importBets(){
@@ -457,8 +510,8 @@ function renderFooter(){
     'This log lives in this browser only. Nothing is sent anywhere and there is no account, ' +
     'so clearing site data clears it — which is what Export is for.'));
   f.appendChild(el('div', null,
-    'There is no stake and no price here, so this cannot tell you whether you made money. ' +
-    'It tells you whether your bets landed as often as the model said they would.'));
+    'Money counts only bets with a stake and a price on every leg; a bet without them still counts in the win rate. ' +
+    'A bet at a book\'s line settles off ESPN\'s final box score: over the line wins, on it is a push, no line for the player is a void.'));
 
   var line = el('div');
   line.style.marginTop = '9px';
@@ -490,25 +543,173 @@ function renderFooter(){
   }
 }
 
+/* The reminder to keep a copy: the log is one browser's, and a cleared cache takes it. Shown while there are bets and none has been exported since the last one was added. */
+var EXPORT_KEY = 'bethouse.bets.exported';
+function renderKeep(){
+  var host = document.getElementById('keep'); if(!host) return;
+  host.innerHTML = ''; host.hidden = true;
+  if(!BETS.length) return;
+  var last = BETS.map(function(b){ return String(b.addedAt || ''); }).sort().pop() || '';
+  var done = ''; try { done = localStorage.getItem(EXPORT_KEY) || ''; } catch(e){}
+  if(done && done >= last) return;
+  host.hidden = false;
+  host.appendChild(document.createTextNode('Your bets are saved in this browser only. Export a copy so a cleared cache or a new phone does not lose them.'));
+  var b = el('button', null, 'Export'); b.type = 'button'; b.addEventListener('click', exportBets);
+  host.appendChild(b);
+}
+
 function render(){
   seg(document.getElementById('fout'), OUT, state.out, function(v){ state.out = v; render(); });
   seg(document.getElementById('fkind'), KIND, state.kind, function(v){ state.kind = v; render(); });
   document.getElementById('controls').hidden = !BETS.length;
 
   var note = document.getElementById('note');
-  note.innerHTML = BETS.length
-    ? 'Every bet you have recorded, newest day first, with what the model gave it at the time. ' +
-      'The record below covers <b>all</b> of them — filtering the list does not move it.'
-    : 'Nothing here yet. This page shows every bet you record on the boards, won and lost, ' +
-      'and how your results compare to what the model predicted.';
+  note.textContent = 'Every bet you log, with its stake, price and what it made, and a live count while its game is on.';
+  renderKeep();
 
   renderRecord();
   renderHistory();
   renderFooter();
 }
 
+/* ------------------------------------------------------------------ *
+ * Live (live.html until 2026-12-10)
+ *
+ * Every open bet and every tracked prop whose game a public feed
+ * carries: ESPN's box score for the NFL and the NBA, MLB's game feed
+ * for baseball. One request a game; the count is the feed's as it
+ * stands. When a game is final, a bet at a line or a rung settles off
+ * that final box score (bets.js outcomeOf), first grade wins.
+ * ------------------------------------------------------------------ */
+var L = window.BetHouseLive || null, W = window.BetHouseWatchlist || null;
+var MODELS = {NFL: window.BetHouseNFL || null, NBA: window.BetHouseNBA || null};
+var SPORT = {NFL: 'football', NBA: 'basketball'};
+var live = { items: [], feeds: {}, stale: {}, fails: 0, gen: 0, timer: null, lastAt: null, error: null };
+function readStore(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+
+function liveItems(){
+  var out = [];
+  (W && W.parseTracks ? W.parseTracks(readStore(W.TRACK_KEY)) : []).forEach(function(t){ out.push(Object.assign({from:'track'}, t)); });
+  BETS.forEach(function(b){
+    if(b.actual != null || b.void) return;
+    (b.legs || []).forEach(function(l){
+      if(l.actual != null || l.void || l.push || l.gamePk == null || l.playerId == null) return;
+      var lg = l.league || 'MLB';
+      out.push({from:'bet', bet:b, leg:l, key:'bet|' + b.key + '|' + T.legKey(l), sport: SPORT[lg] || 'baseball', league: lg, gameId: l.gamePk, playerId: l.playerId,
+        name: l.name || String(l.playerId), team: l.team || '', opp: l.opp || '', prop: l.prop, rung: l.rung, side: l.side, line: l.line, label: l.propLabel || l.prop});
+    });
+  });
+  return out;
+}
+function liveLabel(t){
+  if(t.label) return t.label;
+  var M = MODELS[t.league], st = M && M.STATS && M.STATS[t.prop], what = t.prop === 'td' ? 'touchdown' : st ? st.label.toLowerCase() : t.prop;
+  if(t.side && t.line != null) return t.prop === 'td' ? (t.side === 'over' ? 'To score' : 'Not to score') : (t.side === 'over' ? 'Over ' : 'Under ') + t.line + ' ' + what;
+  return t.prop === 'td' ? 'Anytime TD' : (st ? st.label : t.prop) + (t.rung != null ? ' ' + t.rung + '+' : '');
+}
+function measure(t){
+  var orphan = L.orphan ? L.orphan(t) : null; if(orphan) return orphan;
+  var url = L.feedUrl(t), feed = live.feeds[url];
+  var st = L.stateOf(t, feed), line = L.lineOf(t, feed);
+  var cur = L.current(t, line, MODELS[t.league]);
+  var p = L.progress(t, cur, feed ? st.state : 'pre');
+  p.state = feed ? st.state : 'pre'; p.detail = st.detail; p.fetched = !!feed; p.stale = !!live.stale[url]; p.value = cur;
+  return p;
+}
+/* A final game settles the bets at a line or a rung on it. A feed that is not answering settles nothing. */
+function settleLive(){
+  var results = {}, any = false;
+  live.items.forEach(function(t){
+    if(t.from !== 'bet' || !t.progress || t.progress.state !== 'post' || !t.progress.fetched || t.progress.stale) return;
+    var got = T.outcomeOf(t.leg, t.progress.value);
+    if(got != null){ results[T.legKey(t.leg)] = got; any = true; }
+  });
+  if(!any) return false;
+  var before = T.serialise(BETS);
+  BETS = T.applyResults(BETS, results);
+  if(T.serialise(BETS) === before) return false;
+  persist(); return true;
+}
+function poll(){
+  if(!L) return;
+  if(live.timer){ clearTimeout(live.timer); live.timer = null; }
+  var gen = ++live.gen;
+  var list = liveItems(); live.items = list;
+  var urls = {}; list.forEach(function(t){ var u = L.feedUrl(t); if(u) urls[u] = 1; });
+  var keys = Object.keys(urls);
+  if(!keys.length || typeof fetch !== 'function'){ live.feeds = {}; live.stale = {}; renderLive(); return; }
+  Promise.all(keys.map(function(u){
+    var opts = {cache:'no-store'};
+    if(typeof AbortSignal !== 'undefined' && AbortSignal.timeout) opts.signal = AbortSignal.timeout(10000);
+    return fetch(u, opts).then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(j){ return [u, j, null]; }, function(e){ return [u, null, e]; });
+  })).then(function(res){
+    if(gen !== live.gen) return;
+    var feeds = {}, stale = {}, error = null;
+    res.forEach(function(x){
+      if(x[2]){ feeds[x[0]] = live.feeds[x[0]] || null; stale[x[0]] = true; error = x[2].message || 'feed unreachable'; }
+      else feeds[x[0]] = x[1];
+    });
+    live.feeds = feeds; live.stale = stale; live.error = error; live.fails = error ? live.fails + 1 : 0;
+    live.lastAt = new Date();
+    renderLive();
+    if(settleLive()){ live.items = liveItems(); render(); }
+  }).then(function(){ if(gen === live.gen) schedule(); }, function(){ if(gen === live.gen) schedule(); });
+}
+function schedule(){
+  if(live.timer){ clearTimeout(live.timer); live.timer = null; }
+  if(document.hidden) return;
+  var states = live.items.map(function(t){ return (t.progress && t.progress.state) || 'pre'; });
+  var ms = L.pollInterval(states);
+  /* A feed that did not answer is asked again soon, backing off to five minutes. */
+  if(live.error){ var retry = Math.min(300000, 20000 * Math.pow(2, Math.max(0, live.fails - 1))); ms = ms ? Math.min(ms, retry) : retry; }
+  if(ms) live.timer = setTimeout(poll, ms);
+}
+var PILL = {'scheduled':'', 'in play':'', 'one away':'warn', 'reached':'good', 'cashed':'good', 'missed':'bad', 'push':'', 'void':''};
+function renderLive(){
+  var sec = document.getElementById('livesec'), cards = document.getElementById('cards');
+  if(!sec || !cards || !L) return;
+  live.items.forEach(function(t){ t.progress = measure(t); });
+  sec.hidden = !live.items.length;
+  cards.innerHTML = '';
+  document.getElementById('updated').textContent = live.lastAt
+    ? 'asked ' + live.lastAt.toLocaleTimeString() + (live.error ? ' · ' + live.error + ', retrying' : '') + ' · every 20 seconds while a game is on'
+    : (live.items.length ? 'asking…' : '');
+  live.items.forEach(function(t){
+    var p = t.progress, under = t.side === 'under';
+    var width = p.target > 0 && p.current != null ? Math.min(100, Math.round(p.current / p.target * 100)) : 0;
+    var card = el('div','card ' + p.status.replace(' ', ''));
+    var top = el('div','ctop');
+    var fc = el('span'); if(F) fc.innerHTML = F.face(t.league, t.playerId, 40); top.appendChild(fc);
+    var who = el('div'); who.appendChild(el('div','cname', t.name));
+    who.appendChild(el('div','cmeta', t.team + (t.opp ? ' vs ' + t.opp : '') + (t.from === 'bet' ? ' · your bet' : ' · tracked')));
+    top.appendChild(who); top.appendChild(el('div','cprop', liveLabel(t)));
+    card.appendChild(top);
+    var bar = el('div','bar'), fill = el('i'); fill.style.width = width + '%'; bar.appendChild(fill); card.appendChild(bar);
+    var num = el('div','cnum'), big = el('b', null, (p.current == null ? '—' : p.current) + ' ');
+    big.appendChild(el('small', null, under ? 'must stay under ' + t.line : '/ ' + p.target));
+    num.appendChild(big); num.appendChild(el('span','pill ' + (PILL[p.status] || ''), p.status));
+    card.appendChild(num);
+    var foot = el('div','cfoot');
+    foot.appendChild(el('span', null, (p.fetched ? (p.detail || (p.state === 'pre' ? 'scheduled' : '')) : 'feed not read yet') + (p.stale ? ' · feed not answering, showing its last answer' : '')));
+    if(t.from === 'track'){
+      var x = el('button','cx','×'); x.type = 'button'; x.setAttribute('aria-label', 'Stop tracking ' + t.name);
+      x.addEventListener('click', function(){
+        var list = W.parseTracks(readStore(W.TRACK_KEY)).filter(function(k){ return k.key !== t.key; });
+        try { localStorage.setItem(W.TRACK_KEY, W.serialise(list)); } catch(e){}
+        poll();
+      });
+      foot.appendChild(x);
+    }
+    card.appendChild(foot);
+    cards.appendChild(card);
+  });
+}
+document.addEventListener('visibilitychange', function(){ if(document.hidden){ if(live.timer){ clearTimeout(live.timer); live.timer = null; } } else poll(); });
+
 render();
 gradeBets();
+poll();
 })();
 </script>
 <script src="nav.js"></script>

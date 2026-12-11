@@ -68,11 +68,22 @@
    * different order would log twice.
    * ------------------------------------------------------------------ */
 
+  const isSide = (s) => s === "over" || s === "under";
+  /* The leagues a bet at a book's line can be logged from: the boards that carry one (props-leagues.mjs). */
+  const BOOK_LEAGUES = { NFL: 1, NBA: 1 };
+  /** American odds as a decimal price, stake included; null for anything that is not a price (props.js decimal, the same rule). */
+  function decimal(american) {
+    const a = Number(american);
+    if (american == null || american === "" || !isFinite(a) || Math.abs(a) < 100) return null;
+    return a > 0 ? 1 + a / 100 : 1 + 100 / -a;
+  }
+
   function legKey(leg) {
     if (!leg) return null;
     const { gamePk, playerId, prop, rung } = leg;
     if (gamePk == null || playerId == null || !prop) return null;
-    return `${gamePk}|${playerId}|${prop}` + (rung != null ? `|${rung}` : "");
+    /* A bet at a book's line is that side of that line: the under, or the over a point higher, is another bet. */
+    return `${gamePk}|${playerId}|${prop}` + (rung != null ? `|${rung}` : "") + (isSide(leg.side) && isFinite(leg.line) ? `|${leg.side}${Number(leg.line)}` : "");
   }
 
   function keyOf(bet) {
@@ -107,7 +118,16 @@
        only a league the log grades and a calendar date are kept: an
        imported or hand-edited log cannot widen the path. */
     if (l.rung != null && isFinite(l.rung)) out.rung = Number(l.rung);
-    if (l.league && RECORD_DIR[String(l.league).toUpperCase()]) out.league = String(l.league).toUpperCase();
+    /* A bet at a book's line (2026-12-10): the side and the line it was made at, the price and the book. Each is kept only in the shape it must have, since the store can be hand-edited: a side that is one of two words, a line and a price that are numbers, a book that is a short word. */
+    if (isSide(l.side) && l.line != null && isFinite(l.line)) { out.side = l.side; out.line = Number(l.line); }
+    if (decimal(l.price) != null) out.price = Number(l.price);
+    if (typeof l.book === "string" && /^[a-z0-9_-]{1,24}$/i.test(l.book)) out.book = l.book;
+    if (typeof l.opp === "string" && l.opp) out.opp = l.opp;
+    if (l.fair != null && isFinite(l.fair)) out.fair = Number(l.fair);
+    if (l.push === true) out.push = true;
+    if (l.result != null && isFinite(l.result)) out.result = Number(l.result);
+    const lg = l.league ? String(l.league).toUpperCase() : "";
+    if (RECORD_DIR[lg] || (out.side && BOOK_LEAGUES[lg])) out.league = lg;
     /* A football leg from a league the log no longer grades (the college
        board, removed 2026-10-16) can never be fetched a box line: the book
        voids a market it cannot settle, and so does the log. */
@@ -147,6 +167,9 @@
       // Present only when true, so the flag means something wherever it
       // appears and entries written before it existed need no rewriting.
       extra && extra.retro ? { retro: true } : {},
+      /* What was put on it, in whatever money the bettor counts in. Only a positive number is a stake. */
+      extra && extra.stake != null && isFinite(extra.stake) && Number(extra.stake) > 0 ? { stake: Number(extra.stake) } : {},
+      extra && extra.push === true ? { push: true } : {},
       extra && extra.actual != null
         ? { actual: Number(extra.actual), gradedAt: extra.gradedAt || new Date().toISOString() }
         : (extra && extra.void === true) || allVoid
@@ -265,7 +288,7 @@
   function settle(legs) {
     let allIn = true, stood = 0;
     for (const l of legs) {
-      if (l.void) continue; // a voided leg comes off the slip; the rest settle as a shorter parlay, as a book does it
+      if (l.void || l.push) continue; // a voided or pushed leg comes off the slip; the rest settle as a shorter parlay, as a book does it
       stood++;
       if (l.actual == null) {
         allIn = false;
@@ -285,11 +308,11 @@
 
       let touched = false;
       const legs = b.legs.map((l) => {
-        if (l.actual != null || l.void) return l;
+        if (l.actual != null || l.void || l.push) return l;
         const got = results[legKey(l)];
         if (got == null) return l;
         touched = true;
-        return got === "void" ? Object.assign({}, l, { void: true }) : Object.assign({}, l, { actual: Number(got) });
+        return got === "void" ? Object.assign({}, l, { void: true }) : got === "push" ? Object.assign({}, l, { push: true }) : Object.assign({}, l, { actual: Number(got) });
       });
       if (!touched) return b;
 
@@ -297,6 +320,8 @@
       const verdict = settle(legs);
       if (verdict === "void") {
         out.void = true;
+        /* Every leg off the slip and at least one of them a push: the stake came back because the number landed on the line. */
+        if (legs.some((l) => l.push)) out.push = true;
         out.gradedAt = new Date().toISOString();
       } else if (verdict != null) {
         out.actual = verdict;
@@ -304,6 +329,57 @@
       }
       return out;
     });
+  }
+
+  /**
+   * One leg against the stat a final box score gives, as a book settles
+   * it: at a line, over wins above it, under below it, and landing on it
+   * is a push; at a rung (20+), reaching it wins. No value is a void:
+   * the box score has no line for him. Null for a leg with neither a
+   * line nor a rung, which the record files grade and this does not.
+   */
+  function outcomeOf(leg, value) {
+    if (!leg) return null;
+    const lined = isSide(leg.side) && isFinite(leg.line), runged = leg.rung != null && isFinite(leg.rung);
+    if (!lined && !runged) return null;
+    if (value == null || !isFinite(Number(value))) return "void";
+    const v = Number(value);
+    if (!lined) return v >= Number(leg.rung) ? 1 : 0;
+    if (v === Number(leg.line)) return "push";
+    return (leg.side === "over" ? v > leg.line : v < leg.line) ? 1 : 0;
+  }
+
+  /** The decimal price a bet pays at: its standing legs' prices multiplied. Null when a standing leg has none. */
+  function betPrice(bet) {
+    let d = 1, stood = 0;
+    for (const l of (bet && bet.legs) || []) {
+      if (l.void || l.push) continue;
+      const x = decimal(l.price);
+      if (x == null) return null;
+      d *= x; stood++;
+    }
+    return stood ? d : null;
+  }
+
+  /**
+   * What a settled bet made or lost, in the stake's own money: a win
+   * pays stake x (price - 1), a loss costs the stake, a void or a push
+   * returns it. Null while it is open, and null for a bet with no stake
+   * or a leg with no price: it cannot say, so it does not guess.
+   */
+  function money(bet) {
+    if (!bet || !(bet.stake > 0)) return null;
+    if (bet.void) return 0;
+    if (bet.actual == null) return null;
+    const d = betPrice(bet);
+    if (d == null) return null;
+    return bet.actual ? bet.stake * (d - 1) : -bet.stake;
+  }
+
+  /** The stake on one open bet, changed; a settled bet's stake is history and anything that is not money is ignored. */
+  function setStake(list, key, stake) {
+    const v = Number(stake);
+    return list.map((b) => (b.key === key && b.actual == null && !b.void && stake !== "" && stake != null && isFinite(v) && v > 0 ? Object.assign({}, b, { stake: v }) : b));
   }
 
   /* Days that still hold something unsettled, newest first — the day you
@@ -326,7 +402,9 @@
     for (const b of list || []) {
       if (!b || b.actual != null || b.void || !Array.isArray(b.legs)) continue;
       for (const l of b.legs) {
-        if (!l || l.actual != null || l.void) continue;
+        if (!l || l.actual != null || l.void || l.push) continue;
+        /* A bet at a book's line is settled off the final box score by the page that watches it (bets.html), not off a record file. */
+        if (isSide(l.side)) continue;
         const dir = l.league && RECORD_DIR[String(l.league).toUpperCase()];
         if (dir) { if (isDay(l.recordDay)) foot.add(dir + "/" + l.recordDay + ".json"); } // checked again here: storage can be hand-edited
         else if (l.rung == null && isDay(b.date)) ball.add("history/" + b.date + ".json"); // a rung is a football leg: without a league it has nowhere to grade
@@ -406,6 +484,17 @@
       }
     }
 
+    /* Money, over exactly the settled bets that can say what they made (a stake, and a price on every standing leg); `open` is the stake still out. */
+    const cash = { bets: 0, staked: 0, net: 0, roi: null, open: 0 };
+    for (const b of list) {
+      if (!(b.stake > 0)) continue;
+      if (b.actual == null && !b.void) { if (betPrice(b) != null) cash.open += b.stake; continue; }
+      const m = money(b);
+      if (m == null || b.void) continue;
+      cash.bets++; cash.staked += b.stake; cash.net += m;
+    }
+    cash.roi = cash.staked > 0 ? cash.net / cash.staked : null;
+
     for (const k of Object.keys(byProp)) finish(byProp[k]);
     const out = finish(total);
     out.singles = finish(singles);
@@ -413,6 +502,7 @@
     out.live = finish(live);
     out.retro = finish(retro);
     out.byProp = byProp;
+    out.money = cash;
 
     /* Adding variances assumes the bets are independent OF EACH OTHER. Bet a
        single on a hitter and a parlay containing him and they are anything
@@ -482,6 +572,11 @@
     has,
     recordPaths,
     boxHit,
+    outcomeOf,
+    decimal,
+    betPrice,
+    money,
+    setStake,
     resultsFrom,
     settle,
     applyResults,

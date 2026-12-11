@@ -70,3 +70,12 @@ test("a track keeps the team's logo key so the live page can mark the team", asy
 test("no price store: nothing keyed for typed prices, since the site shows chances, not odds (2026-10-17)", () => {
   for (const k of ["PRICE_KEY", "priceKey", "forSlate", "validPrice", "parsePrices"]) assert.equal(k in W, false, k + " is still exported");
 });
+
+test("a track at a book's line: the side and the line are part of what is tracked (2026-12-10)", () => {
+  const t = { league: "NBA", sport: "basketball", gameId: "401", playerId: "3202", prop: "pts", side: "over", line: 22.5, name: "Kevin Durant" };
+  assert.equal(W.trackKey(t), "NBA|401|3202|pts|over22.5");
+  assert.notEqual(W.trackKey({ ...t, side: "under" }), W.trackKey(t));
+  const list = W.toggleTrack([], t);
+  assert.deepEqual(W.parseTracks(W.serialise(list)).map((x) => [x.side, x.line, x.key]), [["over", 22.5, "NBA|401|3202|pts|over22.5"]]);
+  assert.equal(W.trackKey({ league: "NFL", gameId: "g", playerId: "p", prop: "recyds", rung: 60 }), "NFL|g|p|recyds|60", "a rung track is what it was");
+});

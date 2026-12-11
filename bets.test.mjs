@@ -648,3 +648,90 @@ test("a logged football leg from a league the log no longer grades is void at bu
   assert.equal("void" in nfl.legs[0], false);
   assert.equal("void" in nfl, false);
 });
+
+/* ---------------------------------------------------------------- *
+ * A bet at a book's line (2026-12-10): a side, a line, a price and a
+ * stake, logged from the Tonight page or a board. Oracle: a book's own
+ * settlement (over wins above the line, a whole-number line it lands on
+ * is a push and the stake comes back, no box-score line is a void) and
+ * the price's own arithmetic (American -110 pays 100/110 of the stake).
+ * ---------------------------------------------------------------- */
+
+const bookLeg = (over = {}) => ({ gamePk: "401", playerId: "3202", prop: "pts", propLabel: "Over 22.5 points", name: "Kevin Durant", team: "HOU", opp: "LAC",
+  league: "NBA", kickoff: "2026-12-11T01:00Z", side: "over", line: 22.5, price: -110, book: "draftkings", prob: 0.61, fair: 0.49, ...over });
+const bookBet = (over = {}, extra = {}) => bets.single(bookLeg(over), "2026-12-10", { stake: 10, ...extra });
+
+test("a book bet keeps its side, line, price, book and stake, and the side and line are part of what it is", () => {
+  const b = bookBet();
+  assert.equal(b.key, "401|3202|pts|over22.5");
+  assert.equal(b.stake, 10);
+  const l = b.legs[0];
+  assert.deepEqual([l.side, l.line, l.price, l.book, l.league, l.opp, l.fair], ["over", 22.5, -110, "draftkings", "NBA", "LAC", 0.49]);
+  assert.notEqual(bookBet({ side: "under" }).key, b.key, "the under is another bet");
+  assert.notEqual(bookBet({ line: 23.5 }).key, b.key, "another line is another bet");
+  /* Nothing a browser store hands back is trusted: a side that is not one, a price that is not a price and a stake that is not money are dropped. */
+  const bad = bets.single(bookLeg({ side: "sideways", price: 5, book: { x: 1 } }), "2026-12-10", { stake: -3 });
+  assert.deepEqual([bad.legs[0].side, bad.legs[0].price, bad.legs[0].book, bad.stake], [undefined, undefined, undefined, undefined]);
+  /* It survives the store. */
+  assert.deepEqual(bets.parse(bets.serialise([b])), [b]);
+  assert.deepEqual(bets.migrate(JSON.parse(bets.serialise([b]))).map((x) => [x.key, x.stake]), [[b.key, 10]]);
+});
+
+test("outcomeOf: a leg settled off the stat the box score gives, as a book settles it", () => {
+  assert.equal(bets.outcomeOf(bookLeg(), 23), 1);
+  assert.equal(bets.outcomeOf(bookLeg(), 22), 0);
+  assert.equal(bets.outcomeOf(bookLeg({ side: "under" }), 22), 1);
+  assert.equal(bets.outcomeOf(bookLeg({ line: 22 }), 22), "push");
+  assert.equal(bets.outcomeOf(bookLeg({ side: "under", line: 22 }), 22), "push");
+  assert.equal(bets.outcomeOf(bookLeg(), null), "void", "no line in a final box score");
+  /* A milestone leg (20+) reads the same value at its rung. */
+  assert.equal(bets.outcomeOf({ gamePk: 1, playerId: 2, prop: "pts", rung: 20 }, 20), 1);
+  assert.equal(bets.outcomeOf({ gamePk: 1, playerId: 2, prop: "pts", rung: 20 }, 19), 0);
+  assert.equal(bets.outcomeOf({ gamePk: 1, playerId: 2, prop: "hrr" }, 1), null, "a leg with neither a line nor a rung is not this function's to settle");
+});
+
+test("money: a win pays the price, a loss costs the stake, a push or a void returns it, an open bet is nothing yet", () => {
+  const won = bets.applyResults([bookBet()], { "401|3202|pts|over22.5": 1 })[0];
+  assert.equal(won.actual, 1);
+  assert.ok(Math.abs(bets.money(won) - 10 * (100 / 110)) < 1e-9);
+  const lost = bets.applyResults([bookBet()], { "401|3202|pts|over22.5": 0 })[0];
+  assert.equal(bets.money(lost), -10);
+  const pushed = bets.applyResults([bookBet({ line: 22 })], { "401|3202|pts|over22": "push" })[0];
+  assert.deepEqual([pushed.void, pushed.push, pushed.actual], [true, true, undefined]);
+  assert.equal(bets.money(pushed), 0);
+  assert.equal(bets.money(bookBet()), null);
+  assert.ok(Math.abs(bets.money(bets.applyResults([bookBet({ price: 150 })], { "401|3202|pts|over22.5": 1 })[0]) - 15) < 1e-9);
+  /* No stake or no price: this bet cannot say what it made, and says nothing. */
+  assert.equal(bets.money(bets.applyResults([bets.single(bookLeg(), "2026-12-10")], { "401|3202|pts|over22.5": 1 })[0]), null);
+  assert.equal(bets.money(bets.applyResults([bookBet({ price: undefined })], { "401|3202|pts|over22.5": 1 })[0]), null);
+  /* A parlay pays the product of its standing legs' prices; a pushed leg comes off the slip. */
+  const two = bets.parlay([bookLeg(), bookLeg({ playerId: "9", line: 5, prop: "reb", price: 120 })], 0.3, "2026-12-10", { stake: 10 });
+  const paid = bets.applyResults([two], { "401|3202|pts|over22.5": 1, "401|9|reb|over5": 1 })[0];
+  assert.ok(Math.abs(bets.money(paid) - 10 * ((1 + 100 / 110) * 2.2 - 1)) < 1e-9);
+  const short = bets.applyResults([two], { "401|3202|pts|over22.5": 1, "401|9|reb|over5": "push" })[0];
+  assert.equal(short.actual, 1);
+  assert.ok(Math.abs(bets.money(short) - 10 * (100 / 110)) < 1e-9);
+});
+
+test("summarise: money over exactly the settled bets that carry a stake and a price", () => {
+  const list = bets.applyResults([bookBet(), bookBet({ playerId: "7" }), bookBet({ playerId: "8" }), single()], { "401|3202|pts|over22.5": 1, "401|7|pts|over22.5": 0 });
+  const m = bets.summarise(list).money;
+  assert.equal(m.bets, 2); assert.equal(m.staked, 20);
+  assert.ok(Math.abs(m.net - (10 * (100 / 110) - 10)) < 1e-9);
+  assert.ok(Math.abs(m.roi - m.net / 20) < 1e-9);
+  assert.equal(m.open, 10, "the stake still out");
+  assert.equal(bets.summarise([single()]).money.bets, 0);
+});
+
+test("setStake: the stake on one bet, changed before it settles and never after", () => {
+  const b = bookBet();
+  assert.equal(bets.setStake([b], b.key, 25)[0].stake, 25);
+  assert.equal(bets.setStake([b], b.key, "abc")[0].stake, 10, "not money: left alone");
+  const won = bets.applyResults([b], { "401|3202|pts|over22.5": 1 });
+  assert.equal(bets.setStake(won, b.key, 500)[0].stake, 10, "a settled bet's stake is history");
+});
+
+test("recordPaths: a bet at a book's line settles off the live box score, so it asks for no record file", () => {
+  assert.deepEqual(bets.recordPaths([bookBet()]), []);
+  assert.deepEqual(bets.recordPaths([bookBet({ league: "NFL", prop: "recyds" })]), []);
+});

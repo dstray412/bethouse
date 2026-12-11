@@ -96,14 +96,12 @@ export function logPicks(record, payload, D, M = nfl, now = Date.now(), opts = {
         if (!had.role) { const role = roleFor(p); if (role) had.role = role; }
         continue;
       }
-      /* One pick a player and prop: of the books whose gap clears the bar, the one a unit expects most from. */
-      let pickOf = null;
-      for (const book of live) {
-        const o = books[book];
-        const q = P.quote(M, D, p, { stat, book, line: o.line, over: o.over, under: o.under, ...(Number.isFinite(cuts[book]) ? { cut: cuts[book] } : {}) });
-        if (q && q.log && (!pickOf || q.ev > pickOf.q.ev)) pickOf = { q, o, book };
-      }
-      if (!pickOf) continue;
+      /* One pick a player and prop: of the books whose gap clears the bar, the one a unit expects most from (props.js bestQuote, the pages' own rule). */
+      const byBook = {};
+      for (const book of live) byBook[book] = Number.isFinite(cuts[book]) ? { ...books[book], cut: cuts[book] } : books[book];
+      const got = P.bestQuote(M, D, p, stat, byBook);
+      if (!got || !got.q.log) continue;
+      const pickOf = { q: got.q, o: books[got.book], book: got.book };
       const { q, o, book } = pickOf, role = roleFor(p);
       const pick = {
         gameId: String(g.id), playerId, name: p.name, team: p.team, opp: p.opp || null,
@@ -155,7 +153,9 @@ export function gradeGame(record, gameId, lines, M = nfl) {
 
 /** The record the page prints: one summary a market, and all of them together. Pure. */
 export function reportOf(records, M = nfl) {
-  const picks = records.flatMap((r) => r.picks || []).filter((p) => p.outcome);
+  /* Everything settled, and the part of it the headline counts: gaps of PICK_GAP or more (props.js tierOf). The 5-to-10 group is logged and reported beside it. */
+  const logged = records.flatMap((r) => r.picks || []).filter((p) => p.outcome);
+  const picks = logged.filter((p) => P.tierOf(p.gap) === "pick");
   const label = (stat) => (stat === "td" ? "Anytime touchdown" : M.STATS[stat] ? M.STATS[stat].label : stat);
   const markets = {};
   for (const stat of ["td"].concat(Object.keys(M.STATS))) {
@@ -163,13 +163,29 @@ export function reportOf(records, M = nfl) {
     if (s) markets[stat] = Object.assign({ label: label(stat) }, s);
   }
   const all = P.summarise(picks);
-  /* The same picks by the size of the gap and by whether the role had moved: where the losses come from, so a cap can be set from data. */
+  /* The same picks by the size of the gap and by whether the role had moved: where the losses come from, so a cap can be set from data. These cover everything logged, the test group too: the bar was set from this table. */
   const gaps = {}, roles = {}, prices = {};
-  for (const k of ["underdog", "favourite"]) { const s2 = P.summarise(picks.filter((p) => P.priceSide(p) === k)); if (s2) prices[k] = s2; }
-  for (const b of ["5-10", "10-20", "20+"]) { const s2 = P.summarise(picks.filter((p) => Number.isFinite(p.gap) && P.gapBucket(p.gap) === b)); if (s2) gaps[b] = s2; }
-  for (const [k, f] of [["moved", (p) => p.role && p.role.moved === true], ["steady", (p) => p.role && p.role.moved === false], ["unknown", (p) => !p.role]]) { const s2 = P.summarise(picks.filter(f)); if (s2) roles[k] = s2; }
-  const days = picks.map((p) => String(p.at || "").slice(0, 10)).filter(Boolean).sort();
-  return { total: all ? all.n : 0, open: records.flatMap((r) => r.picks || []).filter((p) => !p.outcome).length, since: days[0] || null, minGap: P.MIN_GAP, all, markets, gaps, roles, prices };
+  for (const k of ["underdog", "favourite"]) { const s2 = P.summarise(logged.filter((p) => P.priceSide(p) === k)); if (s2) prices[k] = s2; }
+  for (const b of ["5-10", "10-20", "20+"]) { const s2 = P.summarise(logged.filter((p) => Number.isFinite(p.gap) && P.gapBucket(p.gap) === b)); if (s2) gaps[b] = s2; }
+  for (const [k, f] of [["moved", (p) => p.role && p.role.moved === true], ["steady", (p) => p.role && p.role.moved === false], ["unknown", (p) => !p.role]]) { const s2 = P.summarise(logged.filter(f)); if (s2) roles[k] = s2; }
+  const days = logged.map((p) => String(p.at || "").slice(0, 10)).filter(Boolean).sort();
+  /* Week by week, the picks alone: how many, how many won, and what a unit on each came to. */
+  const byWeek = new Map();
+  for (const p of picks) {
+    if (p.outcome === "void") continue;
+    const w = P.weekOf(p.kickoff || p.at);
+    if (!w) continue;
+    if (!byWeek.has(w)) byWeek.set(w, []);
+    byWeek.get(w).push(p);
+  }
+  const weeks = [...byWeek.keys()].sort().map((w) => {
+    const s2 = P.summarise(byWeek.get(w));
+    return { week: w, n: s2.n, won: s2.won, rate: s2.rate, roi: s2.roi, units: Math.round(100 * byWeek.get(w).reduce((a, p) => a + (Number(p.units) || 0), 0)) / 100 };
+  });
+  const everything = records.flatMap((r) => r.picks || []), isOpen = (p) => !p.outcome;
+  const test = P.summarise(logged.filter((p) => P.tierOf(p.gap) === "test"));
+  return { total: all ? all.n : 0, open: everything.filter((p) => isOpen(p) && P.tierOf(p.gap) === "pick").length, since: days[0] || null, minGap: P.MIN_GAP, pickGap: P.PICK_GAP, all, markets, gaps, roles, prices,
+    ...(test ? { test } : {}), ...(everything.some((p) => isOpen(p) && P.tierOf(p.gap) === "test") ? { testOpen: everything.filter((p) => isOpen(p) && P.tierOf(p.gap) === "test").length } : {}), ...(weeks.length ? { weeks } : {}) };
 }
 
 /* ------------------------------ files ------------------------------ */

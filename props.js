@@ -39,6 +39,8 @@
   /* A gap smaller than this is inside what prices and the model both move
      by, and is shown greyed and never logged. Points of probability. */
   const MIN_GAP = 5;
+  /* The bar for a pick (2026-12-10, the owner's rule off the live record: 445 NFL picks at 5 to 10 points returned -6.5%, 301 at 10 to 20 +1.8%, 102 over 20 +14.4%). Ten or more is a pick; 5 to 10 is still logged, as a test group the headline leaves out. */
+  const PICK_GAP = 10;
   /*
    * The cut assumed in a price that has no opposite side to take it out
    * with: most books post an anytime touchdown as a Yes and nothing else.
@@ -364,6 +366,35 @@
   /** Which side of the book's price a pick took: the one it makes likelier than not, or the underdog. Null without a no-vig chance. */
   function priceSide(pick) { return pick && fin(pick.fair) ? (pick.fair >= 0.5 ? "favourite" : "underdog") : null; }
 
+  /** What a gap makes a prop: a pick, a test (logged, kept out of the headline) or nothing. A record row from before gaps were kept is a pick, as it was. */
+  function tierOf(gap) { return !fin(gap) ? "pick" : gap >= PICK_GAP ? "pick" : gap >= MIN_GAP ? "test" : null; }
+
+  /** The Tuesday a day's week starts on, by the day in America (eight hours behind UTC, so a night game is the day it was played): the NFL's week, Tuesday to Monday. Null for no date. */
+  function weekOf(iso) {
+    const t = Date.parse(iso);
+    if (!isFinite(t)) return null;
+    const d = new Date(t - 8 * 3600e3);
+    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 5) % 7));
+    return d.toISOString().slice(0, 10);
+  }
+
+  /**
+   * One prop's offers, a book each, as the one quote the site acts on:
+   * of the books whose gap clears MIN_GAP, the one a unit expects most
+   * from; with none, the biggest gap. The tracker logs it and the pages
+   * show it, so the pick on screen is the pick on the record.
+   */
+  function bestQuote(M, D, p, stat, byBook) {
+    let best = null;
+    for (const book of Object.keys(byBook || {})) {
+      const q = quote(M, D, p, Object.assign({ stat, book }, byBook[book]));
+      if (!q) continue;
+      const better = !best || (q.log !== best.q.log ? q.log : q.log ? q.ev > best.q.ev : q.gap > best.q.gap);
+      if (better) best = { q, book, offer: byBook[book] };
+    }
+    return best;
+  }
+
   /** The size of a gap, as the record groups it. */
   function gapBucket(gap) { return gap >= 20 ? "20+" : gap >= 10 ? "10-20" : "5-10"; }
 
@@ -489,6 +520,74 @@
     return Object.keys(out).length ? out : null;
   }
 
+  /**
+   * Every prop on the board a book has a line for, a row a player and
+   * prop (bestQuote), biggest gap first: `tier` says whether the site
+   * logs it as a pick, a test or not at all. Only this slate's file,
+   * only fresh prices, only games not yet started (offersFor).
+   */
+  function slate(M, D, payload, now) {
+    const out = [];
+    if (!payload || !payload.offers || !D) return out;
+    const games = new Map((D.games || []).map((g) => [String(g.id), g]));
+    for (const p of D.players || []) {
+      const mine = p && payload.offers[String(p.id)];
+      if (!mine) continue;
+      for (const stat of Object.keys(mine)) {
+        const best = bestQuote(M, D, p, stat, offersFor(payload, D, p, stat, now));
+        if (best) out.push({ p, stat, book: best.book, q: best.q, tier: tierOf(best.q.gap), game: games.get(String(best.offer.g)) || null });
+      }
+    }
+    return out.sort((a, b) => b.q.gap - a.q.gap);
+  }
+
+  /** The bet in the words a book uses: "Over 22.5 points", "To score a touchdown". */
+  function betLabel(M, stat, side, line) {
+    if (stat === "td") return (side === "over" ? "To score" : "Not to score") + " a touchdown";
+    const what = M && M.STATS && M.STATS[stat] ? String(M.STATS[stat].label).toLowerCase() : String(stat);
+    return (side === "over" ? "Over " : "Under ") + line + " " + what;
+  }
+
+  /** A slate row as the leg the bet log keeps (bets.js): the side, line, price and book it was seen at, and the two chances. */
+  function legOf(league, M, r) {
+    return { gamePk: String(r.game ? r.game.id : ""), playerId: String(r.p.id), prop: r.stat, propLabel: betLabel(M, r.stat, r.q.side, r.q.line),
+      name: r.p.name, team: r.p.team, opp: r.p.opp || "", league, kickoff: r.game ? r.game.date : null,
+      side: r.q.side, line: r.q.line, price: r.q.price, book: r.book, prob: r.q.site, fair: r.q.fair };
+  }
+
+  /** A slate row as the prop the live page counts (watchlist.js): the same side of the same line. */
+  function trackOf(league, sport, r) {
+    return { league, sport, gameId: String(r.game ? r.game.id : ""), playerId: String(r.p.id), name: r.p.name, team: r.p.team, opp: r.p.opp || "",
+      prop: r.stat, side: r.q.side, line: r.q.line, price: r.q.price, book: r.book };
+  }
+
+  /**
+   * Tonight's list: a row a prop the site logs, as the caller ordered
+   * them. Each row carries `league`, `model` and `href` (its board)
+   * beside what slate() gave it. `opts.clock` prints a start time,
+   * `opts.face` a headshot, `opts.logged` / `opts.tracked` say whether
+   * the reader already has it. The buttons carry the row's index.
+   */
+  function tonightHtml(rows, opts) {
+    const o = opts || {};
+    if (!rows || !rows.length) return "";
+    const clock = o.clock || ((iso) => String(iso || "").slice(5, 16).replace("T", " ") + " UTC");
+    const short = (v) => (fin(v) ? (100 * v).toFixed(0) + "%" : "—");
+    let h = '<div class="pkhead"><span>Player</span><span>Bet</span><span>Our chance</span><span>Gap</span><span></span></div>';
+    rows.forEach((r, i) => {
+      const q = r.q, logged = !!(o.logged && o.logged(r)), tracked = !!(o.tracked && o.tracked(r));
+      h += '<div class="pk' + (r.tier === "test" ? " test" : "") + '">' +
+        '<a class="pkwho" href="' + esc(r.href || "#") + "?player=" + encodeURIComponent(String(r.p.id)) + "&prop=" + encodeURIComponent(r.stat) + '">' + (o.face ? o.face(r) : "") +
+          "<span><b>" + esc(r.p.name) + "</b><small>" + esc(r.league || "") + " · " + esc(r.p.team) + (r.p.opp ? " vs " + esc(r.p.opp) : "") + (r.game ? " · " + esc(clock(r.game.date)) : "") + "</small></span></a>" +
+        '<span class="pkbet"><b>' + esc(betLabel(r.model, r.stat, q.side, q.line)) + "</b><small>" + esc(BOOKS[r.book] || r.book) + " " + price(q.price) + (r.tier === "test" ? " · test group" : "") + "</small></span>" +
+        '<span class="pkch"><b>' + short(q.site) + "</b><small>book " + short(q.fair) + (q.oneSided ? "*" : "") + "</small></span>" +
+        '<span class="pkgap">' + pts(q.gap) + "</span>" +
+        '<span class="pkact"><button type="button" data-log="' + i + '" aria-pressed="' + logged + '">' + (logged ? "Logged ✓" : "Log bet") + "</button>" +
+          '<button type="button" data-track="' + i + '" aria-pressed="' + tracked + '">' + (tracked ? "Tracking ✓" : "Track") + "</button></span></div>";
+    });
+    return h;
+  }
+
   /** The book lines on a board row: "DK 68.5", or "DK 68.5 · FD 70.5" when the books differ. "" with none. */
   function rowTag(offers) {
     if (!offers) return "";
@@ -589,6 +688,6 @@
       '<p class="note">The return is the test, and its interval is two standard errors either side. Only a close read within ' + NEAR_CLOSE + ' minutes of the start is a closing line; the rest are early prices. Nothing here is an edge until a market has a few hundred settled picks.</p>';
   }
 
-  return { MARKETS, BOOKS, MIN_GAP, ONE_SIDED_CUT, MAX_SHOWN_AGE, MAX_PICK_AGE, BIASED, NEAR_CLOSE, cutsOf, roleMoved, gapBucket, priceSide, decimal, noVig, normName, parseEvents, matchOffers, contextFor, siteChance, recentAt, quote, closeMove, grade, summarise,
-    slateOf, offersFor, rowTag, bookHtml, gameHtml, recordHtml };
+  return { MARKETS, BOOKS, MIN_GAP, PICK_GAP, tierOf, weekOf, bestQuote, slate, ONE_SIDED_CUT, MAX_SHOWN_AGE, MAX_PICK_AGE, BIASED, NEAR_CLOSE, cutsOf, roleMoved, gapBucket, priceSide, decimal, noVig, normName, parseEvents, matchOffers, contextFor, siteChance, recentAt, quote, closeMove, grade, summarise,
+    slateOf, offersFor, betLabel, legOf, trackOf, tonightHtml, rowTag, bookHtml, gameHtml, recordHtml };
 });

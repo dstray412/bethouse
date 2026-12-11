@@ -145,3 +145,59 @@ test("orphan: a track from a league the page no longer feeds is final and void, 
   assert.equal(L.orphan({ sport: "baseball", gameId: 1, playerId: 2, prop: "hrr" }), null);
   assert.equal(L.orphan(null), null);
 });
+
+/* ---------------------------------------------------------------- *
+ * The NBA, and a bet at a book's line (2026-12-10). Oracle: ESPN's
+ * NBA box score on the cdn host (read 2026-12-10: one statistics block a
+ * team, keys minutes, points, rebounds, assists and a made-attempted
+ * threes string), nba.js gameValue for what a prop sums, and a book's
+ * settlement of an over and an under.
+ * ---------------------------------------------------------------- */
+import nba from "./nba.js";
+
+const NBA_SUMMARY = (state) => ({ gamepackageJSON: {
+  header: { competitions: [{ status: { type: { state, completed: state === "post", detail: state === "in" ? "3:31 - 4th Quarter" : state === "post" ? "Final" : "7:00 PM" } } }] },
+  boxscore: { players: [{ statistics: [{ keys: ["minutes", "points", "fieldGoalsMade-fieldGoalsAttempted", "threePointFieldGoalsMade-threePointFieldGoalsAttempted", "freeThrowsMade-freeThrowsAttempted", "rebounds", "assists"],
+    athletes: [
+      { athlete: { id: "3136195" }, stats: ["31", "24", "9-17", "3-7", "3-4", "11", "4"] },
+      { athlete: { id: "555" }, didNotPlay: true, stats: [] },
+    ] }] }] } } });
+
+test("basketballLine: a player's live line in the NBA model's box shape; a man who has not played has none", () => {
+  const line = L.basketballLine(NBA_SUMMARY("in"), "3136195");
+  assert.deepEqual(line, { min: 31, pts: 24, reb: 11, ast: 4, tpm: 3 });
+  assert.equal(nba.gameValue("pra", line), 39);
+  assert.equal(L.basketballLine(NBA_SUMMARY("in"), "555"), null);
+  assert.equal(L.basketballLine(NBA_SUMMARY("in"), "nobody"), null);
+  assert.equal(L.basketballLine(null, "3136195"), null);
+});
+
+test("feedUrl, lineOf and stateOf: one way in for every sport the page tracks", () => {
+  const t = { sport: "basketball", league: "NBA", gameId: "401937107", playerId: "3136195", prop: "pts" };
+  assert.equal(L.feedUrl(t), "https://cdn.espn.com/core/nba/boxscore?xhr=1&gameId=401937107");
+  assert.deepEqual(L.lineOf(t, NBA_SUMMARY("in")), { min: 31, pts: 24, reb: 11, ast: 4, tpm: 3 });
+  assert.deepEqual(L.stateOf(t, NBA_SUMMARY("in")), { state: "in", detail: "3:31 - 4th Quarter" });
+  assert.equal(L.current(t, L.lineOf(t, NBA_SUMMARY("in")), nba), 24);
+  const f = { sport: "football", league: "NFL", gameId: "1", playerId: "4242335", prop: "rushyds" };
+  assert.deepEqual(L.lineOf(f, SUMMARY("in")), L.footballLine(SUMMARY("in"), "4242335"));
+  assert.deepEqual(L.stateOf(f, SUMMARY("post")), L.footballState(SUMMARY("post")));
+});
+
+test("progress at a book's line: an over needs to pass it, an under needs to stay below it, a whole number it lands on is a push", () => {
+  const over = { sport: "basketball", prop: "pts", side: "over", line: 22.5 };
+  assert.equal(L.target(over), 23, "what an over 22.5 counts toward");
+  assert.deepEqual(L.progress(over, 20, "in"), { current: 20, target: 23, status: "in play", remaining: 3 });
+  assert.equal(L.progress(over, 22, "in").status, "one away");
+  assert.equal(L.progress(over, 23, "in").status, "reached");
+  assert.equal(L.progress(over, 23, "post").status, "cashed");
+  assert.equal(L.progress(over, 22, "post").status, "missed");
+  const under = { sport: "basketball", prop: "pts", side: "under", line: 22.5 };
+  assert.equal(L.progress(under, 10, "in").status, "in play");
+  assert.equal(L.progress(under, 10, "in").remaining, 12, "how much room is left under the line");
+  assert.equal(L.progress(under, 23, "in").status, "missed", "an under is lost the moment the count passes the line");
+  assert.equal(L.progress(under, 22, "post").status, "cashed");
+  assert.equal(L.progress(under, 10, "pre").status, "scheduled");
+  assert.equal(L.progress({ ...over, line: 22 }, 22, "post").status, "push");
+  assert.equal(L.progress({ ...under, line: 22 }, 22, "post").status, "push");
+  assert.equal(L.progress(over, null, "post").status, "void");
+});

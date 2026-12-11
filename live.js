@@ -16,7 +16,7 @@
   "use strict";
 
   const num = (x) => { const n = Number(x); return isFinite(n) ? n : 0; };
-  const ESPN = { NFL: "nfl" };
+  const ESPN = { NFL: "nfl", NBA: "nba" };
 
   /* Football reads ESPN's box-score feed on its cdn host, which allows a
      browser to read it across origins. The site API the fetchers use
@@ -24,7 +24,7 @@
      browser user agent (probed 2026-09-29), so a page cannot use it. */
   function feedUrl(t) {
     if (!t) return null;
-    if (t.sport === "football") {
+    if (t.sport === "football" || t.sport === "basketball") {
       const path = ESPN[t.league];
       return path ? "https://cdn.espn.com/core/" + path + "/boxscore?xhr=1&gameId=" + encodeURIComponent(t.gameId) : null;
     }
@@ -61,6 +61,37 @@
     return line;
   }
 
+  /**
+   * A player's live line from ESPN's NBA box score, in nba.js's box
+   * shape; null when he is not in the box or has not played. One
+   * statistics block a team; threes arrive as "made-attempted".
+   */
+  function basketballLine(summary, playerId) {
+    const g = pkg(summary);
+    const teams = g && g.boxscore && g.boxscore.players;
+    if (!Array.isArray(teams)) return null;
+    const id = String(playerId);
+    for (const t of teams) {
+      for (const s of (t.statistics || [])) {
+        const keys = s.keys || [];
+        for (const a of (s.athletes || [])) {
+          if (!a.athlete || String(a.athlete.id) !== id) continue;
+          if (a.didNotPlay || !Array.isArray(a.stats) || !a.stats.length) return null;
+          const get = (k) => { const i = keys.indexOf(k); return i < 0 ? 0 : num(String(a.stats[i]).split("-")[0]); };
+          return { min: get("minutes"), pts: get("points"), reb: get("rebounds"), ast: get("assists"), tpm: get("threePointFieldGoalsMade-threePointFieldGoalsAttempted") };
+        }
+      }
+    }
+    return null;
+  }
+
+  /** The player's line and the game's state, whichever sport: the page asks once and this knows the feed. */
+  function lineOf(t, data) {
+    if (!t) return null;
+    return t.sport === "baseball" ? mlbLine(data, t.playerId) : t.sport === "basketball" ? basketballLine(data, t.playerId) : footballLine(data, t.playerId);
+  }
+  function stateOf(t, data) { return t && t.sport === "baseball" ? mlbState(data) : footballState(data); }
+
   function footballState(summary) {
     const g = pkg(summary);
     const c = g && g.header && g.header.competitions && g.header.competitions[0];
@@ -95,8 +126,12 @@
     return { state, detail: detail.trim() };
   }
 
+  const lined = (t) => !!t && (t.side === "over" || t.side === "under") && t.line != null && isFinite(Number(t.line));
+
   /** What a tracked prop counts toward. */
   function target(t) {
+    /* At a book's line an over counts toward the first whole number past it; an under counts toward nothing, the line is its ceiling. */
+    if (lined(t)) return t.side === "over" ? Math.floor(Number(t.line)) + 1 : Number(t.line);
     if (t.prop === "td" || t.prop === "hrr" || t.prop === "hr") return 1;
     const tb = /^tb(\d+)$/.exec(String(t.prop));
     if (tb) return Number(tb[1]);
@@ -124,7 +159,24 @@
     return /yds|rushrec/.test(String(t.prop)) ? 10 : 1;
   }
 
+  /* A bet at a book's line. The over is the count reaching past the line; the under is lost the moment it does, and won only at the final whistle. A whole-number line the final count lands on is a push. */
+  function linedProgress(t, cur, state) {
+    const line = Number(t.line), tgt = target(t);
+    if (cur == null) return { current: null, target: tgt, status: state === "post" ? "void" : state === "in" ? "in play" : "scheduled", remaining: null };
+    if (state === "post" && cur === line) return { current: cur, target: tgt, status: "push", remaining: 0 };
+    if (t.side === "under") {
+      /* The room left: how many more he can add and still finish under. */
+      const remaining = Math.max(0, Math.ceil(line) - 1 - cur);
+      const status = cur > line ? "missed" : state === "post" ? "cashed" : state === "pre" ? "scheduled" : "in play";
+      return { current: cur, target: tgt, status, remaining };
+    }
+    const remaining = Math.max(0, tgt - cur);
+    const status = cur > line ? (state === "post" ? "cashed" : "reached") : state === "post" ? "missed" : state === "pre" ? "scheduled" : remaining <= margin(t) ? "one away" : "in play";
+    return { current: cur, target: tgt, status, remaining };
+  }
+
   function progress(t, cur, state) {
+    if (lined(t)) return linedProgress(t, cur, state);
     const tgt = target(t);
     /* No line, or nothing to count toward (a rung of 0, a prop unknown to the model): never reached. */
     if (cur == null || !(tgt > 0)) return { current: cur == null ? null : cur, target: tgt, status: state === "post" ? "void" : state === "in" ? "in play" : "scheduled", remaining: null };
@@ -162,5 +214,5 @@
     return { current: null, target: target(t), status: "void", remaining: null, state: "post", detail: "no feed for this league any more; untrack it", fetched: true, stale: false };
   }
 
-  return { feedUrl, footballLine, footballState, mlbLine, mlbState, target, current, progress, summarise, pollInterval, orphan };
+  return { feedUrl, footballLine, footballState, basketballLine, lineOf, stateOf, mlbLine, mlbState, target, current, progress, summarise, pollInterval, orphan };
 });
