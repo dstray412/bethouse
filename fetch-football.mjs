@@ -469,6 +469,39 @@ async function weekSchedule(league, season, week) {
   return (d.events || []).map((e) => parseScheduleEvent(e, season, week));
 }
 
+/**
+ * The board's line: the feed's, with its `open` kept only when it can be the
+ * week's opener.
+ *
+ * The feed's open carries no date. Through 2025 it behaved like the week's
+ * opener: over 2024-25 a spread closed more than 6 points from it in 5 of
+ * 536 cached games and a total in 2 of 534. In 2026 it is an earlier number
+ * (17 and 11 of 163 through week 11, the gap growing as the season ages),
+ * and in week 14 the board printed MIA +5.5 → +15.5, NE -4.5 → +4.5 and
+ * LV +5.5 → -3 as movement when the first build of that week already had
+ * +16.5, +4.5 and -3. The parser read the right fields, home side, one book.
+ *
+ * With no date, distance is the only test. An open more than OPEN_MAX_MOVE
+ * from today's spread or total is dropped whole: the two were posted
+ * together, so one out of reach dates the other. Nothing is put in its
+ * place. A stale open that happens to sit within reach still gets through.
+ *
+ * Here and not in parseOdds: the history cache keeps what the feed said,
+ * which is what experiment-lines.mjs measured.
+ *
+ * TODO(simplify): a distance guard on an undated number. Replace it with the
+ * first line our own build saw for the game, carried forward on the data
+ * file, when the page needs a real week-of opener.
+ */
+export const OPEN_MAX_MOVE = 6;
+export function weekLine(line) {
+  if (!line || !line.open) return line;
+  const far = (o, n) => Number.isFinite(o) && Number.isFinite(n) && Math.abs(n - o) > OPEN_MAX_MOVE;
+  if (!far(line.open.spread, line.spread) && !far(line.open.total, line.total)) return line;
+  const { open, ...rest } = line;
+  return rest;
+}
+
 /** The current (or, after the game, closing) pregame line for one game. */
 export async function fetchLine(league, id) {
   const odds = await getJSON(`${league.core}/events/${id}/competitions/${id}/odds`).catch(() => null);
@@ -1008,9 +1041,9 @@ export async function buildBoard(league, history) {
   for (let i = 0; i < open.length; i += BATCH) {
     const chunk = open.slice(i, i + BATCH);
     const got = await Promise.all(chunk.map((g) => fetchLine(league, g.id)));
-    chunk.forEach((g, j) => { if (got[j]) lines.set(g.id, got[j]); });
+    chunk.forEach((g, j) => { if (got[j]) lines.set(g.id, weekLine(got[j])); });
   }
-  console.log(`  lines found for ${lines.size} of ${open.length} games not yet played`);
+  console.log(`  lines found for ${lines.size} of ${open.length} games not yet played, ${[...lines.values()].filter((l) => l.open).length} with an opening line the week could have moved from`);
 
   /* The forecast at kickoff for the open outdoor games, where the league
      has a stadium table: wind and temperature on the game's panel, and

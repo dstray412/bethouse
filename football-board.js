@@ -677,7 +677,8 @@
       return team+' '+(pts>0?'+':'')+pts;
     };
     /* "−3 → −3.5": where the line opened and where it is. A number that has
-       not moved is printed once. */
+       not moved is printed once. The fetcher keeps an open only when the
+       week could have moved from it (fetch-football.mjs weekLine). */
     var fmtLine=function(v,plain){ return plain?String(v):((v>0?'+':'')+v); };
     var moveStr=function(open,now,plain){
       if(now==null) return '—';
@@ -827,34 +828,37 @@
         }
         rows.push({g:g,h:g.home,a:g.away,pr:pr,pick:pick,best:best});
       });
-      /* Likeliest side first; games with no line yet at the bottom, in
-         schedule order, showing the projection alone. */
-      rows.sort(function(x,y){
-        var ex=x.best?x.best.k.prob:-Infinity, ey=y.best?y.best.k.prob:-Infinity;
-        if(ex!==ey) return ey-ex;
-        return String(x.g.date).localeCompare(String(y.g.date));
-      });
+      /* Kickoff order, unnumbered (2026-12-10). The projection is the line
+         moved a tenth of the way to the model, so every chance here sits
+         within a couple of points of 50% and an order by chance was an
+         order by noise. Array.prototype.sort is stable, so games at one
+         kickoff keep the schedule's order. */
+      rows.sort(function(x,y){ return String(x.g.date).localeCompare(String(y.g.date)); });
+      /* A side whose printed chance is 52% or under is a coin flip and is
+         said to be one: side and chance stay, dimmed, without the headline. */
+      var flip=function(k){ return Math.round(k.prob*100)<=52; };
       var lined=rows.filter(function(r){return r.best;}).length;
       html+='<div class="'+gameClass('game')+'"><div class="ghead"><h2 class="gtitle">Week '+D.week+'</h2>'+
-        '<div class="gmeta">'+rows.length+' games · '+(lined?lined+' with a line, likeliest side first · the side and its chance to cover, never a price':'no lines yet')+
+        '<div class="gmeta">'+rows.length+' games · '+(lined?lined+' with a line, in kickoff order · the side and its chance to cover, never a price · 52% or under is a coin flip':'in kickoff order · no lines yet')+
         (D.linesFetched?' · lines as of '+esc(String(D.linesFetched).slice(0,16).replace('T',' '))+' UTC':'')+'</div></div>'+
-        thead([{t:'Rk',cls:'rk'},{t:''},{t:'Matchup'},{t:lined?'Pick':'Projection',r:1},{t:lined?'Chance':'Total',r:1},{t:''}]);
+        thead([{t:'',cls:'rk'},{t:''},{t:'Matchup'},{t:lined?'Side':'Projection',r:1},{t:lined?'Chance':'Total',r:1},{t:''}]);
       rows.forEach(function(r,i){
         var m=r.pr.margin;
         html+='<button class="row" aria-haspopup="dialog" data-i="'+i+'">'+
-          '<span class="slot">'+(i+1)+'</span>'+
+          '<span class="slot"></span>'+
           '<span class="face pair">'+mark(r.a,20)+mark(r.h,20)+'</span>'+
           '<span class="who">'+esc(r.a)+(r.g.neutral?' vs ':' at ')+esc(r.h)+
             '<span class="pos">'+(r.g.line
               ? esc(r.h)+' '+moveStr(r.g.line.open&&r.g.line.open.spread,r.g.line.spread)+' · o/u '+moveStr(r.g.line.open&&r.g.line.open.total,r.g.line.total,true)+
                 (r.g.line.book?' · '+esc(r.g.line.book):'')
               : esc(String(r.g.name||'')))+(r.g.neutral?' · neutral site':'')+'</span></span>'+
-          /* With a line: the likelier side and its chance to cover.
-             Without one: the projection, as before. Number on top, label
-             as the block sublabel under it. */
+          /* With a line: the likelier side and its chance to cover, or
+             the same two dimmed and called a coin flip. Without one: the
+             projection, as before. Number on top, label as the block
+             sublabel under it. */
           (r.best
-            ? '<span class="prob pick">'+esc(sideName(r.g,r.best.k,r.best.prop))+'<small>'+(r.best.prop==='total'?'total':'spread')+'</small></span>'+
-              '<span class="be">'+pct(r.best.k.prob,0)+'<small>to cover</small></span>'
+            ? '<span class="prob pick'+(flip(r.best.k)?' dim':'')+'">'+esc(sideName(r.g,r.best.k,r.best.prop))+'<small>'+(flip(r.best.k)?'coin flip':r.best.prop==='total'?'total':'spread')+'</small></span>'+
+              '<span class="be'+(flip(r.best.k)?' dim':'')+'">'+pct(r.best.k.prob,0)+'<small>to cover</small></span>'
             : '<span class="prob">-'+Math.abs(m).toFixed(1)+'<small>'+esc(m>=0?r.h:r.a)+'</small></span>'+
               '<span class="be">'+r.pr.total.toFixed(1)+'<small>total</small></span>')+
           '<span class="caret">›</span></button>';
@@ -898,7 +902,8 @@
             if(!k){ t+='<tr><td>'+label+'</td><td>no line</td></tr>'; return; }
             t+='<tr><td>'+label+'</td><td><b>'+esc(sideName(r.g,k,prop))+'</b>'+
               ' — '+(prop==='ml'?'the line, nudged':'model')+' <b>'+pct(k.prob)+'</b>'+
-              (k.edge!=null?', <b>'+k.edge.toFixed(1)+'</b> points from the line':'')+'</td></tr>';
+              (k.edge!=null?', <b>'+k.edge.toFixed(1)+'</b> points from the line':'')+
+              (prop!=='ml'&&flip(k)?' · a coin flip':'')+'</td></tr>';
           };
           var pk=r.pick||{};
           line('spread',pk.spread,'spread');

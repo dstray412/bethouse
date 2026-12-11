@@ -2075,6 +2075,46 @@ test("parseOdds: keeps the opening line beside the current or closing one", asyn
   assert.equal("open" in bare, false);
 });
 
+/* Oracle: ESPN's own odds feed, read 2026-12-10 for week 14 (DraftKings, home side):
+   CHI at MIA open +5.5 / now +15.5, MIN at NE open -4.5 / now +4.5, LAC at LV open +5.5 / now -3.
+   The parser reads those fields correctly; what is wrong is what the feed calls an open. The
+   first build that carried these games (2026-12-08) already had MIA +16.5, NE +4.5 and LV -3,
+   so the gap predates the week. And the cached history: in 2024-25 a spread closed more than
+   6 points from its open in 5 of 536 games and a total in 2 of 534; in 2026 it is 17 and 11
+   of 163. The feed has no timestamp, so distance is the only test there is. */
+test("weekLine: an open further from today's line than a line moves in a week is not kept as the week's opener", async () => {
+  const { weekLine, parseOdds } = await import("./fetch-football.mjs");
+  const line = (os, ot, s, t) => ({ open: { spread: os, total: ot, homeML: 200, awayML: -245 }, spread: s, total: t, book: "DraftKings" });
+  // The three games as the feed had them, home side.
+  for (const [name, l] of [["MIA", line(5.5, 46.5, 15.5, 40.5)], ["NE", line(-4.5, 43.5, 4.5, 39.5)], ["LV", line(5.5, 43.5, -3, 43.5)]]) {
+    const out = weekLine(l);
+    assert.equal("open" in out, false, name + ": the gap is still on the line as an opener");
+    assert.equal(out.spread, l.spread, name + ": the current line was touched");
+    assert.equal(out.total, l.total);
+    assert.equal(out.book, "DraftKings");
+    assert.ok(l.open, "the line that came in was mutated");
+  }
+  // One posting, one date: a total out of reach says the spread beside it is as old.
+  assert.equal("open" in weekLine(line(-7.5, 47.5, -9.5, 54.5)), false, "a seven-point total gap kept its opener");
+  // What a week does do is kept whole, a flip across pick'em included, and six points is inside the limit.
+  assert.deepEqual(weekLine(line(-3, 49.5, -3.5, 48.5)).open, { spread: -3, total: 49.5, homeML: 200, awayML: -245 });
+  assert.equal(weekLine(line(-1.5, 49.5, 2.5, 49.5)).open.spread, -1.5);
+  assert.equal(weekLine(line(0, 44.5, 6, 38.5)).open.spread, 0);
+  // A total the book never posted, then or now, is judged on the spread alone.
+  assert.equal(weekLine(line(-3, null, -3.5, 48.5)).open.spread, -3);
+  assert.equal(weekLine(line(-3, 49.5, -3.5, null)).open.spread, -3);
+  assert.equal("open" in weekLine(line(5.5, null, 15.5, 40.5)), false);
+  // No line, no open: nothing to judge, nothing invented.
+  assert.equal(weekLine(null), null);
+  assert.deepEqual(weekLine({ spread: -3, total: 44 }), { spread: -3, total: 44 });
+  // The parser itself still keeps what the feed said: the history cache and experiment-lines.mjs measure it.
+  const am = (x) => ({ american: x });
+  const raw = parseOdds({ items: [{ provider: { name: "Draft Kings" }, spread: 15.5, overUnder: 40.5,
+    homeTeamOdds: { open: { pointSpread: am("+5.5"), moneyLine: am("+200") } }, awayTeamOdds: { open: { pointSpread: am("-5.5"), moneyLine: am("-245") } }, open: { total: am("46.5") } }] });
+  assert.equal(raw.open.spread, 5.5, "the parser dropped the feed's number; the guard belongs on the board's line, not the cache's");
+  assert.equal("open" in weekLine(raw), false);
+});
+
 test("parseGame: keeps each side's team-level efficiency line", async () => {
   const { parseGame } = await import("./fetch-football.mjs");
   const s = summaryPayload();

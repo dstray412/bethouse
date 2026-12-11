@@ -694,8 +694,8 @@ function stubDoc() {
 }
 
 /** Mount the real board against the stub and return its game-view panel builder. */
-async function mountBoard({ tendencies, games, ratings, sheets, sheetModule }) {
-  const nfl = (await import("./nfl.js")).default;
+async function mountBoard({ tendencies, games, ratings, sheets, sheetModule, model }) {
+  const nfl = model || (await import("./nfl.js")).default;
   const doc = stubDoc();
   const win = { BetHouseTendencyCore: (await import("./tendencies-core.js")).default };
   if (tendencies !== undefined) win.BetHouseTendencies = tendencies;
@@ -757,6 +757,72 @@ const GAMES = [
   { id: "g2", home: "BBB", away: "AAA", date: "2030-01-02T00:00Z", completed: false, indoor: true },
 ];
 const RATINGS = { off: { KC: 2, LAC: 1, AAA: 0, BBB: 0 }, def: { KC: -1, LAC: 0, AAA: 0, BBB: 0 } };
+
+/* The game view is a schedule, not a ranking (2026-12-10, the owner's request). The projection
+   is the line moved 10% toward the model, so every side's chance sits within a couple of points
+   of 50% and an order by chance is an order by noise. Oracle for the order: the kickoff times on
+   the games. For the coin flip: the owner's "within about 2 points of 50%", on the printed figure. */
+const gameRows = (app) => [...app.innerHTML.matchAll(/<button class="row" aria-haspopup="dialog" data-i="\d+">[\s\S]*?<\/button>/g)].map((m) => m[0]);
+const linedGames = async (lineFor) => {
+  const nfl = (await import("./nfl.js")).default;
+  return GAMES.map((g) => {
+    const pr = nfl.projectGame(RATINGS, g.home, g.away, { neutral: false, wind: g.wind, indoor: !!g.indoor });
+    return { ...g, line: lineFor(g, pr) };
+  });
+};
+
+test("the game view lists games in kickoff order, unnumbered, whatever their chances", async () => {
+  // g1 kicks off first and sits on its total; g2 is eight points off it. By chance g2 would lead.
+  const games = await linedGames((g, pr) => ({ spread: null, total: pr.total - (g.id === "g2" ? 8 : 0.3) }));
+  const { app } = await mountBoard({ tendencies: TENDENCIES, games: games.slice().reverse(), ratings: RATINGS });
+  const prob = (id) => app.__rows.find((r) => r.g.id === id).best.k.prob;
+  assert.ok(prob("g2") > prob("g1"), "the fixture no longer makes the later game the likelier side");
+  assert.deepEqual(app.__rows.map((r) => r.g.id), ["g1", "g2"], "the rows are not in kickoff order");
+  const rows = gameRows(app);
+  assert.equal(rows.length, 2);
+  for (const r of rows) assert.match(r, /<span class="slot"><\/span>/, "a game row still carries a rank number: " + r.slice(0, 120));
+  const head = (app.innerHTML.match(/<div class="thead">([\s\S]*?)<\/div>/) || [])[1] || "";
+  assert.doesNotMatch(head, />Rk</, "the game view's head still names a rank");
+  const meta = (app.innerHTML.match(/<div class="gmeta">([\s\S]*?)<\/div>/) || [])[1] || "";
+  assert.doesNotMatch(meta, /likeliest/, "the game view still claims an order by chance");
+  assert.match(meta, /kickoff/, "the game view does not say what order it is in");
+});
+
+test("a side within two points of 50% is called a coin flip and dimmed; a side that is not keeps the headline", async () => {
+  /* The shipped constants shrink a total's chance to within two points of 50% and a spread's to
+     exactly 50%, so on the real board every side is a coin flip. The other branch is reached with
+     the shrink off, which is a constant a refit may move. */
+  const nfl = (await import("./nfl.js")).default;
+  const games = await linedGames((g, pr) => ({ spread: null, total: pr.total - (g.id === "g2" ? 8 : 0.3) }));
+  const { app, panelFor } = await mountBoard({ tendencies: TENDENCIES, games, ratings: RATINGS, model: Object.assign({}, nfl, nfl.bind({ totalShrink: 1 })) });
+  const [flip, lean] = gameRows(app);
+  const pct = (id) => Math.round(app.__rows.find((r) => r.g.id === id).best.k.prob * 100);
+  assert.ok(pct("g1") <= 52 && pct("g2") > 52, "the fixture's chances moved: " + pct("g1") + " / " + pct("g2"));
+  assert.match(flip, /coin flip/, "a 50-52% side is not called a coin flip");
+  assert.match(flip, /<span class="prob pick dim">/, "a coin flip still takes the headline colour");
+  assert.match(flip, new RegExp('<span class="be dim">' + pct("g1") + "%"), "the coin flip's side or chance is gone, or not dimmed");
+  assert.doesNotMatch(lean, /coin flip/, "a side well off 50% is called a coin flip");
+  assert.match(lean, /<span class="prob pick">/);
+  assert.match(lean, new RegExp('<span class="be">' + pct("g2") + "%"));
+  assert.match(panelFor(0), /<td>total<\/td><td>[^\n]*?a coin flip<\/td>/, "the drawer's total row does not say it is a coin flip");
+  assert.doesNotMatch(panelFor(1), /coin flip/, "the drawer calls a side well off 50% a coin flip");
+  const shipped = await mountBoard({ tendencies: TENDENCIES, games, ratings: RATINGS });
+  for (const r of gameRows(shipped.app)) assert.match(r, /coin flip/, "with the shipped shrink a row headlines a side: " + r.slice(0, 120));
+  assert.match(src(SHEET), /\.prob\.dim\{[^}]*color:var\(--muted\)/, "no rule dims a coin flip's side");
+});
+
+/* The board prints the open the data file carries and nothing else decides it: the fetcher keeps
+   an open only when the week could have moved from it (nfl.test.mjs, weekLine). characterization:
+   the arrow and the drawer's wording are the page's own and may change. */
+test("a game row prints open → now when the data file carries an open, and the line once when it does not", async () => {
+  const lines = { g1: { spread: 15.5, total: 40.5 }, g2: { open: { spread: -3, total: 47.5 }, spread: -3.5, total: 47.5 } };
+  const { app, panelFor } = await mountBoard({ tendencies: TENDENCIES, games: await linedGames((g) => lines[g.id]), ratings: RATINGS });
+  const [bare, moved] = gameRows(app).map((r) => (r.match(/<span class="pos">([\s\S]*?)<\/span>/) || [])[1] || "");
+  assert.equal(bare, "LAC +15.5 · o/u 40.5");
+  assert.equal(moved, "BBB -3 → -3.5 · o/u 47.5");
+  assert.doesNotMatch(panelFor(0), /<td>movement<\/td>/, "a line with no open claims a move");
+  assert.match(panelFor(1), /spread moved <b>0\.5<\/b> toward <b>BBB<\/b>/);
+});
 
 /* The cheat sheets on the board: a game row's drawer carries every
    top-five line for both sides of that game, from the sheets on the data
@@ -1420,7 +1486,8 @@ test("every football view renders one column-head row that names its columns, on
   assert.equal(h.figureHeads, h.figures, "a figure column has no head: " + h.labels.join(" | "));
   assert.match(app.innerHTML, /<div class="game v-stat">/);
   press("view", "Spread & total");
-  assert.deepEqual(labels(app.innerHTML).slice(0, 2), ["Rk", "Matchup"]);
+  /* The game view is a schedule, not a ranking (2026-12-10): no rank head, the matchup leads. */
+  assert.equal(labels(app.innerHTML)[0], "Matchup");
   assert.match(app.innerHTML, /<div class="game v-game nostar">/);
 });
 
