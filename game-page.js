@@ -120,7 +120,7 @@
     const w = tend.through && tend.through.week;
     return '<div class="mu">' + body + '<p class="mufoot">Play-by-play' + (w ? " through week " + esc(Number(w)) : "") + " (nflverse); each rate regressed toward last season by " + esc(Number(tend.K || 0)) +
       " games. An offence <b>leans in</b> to a family it uses " + esc(Math.round(100 * core.LEAN_SHARE)) + " points more than the league and <b>avoids</b> one it uses less; a defence is <b>soft</b> where it allows " +
-      esc(core.SOFT_EPA) + ' EPA a play more than the league and <b>stout</b> where it allows that much less. Descriptive: nothing here is in a price. <a href="teams.html">Every team →</a></p></div>';
+      esc(core.SOFT_EPA) + ' points a play more than the league and <b>stout</b> where it allows that much less. Descriptive: nothing here is in a price. <a href="teams.html">Every team →</a></p></div>';
   }
 
   /** The cheat sheet for the game: every top-five line for both sides, tagged D or O. "" without the sheets or the module. */

@@ -32,12 +32,12 @@
 <p><strong>Does it work?</strong> 2023 to 2026 so far, replayed a game at a time, each game predicted only from games already played:</p>
 
 <table>
-<tr><td>anytime touchdown</td><td>bias <b>&minus;0.5pp</b>, Brier <b>0.1557</b> against 0.1697 · top 20% scored <b>39.8%</b>, bottom 20% <b>8.8%</b></td></tr>
-<tr><td>receiving yards</td><td>bias <b>&minus;0.1pp</b>, Brier <b>0.2190</b> against 0.2440 · pool at his level</td></tr>
-<tr><td>rushing yards</td><td>bias <b>+2.1pp</b>, Brier <b>0.2175</b> against 0.2476 · opponent at half strength · last three games weighted · pool at his level</td></tr>
-<tr><td>rush + rec yards</td><td>bias <b>&minus;0.1pp</b>, Brier <b>0.2136</b> against 0.2451 · pool at his level</td></tr>
-<tr><td>passing yards</td><td>bias <b>&minus;0.9pp</b>, Brier <b>0.1637</b> against 0.2495 · last three games weighted · opponent at half strength</td></tr>
-<tr><td>receptions</td><td>bias <b>&minus;0.4pp</b>, Brier <b>0.2008</b> against 0.2341 · last three games weighted · seasons 4pp apart</td></tr>
+<tr><td>anytime touchdown</td><td>bias <b>&minus;0.5pp</b>, accuracy score <b>0.1557</b> against 0.1697 · top 20% scored <b>39.8%</b>, bottom 20% <b>8.8%</b></td></tr>
+<tr><td>receiving yards</td><td>bias <b>&minus;0.1pp</b>, accuracy score <b>0.2190</b> against 0.2440 · pool at his level</td></tr>
+<tr><td>rushing yards</td><td>bias <b>+2.1pp</b>, accuracy score <b>0.2175</b> against 0.2476 · opponent at half strength · last three games weighted · pool at his level</td></tr>
+<tr><td>rush + rec yards</td><td>bias <b>&minus;0.1pp</b>, accuracy score <b>0.2136</b> against 0.2451 · pool at his level</td></tr>
+<tr><td>passing yards</td><td>bias <b>&minus;0.9pp</b>, accuracy score <b>0.1637</b> against 0.2495 · last three games weighted · opponent at half strength</td></tr>
+<tr><td>receptions</td><td>bias <b>&minus;0.4pp</b>, accuracy score <b>0.2008</b> against 0.2341 · last three games weighted · seasons 4pp apart</td></tr>
 <tr><td>spread</td><td><b>48.1%</b> against the closing line — under break-even</td></tr>
 <tr><td>total</td><td><b>52.5%</b> against the closing line — inside the noise</td></tr>
 
@@ -60,11 +60,11 @@
 <p><strong>Does it work?</strong> A season and a month replayed a night at a time, each night predicted only from games already played, on games no constant was chosen on. Each player is graded at five lines around his projection:</p>
 
 <table>
-<tr><td>points</td><td>bias <b>&minus;0.1pp</b>, Brier <b>0.1881</b> against 0.2479 · 19,620 player-games · worst band 2.1pp</td></tr>
-<tr><td>rebounds</td><td>bias <b>&minus;0.2pp</b>, Brier <b>0.1939</b> against 0.2468 · 19,378 player-games · worst band 2.3pp</td></tr>
-<tr><td>assists</td><td>bias <b>&minus;0.6pp</b>, Brier <b>0.2027</b> against 0.2469 · 15,305 player-games · worst band 2.8pp</td></tr>
-<tr><td>threes made</td><td>bias <b>&minus;0.7pp</b>, Brier <b>0.2171</b> against 0.2455 · 17,949 player-games · worst band 2.1pp</td></tr>
-<tr><td>pts + reb + ast</td><td>bias <b>&minus;0.1pp</b>, Brier <b>0.1657</b> against 0.2486 · 19,058 player-games · worst band 3.5pp</td></tr>
+<tr><td>points</td><td>bias <b>&minus;0.1pp</b>, accuracy score <b>0.1881</b> against 0.2479 · 19,620 player-games · worst band 2.1pp</td></tr>
+<tr><td>rebounds</td><td>bias <b>&minus;0.2pp</b>, accuracy score <b>0.1939</b> against 0.2468 · 19,378 player-games · worst band 2.3pp</td></tr>
+<tr><td>assists</td><td>bias <b>&minus;0.6pp</b>, accuracy score <b>0.2027</b> against 0.2469 · 15,305 player-games · worst band 2.8pp</td></tr>
+<tr><td>threes made</td><td>bias <b>&minus;0.7pp</b>, accuracy score <b>0.2171</b> against 0.2455 · 17,949 player-games · worst band 2.1pp</td></tr>
+<tr><td>pts + reb + ast</td><td>bias <b>&minus;0.1pp</b>, accuracy score <b>0.1657</b> against 0.2486 · 19,058 player-games · worst band 3.5pp</td></tr>
 <tr><td>every alternate line</td><td>bias between <b>&minus;0.2pp</b> and <b>+0.1pp</b> by prop over 1,028,801 rungs · no rung off by more than 2.4pp</td></tr>
 </table>
 <p>All five are calibrated to within a point on games the model had not seen, and a little timid at both ends: a chance it calls 83% hit 85%, one it calls 8% hit 6%. Threes are the hardest to call and beat the base rate by the least. Three things this replay cannot see: a player it graded is one who played, so a late scratch is a void bet and not a miss; a teammate ruled out moves nobody's number yet (no dated injury history to measure it on); and nothing here is compared with a book's line, so calibrated is not the same as profitable. Re-check with <code>node backtest-nba.mjs --from 2026 --ladder</code>.</p>

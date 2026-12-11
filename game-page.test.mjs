@@ -107,7 +107,7 @@ test("matchup: each offence against the defence it faces, only the families past
   const e = core.matchup(TEND.current.off.KC, TEND.current.def.LAC, TEND.current.league).find((x) => x.family === "deep pass");
   assert.ok(h.includes(esc(core.describe(e, { off: "KC", def: "LAC" }))), "the sentence is not the core's");
   assert.match(h, /LAC offence vs KC defence<\/div><p class="mline">Nothing either side leans into/, "an even matchup is not said");
-  assert.ok(h.includes("through week 6") && h.includes("leans in</b> to a family it uses " + Math.round(100 * core.LEAN_SHARE) + " points") && h.includes("allows " + core.SOFT_EPA + " EPA"), "the foot does not say the core's thresholds");
+  assert.ok(h.includes("through week 6") && h.includes("leans in</b> to a family it uses " + Math.round(100 * core.LEAN_SHARE) + " points") && h.includes("allows " + core.SOFT_EPA + " points a play"), "the foot does not say the core's thresholds");
   assert.doesNotMatch(h, /fair price|odds|-110/i, "a price on the matchup");
   assert.equal(page.matchupHtml(null, core, GAME), ""); assert.equal(page.matchupHtml(TEND, null, GAME), "");
   assert.equal(page.matchupHtml(TEND, core, { ...GAME, home: "QQQ", away: "ZZZ" }), "");

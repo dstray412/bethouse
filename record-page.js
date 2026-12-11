@@ -39,7 +39,7 @@
       const p = R.props[k];
       rows += "<tr><td>" + esc(p.label) + "</td><td>n <b>" + n(p.n) + "</b> · predicted <b>" +
         esc(p.predicted) + "%</b>, actual <b>" + esc(p.actual) + "%</b> · off by <b>" +
-        signed(p.bias) + "pp</b> · Brier <b>" + esc(p.brier) + "</b></td></tr>";
+        signed(p.bias) + "pp</b> · accuracy score <b>" + esc(p.brier) + "</b></td></tr>";
     });
     let picks = "";
     if (R.picks) {

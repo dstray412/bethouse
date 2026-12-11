@@ -44,7 +44,7 @@
     var app = document.getElementById("app");
     if (!D || !D.players) {
       app.innerHTML = '<div class="empty"><div class="big">No board yet</div>' +
-        '<div>Run <code>node ' + cfg.fetcher + '</code> to build the board.</div></div>';
+        '<div>It is rebuilt automatically; check back shortly.</div></div>';
       return;
     }
     /* The page, this script and the model are three files, cached for
@@ -674,7 +674,7 @@
          which, rather than showing an empty panel with no explanation. */
       /* A slate with no games is said, not shown as a bare heading. */
       var empty=pool?(nothing()||(!(D.games||[]).length?'<div class="empty"><div class="big">No games on this slate</div><div>The board fills when the next one is posted.</div></div>':'')):'<div class="empty"><div class="big">No pool yet</div>'+
-        '<div>Pricing '+esc(word)+' needs a pool of comparable real games. Run <code>node '+cfg.fetcher+'</code> to build it.</div></div>';
+        '<div>Pricing '+esc(word)+' needs a pool of comparable real games, which arrives with the next rebuild of the board.</div></div>';
       app.innerHTML=html+(rows.length?'':empty)+moreBtn(t.hidden)+'</div>';
       app.__rows=rows;
       /* The alternate lines: every rung of the model's ladder, read off
@@ -824,7 +824,7 @@
         ' · play action <b>'+shareOf(off.playActionRate)+'</b> '+rk('off','playActionRate',offTeam,true)+
         ' · motion <b>'+shareOf(off.motionRate)+'</b> '+rk('off','motionRate',offTeam,true)+'</div>';
       /* The defence's ranks run the other way: 1st is the stingiest. */
-      h+='<div class="mline">'+esc(defTeam)+' allows <b>'+epaOf(def.epaPerPlay)+'</b> EPA a play '+rk('def','epaPerPlay',defTeam,false)+
+      h+='<div class="mline">'+esc(defTeam)+' allows <b>'+epaOf(def.epaPerPlay)+'</b> points added a play '+rk('def','epaPerPlay',defTeam,false)+
         ' · pass <b>'+epaOf(def.epaPerPass)+'</b> '+rk('def','epaPerPass',defTeam,false)+
         ' · rush <b>'+epaOf(def.epaPerRush)+'</b> '+rk('def','epaPerRush',defTeam,false)+
         ' · blitzes <b>'+shareOf(def.blitzRate)+'</b> '+rk('def','blitzRate',defTeam,true)+

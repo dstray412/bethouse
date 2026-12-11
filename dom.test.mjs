@@ -995,7 +995,7 @@ test("nfl.html: one sticky control bar (bet type, find, the controls row, a Filt
   assert.match(bar, /<button type="button" class="filters" id="filters" aria-expanded="false" aria-controls="controls">Filters<\/button>/, "the Filters button is not a toggle for the controls row");
   // The method under the table, folded, still written into #note by the board.
   const after = m.slice(m.indexOf('id="app"'));
-  assert.match(after, /<details class="method" id="how"><summary>[^<]*How this number is made[^<]*<\/summary><div class="note" id="note"><\/div><\/details>/, "the method paragraph is not folded under the table (a .method details, since .how is the drawer's list)");
+  assert.match(after, /<details class="method" id="how"><summary>How this works<\/summary><div class="note" id="note"><\/div><\/details>/, "the method paragraph is not folded under the table (a .method details, since .how is the drawer's list)");
   assert.ok(m.indexOf('id="note"') > m.indexOf('id="app"'), "#note is still above the table");
   // The bar sticks; on a phone the controls row hides until Filters opens it, and Filters shows only there.
   assert.match(css, /\.cbar\{[^}]*position:sticky[^}]*top:0/, "the bar does not stick");
@@ -1021,7 +1021,7 @@ test("baseball.html: the same sticky control bar (bet type, the controls row, Fi
   assert.doesNotMatch(m.match(/<header>[\s\S]*?<\/header>/)[0], /class="ctl"/, "a control is still in the header");
   assert.match(bar, /<button type="button" class="filters" id="filters" aria-expanded="false" aria-controls="controls">Filters<\/button>/, "the Filters button is not a toggle for the controls row");
   const after = m.slice(m.indexOf('id="board"'));
-  assert.match(after, /<details class="method" id="how"><summary>[^<]*How this number is made[^<]*<\/summary><div class="note" id="note"><\/div><\/details>/, "the method paragraph is not folded under the board");
+  assert.match(after, /<details class="method" id="how"><summary>How this works<\/summary><div class="note" id="note"><\/div><\/details>/, "the method paragraph is not folded under the board");
   assert.match(html, /bar\.classList\.toggle\('open'\)/, "Filters does not toggle the bar");
   assert.match(html, /setAttribute\('aria-expanded'/, "Filters does not report its state");
   // The live warnings (a replay day, games under way) stay in view above the board; only the method folds.
@@ -2120,7 +2120,7 @@ test("record.html: a section for the football league with its replay table and a
   for (const lg of ["nfl", "nba"]) assert.match(m, new RegExp('id="' + lg + '"[\\s\\S]*?id="' + lg + '-money"[\\s\\S]*?<details class="method"><summary>How it\'s checked</summary>[\\s\\S]*?Does it work\\?[\\s\\S]*?id="' + lg + '-live"[\\s\\S]*?id="' + lg + '-book"[\\s\\S]*?</details>'), lg + ": money is not first, or the checking is not folded");
   assert.match(s, /BetHouseProps\.moneyHtml\(x\[1\] \|\| null, \{ sides:/, "the money table is not props.js's, or has no sides");
   /* A Brier figure on the touchdown row, whatever the last replay made it: the number moves with every re-run and is not this test's to pin. */
-  assert.match(m, /Does it work\?[\s\S]*anytime touchdown<\/td><td>[^<]*<b>[^<]*<\/b>, Brier <b>0\.\d{4}<\/b>/, "the NFL replay table is not on the record page");
+  assert.match(m, /Does it work\?[\s\S]*anytime touchdown<\/td><td>[^<]*<b>[^<]*<\/b>, accuracy score <b>0\.\d{4}<\/b>/, "the NFL replay table is not on the record page");
   assert.doesNotMatch(m, /College football|FBS|cfb/, "the college section is still on the record page");
   for (const f of ["nfl-record.js", "record-page.js"]) assert.match(s, new RegExp('<script src="' + f.replace(".", "\\.") + '"></script>'), "record.html does not load " + f);
   assert.match(s, /BetHouseRecordPage\.render\(document/);
@@ -2456,7 +2456,7 @@ test("the teams page's panel scrolls sideways inside itself, the team cell stick
   assert.match(src("parlays.html"), /history\.replaceState\(/, "the filters are not written to the URL");
   assert.match(src("parlays.html"), /\} catch \(e\) \{/, "a fault in the renderer leaves the page on Loading… forever");
   /* The note says the one thing the page is for: lines sold as a number and up, never an over/under. */
-  assert.match(markup("parlays.html"), /Never an over\/under/, "the note does not say the page sells no over/under");
+  assert.match(markup("parlays.html"), /never an over\/under/, "the page does not say it sells no over/under");
   assert.doesNotMatch(markup("parlays.html"), /\bo\d+\.5\b/, "an over line in the page's own copy");
   for (const k of [".plegs{", ".plegs li{", ".plegs .pe .up{", ".slip.warn{"]) assert.ok(src(SHEET).includes(k), "no rule for " + k);
   assert.match(src(SHEET), /\.ccard \.cmore,#plegs \.cmore,\.scard \.smore\{/, "the parlay list's cut line does not share the cheat strip's style");
@@ -2726,7 +2726,8 @@ test("the NBA board says so when its data was built under other terms, when ther
   const empty = await mountNba({ players: [], games: [] });
   assert.match(empty.app.innerHTML, /No games on this slate/);
   const none = await mountNba({ noData: true });
-  assert.match(none.app.innerHTML, /No board yet[\s\S]*fetch-nba\.mjs/);
+  assert.match(none.app.innerHTML, /No board yet[\s\S]*rebuilt automatically/);
+  assert.doesNotMatch(none.app.innerHTML, /fetch-nba\.mjs|<code>/, "a reader is told to run a script");
   // The footer is the league's: tip-off, not kickoff, and no touchdown figure.
   assert.match(same.doc.getElementById("foot").innerHTML, /recorded before tip-off/);
 });

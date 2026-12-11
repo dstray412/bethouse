@@ -184,7 +184,7 @@ table.waterfall tr.wtot td.wl{color:var(--muted);font-size:10px;letter-spacing:.
 <div id="slip"></div>
 <main id="board"></main>
 <!-- The method, folded under the board: the page writes the view's note into #note as before. -->
-<details class="method" id="how"><summary>How this number is made · how it was checked</summary><div class="note" id="note"></div></details>
+<details class="method" id="how"><summary>How this works</summary><div class="note" id="note"></div></details>
 
 <footer id="footer"></footer>
 </div>
@@ -195,6 +195,8 @@ table.waterfall tr.wtot td.wl{color:var(--muted);font-size:10px;letter-spacing:.
 <script src="mlb-data.js"></script>
 <!-- Written by track.mjs. Absent until a day has been graded. -->
 <script src="record.js"></script>
+<!-- Before the page script: it asks nav.js whether baseball is in season. -->
+<script src="nav.js"></script>
 <script>
 (function(){
 "use strict";
@@ -204,8 +206,8 @@ var D = window.BETHOUSE_MLB;
 
 if (!D) {
   document.getElementById('board').innerHTML =
-    '<div class="empty"><div class="big">No data loaded</div>' +
-    '<div>Run <code>node fetch-mlb.mjs</code> to build today\'s board.</div></div>';
+    '<div class="empty"><div class="big">No board on file</div>' +
+    '<div>It is rebuilt automatically through the season; check back shortly.</div></div>';
   return;
 }
 
@@ -1428,8 +1430,10 @@ function render(){
 
   if(!shown){
     var e=el('div','empty');
-    e.appendChild(el('div','big','Nothing clears that filter'));
-    e.appendChild(el('div',null,'Lower the threshold, or switch to All games if lineups have not posted yet.'));
+    /* No games on file and the calendar says the season is over: say so, not "nothing clears that filter" (2026-12-10). nav.js holds the season's dates. */
+    var off=!(D.games||[]).length&&window.BetHouseNav&&window.BetHouseNav.inSeason('baseball.html')===false;
+    e.appendChild(el('div','big',off?'Offseason':'Nothing clears that filter'));
+    e.appendChild(el('div',null,off?'Baseball is out of season. The board fills again when games return in late March.':'Lower the threshold, or switch to All games if lineups have not posted yet.'));
     board.appendChild(e);
   }
 
@@ -1448,7 +1452,7 @@ function render(){
   var f=document.getElementById('footer'); f.innerHTML='';
   var when=D.fetchedAt?new Date(D.fetchedAt):null;
   f.appendChild(el('div',null,'Data from statsapi.mlb.com (no API key). Fetched '+
-    (when&&!isNaN(when)?when.toLocaleString():'unknown')+'. Re-run node fetch-mlb.mjs to refresh.'));
+    (when&&!isNaN(when)?when.toLocaleString():'unknown')+'.'));
   f.appendChild(el('div',null,
     'Model regresses every hitter by plate appearances toward last season\'s Statcast expected rate where he has one (three quarters of the way; league average otherwise), weights lineup slot for expected trips, '+
     'and adjusts for the opposing starter. Correlation constant fitted on real outcomes, not guessed.'));
@@ -1482,6 +1486,5 @@ gradeBets();
   btn.addEventListener('click',function(){ var open=bar.classList.toggle('open'); btn.setAttribute('aria-expanded', open?'true':'false'); });
 })();
 </script>
-<script src="nav.js"></script>
 </body>
 </html>

@@ -24,7 +24,7 @@ const R = {
 test("the live record: one row per prop with n, predicted, actual, bias and Brier; the picks with their interval and CLV", () => {
   const h = page.liveRecord(R);
   assert.match(h, /<b>2,360<\/b> graded predictions over 3 weeks/);
-  assert.match(h, /<td>Anytime touchdown<\/td><td>n <b>816<\/b> · predicted <b>21\.9%<\/b>, actual <b>20\.7%<\/b> · off by <b>\+1\.2pp<\/b> · Brier <b>0\.1507<\/b>/);
+  assert.match(h, /<td>Anytime touchdown<\/td><td>n <b>816<\/b> · predicted <b>21\.9%<\/b>, actual <b>20\.7%<\/b> · off by <b>\+1\.2pp<\/b> · accuracy score <b>0\.1507<\/b>/);
   assert.match(h, /off by <b>\u22121\.9pp<\/b>/, "a negative bias must carry a real minus sign, as the boards do");
   assert.match(h, /spread picks<\/td><td>n <b>47<\/b> · won <b>44\.7%<\/b> \(30\.4–59%\) · closing line moved toward the pick <b>42\.6%<\/b> of the time, <b>\+0\.28<\/b> pts on average/);
   assert.match(h, /moneyline \(the model alone, to Nov 23\) picks<\/td><td>n <b>48<\/b> · won <b>66\.7%<\/b> \(52\.5–80\.8%\)<\/td>/, "a pick family without CLV must not print one");
