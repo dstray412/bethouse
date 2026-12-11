@@ -836,3 +836,73 @@ test("tonightHtml: a row a pick with the bet, the book and price, both chances a
   assert.match(P.tonightHtml(rows, { logged: () => true, tracked: () => true }), /aria-pressed="true"[^>]*>Logged/);
   assert.equal(P.tonightHtml([], {}), "");
 });
+
+test("moneyHtml: money first, a short table: the picks, then a row a week, the test group apart, the sides when a league has them", () => {
+  const sum = (n, rate, roi) => ({ n, won: Math.round(n * rate / 100), rate, roi, roiLo: roi - 10, roiHi: roi + 10, nearClosed: 0 });
+  const R = { total: 403, open: 181, since: "2026-11-24", minGap: 5, pickGap: 10, all: sum(403, 48.1, 5), test: sum(445, 37.8, -6.5),
+    weeks: [{ week: "2026-11-24", n: 214, won: 100, rate: 46.7, roi: 11.8, units: 25.2 }, { week: "2026-12-01", n: 189, won: 94, rate: 49.7, roi: -2.7, units: -5.09 }] };
+  const h = P.moneyHtml(R, { sides: { spread: { n: 186, won: 91, rate: 48.9, roi: -8.4, roiN: 103, weeks: [{ week: "2026-11-20", n: 9, won: 4, rate: 44.4, roi: -10, roiN: 9 }, { week: "2026-11-26", n: 16, won: 8, rate: 50, roi: -4.5, roiN: 16 }] } } });
+  const rows = [...h.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)].map((m) => m[1].replace(/<[^>]+>/g, "|").replace(/\|+/g, "|"));
+  assert.match(rows[0], /Picks\|Won\|Return/);
+  assert.match(rows[1], /Prop picks.*\|403\|48\.1%\|\+5%/);
+  assert.match(rows[2], /Week of Nov 24\|214\|46\.7%\|\+11\.8%/);
+  assert.match(rows[3], /Week of Dec 1\|189\|49\.7%\|−2\.7%/);
+  assert.ok(rows.some((r) => /Test group.*\|445\|37\.8%\|−6\.5%/.test(r)), "the test group has no row of its own");
+  assert.ok(rows.some((r) => /Spread picks\|186\|48\.9%\|−8\.4%/.test(r)));
+  assert.ok(rows.some((r) => /Week of Nov 26\|16\|50%\|−4\.5%/.test(r)), "a side's week since the props began is missing");
+  assert.ok(!rows.some((r) => /Nov 20/.test(r)), "a week from before the props record began is in a table that says since Nov 24");
+  assert.match(h, /none of the closing prices was read within 30 minutes/, "the closing-line caveat is not said");
+  assert.match(P.moneyHtml({ ...R, all: { ...R.all, nearClosed: 40, nearToward: 55, nearClvProb: 0.9 } }, {}), /40<\/b> closing prices read within 30 minutes[^]*55%/);
+  assert.equal(P.moneyHtml(null, {}), "");
+  assert.match(P.moneyHtml({ total: 0, open: 3, all: null, markets: {} }, {}), /3<\/b> open/);
+});
+
+/* ------------------------------------------------------------------ *
+ * The game-day clock (2026-12-10). GitHub ran the "hourly" schedules two
+ * to five times a day (props.yml: 30 runs in 14 days), so no NFL close
+ * was ever read within 30 minutes of a kickoff. One long job keeps time
+ * instead and dispatches the refresh workflows. Oracle: the rules in
+ * clock.mjs's header, which are the owner's two asks (closing prices
+ * within 30 minutes of a start; the NFL board rebuilt more often on game
+ * days) and the tracker's rule that prices are read after the board.
+ * ------------------------------------------------------------------ */
+import { plan, startsOf, CLOCK } from "./clock.mjs";
+
+test("startsOf: the starts still ahead, from a board's games", () => {
+  const now = Date.parse("2026-12-13T17:00:00Z");
+  assert.deepEqual(startsOf({ games: [{ date: "2026-12-13T18:00Z" }, { date: "2026-12-13T16:00Z" }, { date: "2026-12-14T01:20Z", completed: true }, { date: "nonsense" }] }, now), [Date.parse("2026-12-13T18:00Z")]);
+  assert.deepEqual(startsOf(null, now), []);
+});
+
+test("plan: a closing read inside the half hour before a start, an hourly read on a game day, the NFL board every two hours, and nothing when nothing is near", () => {
+  const t = (s) => Date.parse(s), kick = t("2026-12-13T18:00:00Z");
+  const last = { nflProps: 0, nbaProps: 0, nflBoard: 0, nbaBoard: 0 };
+  /* 20 minutes before a kickoff: the closing read, and no board rebuild in its way. */
+  let p = plan(t("2026-12-13T17:40:00Z"), { nfl: [kick], nba: [] }, { ...last, nflBoard: t("2026-12-13T14:00:00Z"), nflProps: t("2026-12-13T17:10:00Z") });
+  assert.deepEqual(p.dispatch, [{ workflow: "props.yml", league: "nfl", why: "close" }]);
+  /* ...once: a read ten minutes ago is the close already. */
+  p = plan(t("2026-12-13T17:45:00Z"), { nfl: [kick], nba: [] }, { ...last, nflBoard: t("2026-12-13T16:00:00Z"), nflProps: t("2026-12-13T17:40:00Z") });
+  assert.deepEqual(p.dispatch, []);
+  /* Four hours out with an old board: rebuild it, and read prices after it, not beside it. */
+  p = plan(t("2026-12-13T14:00:00Z"), { nfl: [kick], nba: [] }, { ...last, nflBoard: t("2026-12-13T11:00:00Z"), nflProps: t("2026-12-13T13:50:00Z") });
+  assert.deepEqual(p.dispatch, [{ workflow: "refresh-nfl.yml", league: "nfl", why: "board" }]);
+  p = plan(t("2026-12-13T14:15:00Z"), { nfl: [kick], nba: [] }, { ...last, nflBoard: t("2026-12-13T14:00:00Z"), nflProps: t("2026-12-13T13:10:00Z") });
+  assert.deepEqual(p.dispatch, [{ workflow: "props.yml", league: "nfl", why: "hourly" }], "prices are read once the board has had time to build");
+  p = plan(t("2026-12-13T14:05:00Z"), { nfl: [kick], nba: [] }, { ...last, nflBoard: t("2026-12-13T14:00:00Z"), nflProps: t("2026-12-13T13:00:00Z") });
+  assert.deepEqual(p.dispatch, [], "prices read while the board is still building would be older than the board they are compared with");
+  /* The NBA: its board workflow reads its own prices, so the hourly read is the board's; the close is a prices-only run. */
+  const tip = t("2026-12-14T00:10:00Z");
+  p = plan(t("2026-12-13T21:00:00Z"), { nfl: [], nba: [tip] }, { ...last, nbaBoard: t("2026-12-13T19:50:00Z") });
+  assert.deepEqual(p.dispatch, [{ workflow: "refresh-nba.yml", league: "nba", why: "board" }]);
+  p = plan(t("2026-12-13T23:50:00Z"), { nfl: [], nba: [tip] }, { ...last, nbaBoard: t("2026-12-13T23:20:00Z"), nbaProps: t("2026-12-13T23:20:00Z") });
+  assert.deepEqual(p.dispatch, [{ workflow: "props.yml", league: "nba", why: "close" }]);
+  /* One dispatch a tick: the refresh workflows share a queue that keeps one waiting run, so two at once would drop one. A close outranks everything. */
+  p = plan(t("2026-12-13T23:50:00Z"), { nfl: [t("2026-12-14T01:20:00Z")], nba: [tip] }, last);
+  assert.equal(p.dispatch.length, 1); assert.equal(p.dispatch[0].why, "close");
+  /* Nothing within the horizon: stop, and do not start another clock. */
+  p = plan(t("2026-12-15T12:00:00Z"), { nfl: [t("2026-12-18T01:15:00Z")], nba: [] }, last);
+  assert.deepEqual([p.dispatch, p.alive], [[], false]);
+  assert.equal(plan(t("2026-12-13T14:00:00Z"), { nfl: [kick], nba: [] }, last).alive, true);
+  assert.ok(CLOCK.closeFrom > CLOCK.closeTo && CLOCK.closeFrom <= 30, "the closing read is not inside the record's 30 minutes (props.js NEAR_CLOSE)");
+  assert.equal(P.NEAR_CLOSE, 30);
+});

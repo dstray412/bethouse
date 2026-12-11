@@ -770,3 +770,12 @@ button.rung:hover{border-color:var(--rule)}
 .dband.book .bl small{font-size:14px;color:var(--text)}
 .trackrow .logbet{font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:var(--accent);border:1px solid var(--accent);border-radius:var(--r-btn);padding:8px 14px;cursor:pointer}
 .trackrow .logbet[aria-pressed=true]{background:var(--surface2);color:var(--text);border-color:var(--line)}
+/* The record page's money table (2026-12-10): four columns, a lead row a group and its weeks under it. */
+table.money{border-collapse:collapse;width:100%;max-width:620px;font-variant-numeric:tabular-nums;margin:4px 0 10px}
+table.money th{font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:right;padding:0 0 6px 14px}
+table.money td{text-align:right;font-family:var(--mono);font-size:15px;padding:6px 0 6px 14px;border-top:1px solid var(--line)}
+table.money td:first-child{text-align:left;font-family:var(--body);padding-left:0}
+table.money tr.lead td{border-top:1px solid var(--rule);font-weight:600}
+table.money tr.wk td{color:var(--muted);font-size:14px} table.money tr.wk td:first-child{padding-left:14px}
+table.money tr.wk td b{color:var(--text);font-weight:600}
+.rec .method{margin-top:10px}

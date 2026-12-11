@@ -668,6 +668,41 @@
       "</tbody></table></div>";
   }
 
+  /**
+   * The record page's first table for a league: money. The picks (gaps
+   * of PICK_GAP or more) with what a unit on each returned, a row a
+   * week, the 5-to-10 test group on its own row, and the sides
+   * (`opts.sides`, the football tracker's spread and total picks) where
+   * the league has them, their weeks from the day the props record
+   * began. "" with nothing logged.
+   */
+  function moneyHtml(R, opts) {
+    const o = opts || {};
+    if (!R || (!R.all && !R.open)) return "";
+    const signed = (v) => (v >= 0 ? "+" : "−") + Math.abs(v) + "%";
+    const weekName = (iso) => { const d = new Date(iso + "T12:00:00Z"); return isNaN(d) ? esc(iso) : "Week of " + ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d.getUTCMonth()] + " " + d.getUTCDate(); };
+    const tr = (label, n, rate, roi, cls) => "<tr" + (cls ? ' class="' + cls + '"' : "") + "><td>" + label + "</td><td>" + esc(n) + "</td><td>" + (rate != null ? esc(rate) + "%" : "—") + "</td><td><b>" + (roi != null ? signed(roi) : "—") + "</b></td></tr>";
+    if (!R.all) return "<p><b>" + esc(R.open) + "</b> open pick" + (R.open === 1 ? "" : "s") + ", none settled yet.</p>";
+    let rows = "<tr><th></th><th>Picks</th><th>Won</th><th>Return</th></tr>";
+    rows += tr("Prop picks, gap of " + esc(R.pickGap != null ? R.pickGap : MIN_GAP) + "+", R.all.n, R.all.rate, R.all.roi, "lead");
+    for (const w of R.weeks || []) rows += tr(weekName(w.week), w.n, w.rate, w.roi, "wk");
+    if (R.test) rows += tr("Test group, gap of " + esc(R.minGap) + " to " + esc(R.pickGap) + " (not counted above)", R.test.n, R.test.rate, R.test.roi, "lead");
+    const names = { spread: "Spread picks", total: "Total picks" };
+    for (const k of Object.keys(names)) {
+      const g = o.sides && o.sides[k];
+      if (!g || !g.n) continue;
+      rows += tr(names[k], g.n, g.rate, g.roi, "lead");
+      for (const w of g.weeks || []) if (!R.since || w.week >= R.since) rows += tr(weekName(w.week), w.n, w.rate, w.roi, "wk");
+    }
+    const a = R.all;
+    const close = a.nearClosed
+      ? "<b>" + esc(a.nearClosed) + "</b> closing prices read within " + NEAR_CLOSE + " minutes of the start: <b>" + esc(a.nearToward) + "%</b> moved toward the pick" + (a.nearClvProb != null ? ", " + (a.nearClvProb >= 0 ? "+" : "−") + Math.abs(a.nearClvProb) + " points of chance on average" : "") + "."
+      : "So far none of the closing prices was read within " + NEAR_CLOSE + " minutes of the start, so whether the market moves toward these picks is not measured yet.";
+    return '<table class="money">' + rows + "</table>" +
+      '<p class="note">Return is what one unit on every pick came to, as a share of the money staked, at the price on file when the pick was logged' + (R.since ? ", since " + esc(R.since) : "") + ". " +
+      "The picks' return could plausibly sit anywhere from " + signed(a.roiLo) + " to " + signed(a.roiHi) + ": a few hundred bets is not proof either way. " + close + (R.open ? " <b>" + esc(R.open) + "</b> picks are still open." : "") + (o.sides ? " A dash is a week whose side picks had no price on file." : "") + "</p>";
+  }
+
   /** The record page's table: prop picks at a book's price, a row a market. "" with nothing settled. */
   function recordHtml(R) {
     if (!R || !R.all || !R.markets) return "";
@@ -677,7 +712,7 @@
       (s.closed ? " · the close moved toward the pick <b>" + esc(s.movedToward) + "%</b> of " + esc(s.closed) + (s.clvProb != null ? ", <b>" + signed(s.clvProb) + "</b> points of no-vig chance at an unmoved line" : "") + (s.closeLead != null ? "; closes read a median <b>" + esc(s.closeLead) + "</b> minutes before the start" +
           (s.nearClosed ? "; of the <b>" + esc(s.nearClosed) + "</b> read within " + NEAR_CLOSE + " minutes of it, <b>" + esc(s.nearToward) + "%</b> moved toward the pick" + (s.nearClvProb != null ? " (<b>" + signed(s.nearClvProb) + "</b> points)" : "") : "; none read within " + NEAR_CLOSE + " minutes of it") : "") : "") + "</td></tr>";
     return "<p><b>" + esc(R.total) + "</b> prop pick" + (R.total === 1 ? "" : "s") + " settled since " + esc(R.since || "") + (R.open ? ", " + esc(R.open) + " open" : "") +
-      ": every prop where the site and a book were " + esc(R.minGap) + "+ points apart, at the book's line and the price on file when it was logged.</p><table>" +
+      ": every prop where the site and a book were " + esc(R.pickGap != null ? R.pickGap : R.minGap) + "+ points apart, at the book's line and the price on file when it was logged." + (R.test ? " Gaps of " + esc(R.minGap) + " to " + esc(R.pickGap) + " are logged as a test group and appear only in the gap table below." : "") + "</p><table>" +
       Object.keys(R.markets).map((k) => row(R.markets[k].label, R.markets[k])).join("") + (Object.keys(R.markets).length > 1 ? row("All props", R.all) : "") + "</table>" +
       /* Where the losses come from (2026-11-24): the same picks by the size of the gap and by whether the player's role had moved. */
       (R.gaps && Object.keys(R.gaps).length ? "<p>By the size of the gap:</p><table>" + Object.keys(R.gaps).map((k) => row({ "5-10": "5 to 10 points", "10-20": "10 to 20 points", "20+": "over 20 points" }[k] || k, R.gaps[k])).join("") + "</table>" : "") +
@@ -689,5 +724,5 @@
   }
 
   return { MARKETS, BOOKS, MIN_GAP, PICK_GAP, tierOf, weekOf, bestQuote, slate, ONE_SIDED_CUT, MAX_SHOWN_AGE, MAX_PICK_AGE, BIASED, NEAR_CLOSE, cutsOf, roleMoved, gapBucket, priceSide, decimal, noVig, normName, parseEvents, matchOffers, contextFor, siteChance, recentAt, quote, closeMove, grade, summarise,
-    slateOf, offersFor, priceText: price, BOOK_SHORT: { draftkings: "DK", fanduel: "FD" }, betLabel, legOf, trackOf, tonightHtml, rowTag, bookHtml, gameHtml, recordHtml };
+    slateOf, offersFor, priceText: price, BOOK_SHORT: { draftkings: "DK", fanduel: "FD" }, betLabel, legOf, trackOf, tonightHtml, rowTag, bookHtml, gameHtml, moneyHtml, recordHtml };
 });

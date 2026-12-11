@@ -1,0 +1,44 @@
+# BetHouse game-day clock.
+#
+# WHY A LONG JOB AND NOT A SCHEDULE. GitHub does not keep cron schedules on
+# this repository: props.yml asks for an hourly run on game days and got 30
+# runs in 14 days. So closing prices were read hours before a game and the
+# NFL board was a day old on a Sunday. A workflow started by
+# workflow_dispatch does start at once, so this one job keeps time itself
+# (clock.mjs) and dispatches the refresh workflows when they are due: a
+# prices read 6 to 25 minutes before every start, the NFL board every two
+# hours on a game day, the NBA board hourly.
+#
+# WHAT IT COSTS. One runner, asleep between five-minute ticks, only while a
+# game starts inside the next 14 hours. A job may run six hours; this one
+# hands over to a new run of itself after five and a quarter. It writes
+# nothing to the repository. The schedule below only has to succeed in
+# starting it a few times a day; a second clock that finds one running stops.
+#
+# TO STOP IT: disable this workflow in the Actions tab. Everything else
+# falls back to its own cron, as before.
+name: Game-day clock
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  # Starting the refresh workflows, and its own successor.
+  actions: write
+
+jobs:
+  clock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+      - name: Keep time
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node clock.mjs

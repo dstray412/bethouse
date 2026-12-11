@@ -613,10 +613,16 @@ export function gamePickSummary(dir) {
   const rows = [];
   for (const d of core.listDays(dir)) {
     for (const p of core.loadDay(dir, d).predictions) {
-      if (GAME_PROPS.has(p.prop) && p.actual != null) rows.push(p);
+      if (GAME_PROPS.has(p.prop) && p.actual != null) rows.push({ ...p, day: d });
     }
   }
-  if (!rows.length) return null;
+  return summarisePicks(rows);
+}
+
+/** The settled sides, a summary a kind, each with its weeks (`day` is the record file a row came from). Pure. */
+export function summarisePicks(rows) {
+  if (!rows || !rows.length) return null;
+  const r1 = (v) => Math.round(10 * v) / 10;
   const out = {};
   for (const prop of GAME_PROPS) {
     const r = rows.filter((p) => p.prop === prop);
@@ -624,6 +630,7 @@ export function gamePickSummary(dir) {
     const won = r.filter((p) => p.actual === 1).length;
     const withClv = r.filter((p) => p.clv != null);
     const se = Math.sqrt(0.25 / r.length);
+    const days = [...new Set(r.map((p) => p.day).filter(Boolean))].sort();
     out[prop] = {
       n: r.length, won, rate: Math.round((1000 * won) / r.length) / 10,
       // Two standard errors either side, so a hot week cannot be read as an edge.
@@ -633,6 +640,8 @@ export function gamePickSummary(dir) {
       movedToward: withClv.length ? Math.round((1000 * withClv.filter((p) => p.clv > 0).length) / withClv.length) / 10 : null,
       clvN: withClv.length,
       ...(pickReturn(r) || {}),
+      /* Week by week, for the record page's money table. */
+      ...(days.length ? { weeks: days.map((d) => { const w = r.filter((p) => p.day === d), ww = w.filter((p) => p.actual === 1).length; return { week: d, n: w.length, won: ww, rate: r1((100 * ww) / w.length), ...(pickReturn(w) || {}) }; }) } : {}),
     };
   }
   return out;

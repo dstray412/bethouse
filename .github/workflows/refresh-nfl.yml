@@ -22,6 +22,15 @@ name: Refresh NFL board
 on:
   schedule:
     - cron: "20 12 * * *" # daily, after Monday night games have settled
+    # Game days (2026-12-10): injury news lands through the morning and the
+    # inactives ninety minutes before a kickoff, and a board built at 12:20
+    # knows none of it. Sunday through the afternoon and evening windows,
+    # Thursday, Saturday and Monday ahead of the night game (01:15 UTC the
+    # next day). The cache is warm, so each run fetches only what finished.
+    # GitHub drops many scheduled runs; the game-day clock (clock.yml)
+    # dispatches this one every two hours on a game day as well.
+    - cron: "20 15,17,19,21,23 * * 0"
+    - cron: "20 18,22 * * 1,4,6"
   workflow_dispatch: {}
 
 permissions:

@@ -2116,6 +2116,9 @@ test("the football board's footer is one line with the graded count, the touchdo
 test("record.html: a section for the football league with its replay table and a live-record slot, the record file and the page script, no faces", () => {
   const m = markup("record.html"), s = src("record.html");
   for (const id of ["nfl", "nfl-live"]) assert.match(m, new RegExp('id="' + id + '"'), "no #" + id);
+  /* Money first, the checking behind a fold (2026-12-10): each league's money slot comes before its fold, and the replay table, the live calibration and the full book record sit inside it. */
+  for (const lg of ["nfl", "nba"]) assert.match(m, new RegExp('id="' + lg + '"[\\s\\S]*?id="' + lg + '-money"[\\s\\S]*?<details class="method"><summary>How it\'s checked</summary>[\\s\\S]*?Does it work\\?[\\s\\S]*?id="' + lg + '-live"[\\s\\S]*?id="' + lg + '-book"[\\s\\S]*?</details>'), lg + ": money is not first, or the checking is not folded");
+  assert.match(s, /BetHouseProps\.moneyHtml\(x\[1\] \|\| null, \{ sides:/, "the money table is not props.js's, or has no sides");
   /* A Brier figure on the touchdown row, whatever the last replay made it: the number moves with every re-run and is not this test's to pin. */
   assert.match(m, /Does it work\?[\s\S]*anytime touchdown<\/td><td>[^<]*<b>[^<]*<\/b>, Brier <b>0\.\d{4}<\/b>/, "the NFL replay table is not on the record page");
   assert.doesNotMatch(m, /College football|FBS|cfb/, "the college section is still on the record page");

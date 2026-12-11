@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+/*
+ * BetHouse — clock.mjs
+ * The game-day clock: one long job that keeps time and starts the
+ * refresh workflows when they are due.
+ *
+ *   node clock.mjs            run the loop (in .github/workflows/clock.yml)
+ *   node clock.mjs --dry      print what it would start now, and stop
+ *
+ * WHY THIS EXISTS
+ * ---------------
+ * The refresh workflows are on cron schedules, and GitHub does not keep
+ * them: props.yml asks for a run an hour on game days and got 30 runs in
+ * 14 days (2026-11-27 to 12-10), two to five a day at times nobody
+ * chose. So the "close" on a pick was a price from two hours out at the
+ * median, no NFL close was ever read within 30 minutes of a kickoff, and
+ * the NFL board was a day old on a Sunday. A schedule cannot be made
+ * reliable from inside a schedule. A job that is already running can
+ * keep time itself, and a workflow started by workflow_dispatch starts
+ * within seconds. So this is the one thing a schedule has to manage to
+ * start, a few times a day; from then on it sleeps, wakes every five
+ * minutes, and dispatches.
+ *
+ * THE RULES (plan, pure and tested)
+ *   1. A closing read: with a start 6 to 25 minutes away and no prices
+ *      read for that league in the last 15 minutes, read them
+ *      (props.yml). The record counts a close as a closing line only
+ *      when it was read within 30 minutes of the start (props.js
+ *      NEAR_CLOSE).
+ *   2. A board on a game day: with a start inside 8 hours, the NFL board
+ *      is rebuilt when it is two hours old and the NBA's when it is an
+ *      hour old; never with a start inside 40 minutes, so a rebuild is
+ *      not in the queue when the closing read is due.
+ *   3. Prices on a game day: once an hour, and never inside 12 minutes
+ *      of a board dispatch: a pick is only logged from prices read after
+ *      the board they are compared with (track-props.mjs). The NBA's
+ *      board workflow reads its own prices, so for the NBA rule 2 covers
+ *      this one.
+ *   4. One dispatch a tick, a close first. The refresh workflows share
+ *      one concurrency group, which keeps one waiting run: two started
+ *      together would drop one.
+ *   5. Nothing starting inside 14 hours: stop, and start no successor.
+ *      The next scheduled tick that GitHub does run starts a new clock.
+ *
+ * A job may run six hours. This one stops after five and a quarter and,
+ * if rule 5 says there is still something ahead, dispatches itself.
+ * It commits nothing and fetches nothing: it reads the two board files
+ * in the checkout (pulled each tick) for the start times.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const DIR = path.dirname(fileURLToPath(import.meta.url));
+const MIN = 60e3, HOUR = 60 * MIN;
+/* Minutes. A choice, each with its reason in the header. */
+export const CLOCK = { tick: 5, closeFrom: 25, closeTo: 6, closeGap: 15, gameDay: 8 * 60, nflBoard: 120, nbaBoard: 60, boardQuiet: 40, props: 60, afterBoard: 12, horizon: 14 * 60, life: 315 };
+
+/** The starts still ahead on a board file, as times. */
+export function startsOf(D, now) {
+  return ((D && D.games) || []).filter((g) => g && !g.completed).map((g) => Date.parse(g.date)).filter((t) => Number.isFinite(t) && t > now).sort((a, b) => a - b);
+}
+
+/**
+ * What to start now. `starts` is each league's starts still ahead;
+ * `last` is when each kind of run was last dispatched (0 for never).
+ * Returns at most one dispatch, and whether anything is near enough to
+ * keep the clock alive. Pure.
+ */
+export function plan(now, starts, last) {
+  const mins = (t) => (t - now) / MIN, since = (t) => (now - (t || 0)) / MIN;
+  const leagues = [
+    { id: "nfl", board: "refresh-nfl.yml", every: CLOCK.nflBoard, ownProps: false },
+    { id: "nba", board: "refresh-nba.yml", every: CLOCK.nbaBoard, ownProps: true },
+  ];
+  const all = leagues.flatMap((l) => starts[l.id] || []);
+  const alive = all.some((t) => mins(t) > 0 && mins(t) <= CLOCK.horizon);
+  const closing = (l) => (starts[l.id] || []).some((t) => mins(t) >= CLOCK.closeTo && mins(t) <= CLOCK.closeFrom);
+  const anyClosing = all.some((t) => mins(t) > 0 && mins(t) <= CLOCK.boardQuiet);
+  const gameDay = (l) => (starts[l.id] || []).some((t) => mins(t) > 0 && mins(t) <= CLOCK.gameDay);
+  for (const l of leagues) {
+    /* The NBA's board run reads prices too, so either counts as its last read. */
+    const read = Math.max(last[l.id + "Props"] || 0, l.ownProps ? last[l.id + "Board"] || 0 : 0);
+    if (closing(l) && since(read) >= CLOCK.closeGap) return { alive, dispatch: [{ workflow: "props.yml", league: l.id, why: "close" }] };
+  }
+  for (const l of leagues) {
+    if (gameDay(l) && !anyClosing && since(last[l.id + "Board"]) >= l.every) return { alive, dispatch: [{ workflow: l.board, league: l.id, why: "board" }] };
+  }
+  for (const l of leagues) {
+    if (l.ownProps || !gameDay(l)) continue;
+    if (since(last[l.id + "Props"]) >= CLOCK.props && since(last[l.id + "Board"]) >= CLOCK.afterBoard) return { alive, dispatch: [{ workflow: "props.yml", league: l.id, why: "hourly" }] };
+  }
+  return { alive, dispatch: [] };
+}
+
+function readGlobal(file, name) {
+  const f = path.join(DIR, file);
+  if (!fs.existsSync(f)) return null;
+  const w = {};
+  try { new Function("window", fs.readFileSync(f, "utf8"))(w); } catch { return null; }
+  return w[name] || null;
+}
+const boards = (now) => ({ nfl: startsOf(readGlobal("nfl-data.js", "BetHouseNFLData"), now), nba: startsOf(readGlobal("nba-data.js", "BetHouseNBAData"), now) });
+const sh = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function main() {
+  const dry = process.argv.includes("--dry");
+  const began = Date.now();
+  /* Never dispatched by this run: a board the file says is fresh needs no rebuild, so the files' own stamps seed the state. */
+  const stamp = (file, name) => { const D = readGlobal(file, name); const t = D ? Date.parse(D.generated || D.fetched) : NaN; return Number.isFinite(t) ? t : 0; };
+  const last = { nflBoard: stamp("nfl-data.js", "BetHouseNFLData"), nbaBoard: stamp("nba-data.js", "BetHouseNBAData"), nflProps: stamp("nfl-props.js", "BetHouseNFLProps"), nbaProps: stamp("nba-props.js", "BetHouseNBAProps") };
+  if (dry) { console.log(JSON.stringify(plan(began, boards(began), last))); return; }
+  /* One clock at a time. Another run of this workflow that began inside a clock's lifetime is that clock; this one is not needed. */
+  try {
+    const runs = JSON.parse(sh("gh", ["run", "list", "--workflow", "clock.yml", "--status", "in_progress", "--json", "databaseId,createdAt"]));
+    const other = runs.find((r) => String(r.databaseId) !== String(process.env.GITHUB_RUN_ID) && began - Date.parse(r.createdAt) < CLOCK.life * MIN);
+    if (other) { console.log(`another clock is running (run ${other.databaseId}); stopping.`); return; }
+  } catch (e) { console.log(`could not list runs (${String(e.message).split("\n")[0]}); carrying on.`); }
+  for (;;) {
+    const now = Date.now();
+    try { sh("git", ["pull", "--quiet", "--ff-only", "origin", "main"]); } catch { /* a missed pull is a tick on slightly old start times */ }
+    const p = plan(now, boards(now), last);
+    for (const d of p.dispatch) {
+      const args = ["workflow", "run", d.workflow].concat(d.workflow === "props.yml" ? ["-f", `league=${d.league}`] : []);
+      try { sh("gh", args); console.log(`${new Date(now).toISOString()} started ${d.workflow} (${d.league}, ${d.why})`); }
+      catch (e) { console.log(`${new Date(now).toISOString()} could not start ${d.workflow}: ${String(e.message).split("\n")[0]}`); }
+      /* Marked even when the dispatch failed: a workflow that will not start is not retried every five minutes. */
+      last[d.league + (d.workflow === "props.yml" ? "Props" : "Board")] = now;
+    }
+    if (!p.alive) { console.log("nothing starts inside the horizon; stopping."); return; }
+    if (now - began >= CLOCK.life * MIN) {
+      try { sh("gh", ["workflow", "run", "clock.yml"]); console.log("handing over to a new clock."); } catch (e) { console.log(`could not hand over: ${String(e.message).split("\n")[0]}`); }
+      return;
+    }
+    await sleep(CLOCK.tick * MIN);
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => { console.error(e.message); process.exit(1); });
+}

@@ -645,3 +645,20 @@ test("snapshot stamps each prediction with the model era it was made in; a day f
   assert.deepEqual(td(2).model, { tdDecay: 1, tdRz: 0, tdScript: 0 }, "a row keeps the era that made it when a later build re-runs");
   assert.deepEqual(td(3).model, { tdDecay: 0.97, tdRz: 0, tdScript: 0 }, "a new row carries the era that made it");
 });
+
+/* Week by week (2026-12-10): the record page puts money first, a row a week. Oracle: pickReturn's own arithmetic on each week's rows. */
+import { summarisePicks } from "./track-football.mjs";
+test("summarisePicks: each kind of side with its weeks, a week the day its record file is named for, the return over the priced picks only", () => {
+  const rows = [
+    { prop: "spread", actual: 1, price: -110, day: "2026-11-26" }, { prop: "spread", actual: 0, price: -110, day: "2026-11-26" },
+    { prop: "spread", actual: 1, price: 100, day: "2026-12-04" }, { prop: "spread", actual: 1, day: "2026-12-04" },
+    { prop: "total", actual: 0, price: -110, day: "2026-12-04" },
+  ];
+  const out = summarisePicks(rows);
+  assert.equal(out.spread.n, 4); assert.equal(out.spread.won, 3);
+  assert.deepEqual(out.spread.weeks, [
+    { week: "2026-11-26", n: 2, won: 1, rate: 50, roi: -4.5, roiN: 2 },
+    { week: "2026-12-04", n: 2, won: 2, rate: 100, roi: 100, roiN: 1 }]);
+  assert.deepEqual(out.total.weeks, [{ week: "2026-12-04", n: 1, won: 0, rate: 0, roi: -100, roiN: 1 }]);
+  assert.equal(summarisePicks([]), null);
+});

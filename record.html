@@ -17,10 +17,7 @@
   </div>
 </header>
 
-<div class="note">Every number the boards print, graded two ways. The <b>replay</b> runs the model over past
-seasons a game at a time, each game predicted only from games already played. The <b>live record</b> grades
-what each board actually published before kickoff, once the games are final. The replay says whether the
-method works; the live record says whether this board does.</div>
+<div class="note">What the picks have made or lost, sport by sport, week by week. How the model itself is checked sits under each table.</div>
 
 <!-- The replay tables are static: they change only when a backtest is
      re-run (node backtest-nfl.mjs, node backtest-nba.mjs), and the
@@ -29,6 +26,9 @@ method works; the live record says whether this board does.</div>
 <section class="rec" id="nfl">
   <h2 class="gtitle">NFL</h2>
   <div class="recbody">
+<div id="nfl-money"></div>
+<details class="method"><summary>How it's checked</summary><div class="checked">
+<p>Two checks. The <b>replay</b> runs the model over past seasons a game at a time, each game predicted only from games already played: it says whether the method works. The <b>live record</b> grades what the board actually published before the start, once the games are final: it says whether this board does. Bias is predicted minus actual, in percentage points; the accuracy score (Brier) is lower when better, and the figure it is set against is what guessing the base rate every time would score.</p>
 <p><strong>Does it work?</strong> 2023 to 2026 so far, replayed a game at a time, each game predicted only from games already played:</p>
 
 <table>
@@ -45,6 +45,7 @@ method works; the live record says whether this board does.</div>
 <p>The player props are calibrated on the whole and worth reading; every prop moves a few points between seasons, so hold a single week loosely. The game lines are not: the NFL closing number is very good, and two seasons is not enough games to prove otherwise either way. Re-check with <code>node backtest-nfl.mjs</code>.</p>
 <div id="nfl-live"></div>
 <div id="nfl-book"></div>
+</div></details>
   </div>
 </section>
 
@@ -53,6 +54,9 @@ method works; the live record says whether this board does.</div>
 <section class="rec" id="nba">
   <h2 class="gtitle">NBA</h2>
   <div class="recbody">
+<div id="nba-money"></div>
+<details class="method"><summary>How it's checked</summary><div class="checked">
+<p>Two checks. The <b>replay</b> runs the model over past seasons a game at a time, each game predicted only from games already played: it says whether the method works. The <b>live record</b> grades what the board actually published before the start, once the games are final: it says whether this board does. Bias is predicted minus actual, in percentage points; the accuracy score (Brier) is lower when better, and the figure it is set against is what guessing the base rate every time would score.</p>
 <p><strong>Does it work?</strong> A season and a month replayed a night at a time, each night predicted only from games already played, on games no constant was chosen on. Each player is graded at five lines around his projection:</p>
 
 <table>
@@ -66,6 +70,7 @@ method works; the live record says whether this board does.</div>
 <p>All five are calibrated to within a point on games the model had not seen, and a little timid at both ends: a chance it calls 83% hit 85%, one it calls 8% hit 6%. Threes are the hardest to call and beat the base rate by the least. Three things this replay cannot see: a player it graded is one who played, so a late scratch is a void bet and not a miss; a teammate ruled out moves nobody's number yet (no dated injury history to measure it on); and nothing here is compared with a book's line, so calibrated is not the same as profitable. Re-check with <code>node backtest-nba.mjs --from 2026 --ladder</code>.</p>
 <div id="nba-live"></div>
 <div id="nba-book"></div>
+</div></details>
   </div>
 </section>
 
@@ -86,9 +91,15 @@ if (window.BetHouseRecordPage) BetHouseRecordPage.render(document, {
   nfl: window.BETHOUSE_NFL_RECORD || null,
   nba: window.BETHOUSE_NBA_RECORD || null
 }, { nba: { unit: 'night', before: 'tip-off' } });
-[['nfl-book', window.BetHouseNFLPropsRecord], ['nba-book', window.BetHouseNBAPropsRecord]].forEach(function (x) {
-  var el = document.getElementById(x[0]), html = window.BetHouseProps ? BetHouseProps.recordHtml(x[1] || null) : '';
-  if (el && html) el.innerHTML = '<p><strong>Prop picks at a book\'s price.</strong></p>' + html;
+var RECS = { nfl: window.BETHOUSE_NFL_RECORD || null, nba: window.BETHOUSE_NBA_RECORD || null };
+[['nfl', window.BetHouseNFLPropsRecord], ['nba', window.BetHouseNBAPropsRecord]].forEach(function (x) {
+  if (!window.BetHouseProps) return;
+  var money = document.getElementById(x[0] + '-money'), el = document.getElementById(x[0] + '-book');
+  /* Money first: the picks, week by week, with the league's spread and total picks where it has them. */
+  var mh = BetHouseProps.moneyHtml(x[1] || null, { sides: RECS[x[0]] && RECS[x[0]].picks || null });
+  if (money) money.innerHTML = mh || '<p>No pick has settled yet.</p>';
+  var html = BetHouseProps.recordHtml(x[1] || null);
+  if (el && html) el.innerHTML = '<p><strong>Prop picks at a book\'s price, in full.</strong></p>' + html;
 });
 </script>
 <script src="nav.js"></script>
