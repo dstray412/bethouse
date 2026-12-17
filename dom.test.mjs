@@ -2886,3 +2886,21 @@ test("the NBA board prices off packed pools, off a file from before the packing,
   assert.match(old.app.innerHTML, /newer data file than model script/);
   assert.match(old.app.innerHTML, /hard refresh/i);
 });
+
+/* ------------------------------------------------------------------ *
+ * A refresh job builds on the branch as it is when the job starts
+ * (2026-12-17). Oracle: the bug report, run 50187117097. A props run and
+ * an NBA run were queued ten seconds apart on the same commit; the
+ * "refresh" group made the second wait, but checkout without a ref takes
+ * the commit the run was queued on, so it rebuilt nba-props.js on the
+ * tree from before the first one pushed and its rebase conflicted. The
+ * same on 2026-12-12 and 2026-12-13.
+ * ------------------------------------------------------------------ */
+test("every workflow that pushes checks out the branch tip, not the commit it was queued on", () => {
+  const dir = ".github/workflows";
+  const pushers = readdirSync(resolve(DIR, dir)).filter((f) => /^\s+git push\s*$/m.test(src(`${dir}/${f}`)));
+  assert.ok(pushers.length >= 4, `expected the refresh workflows, found ${pushers.join(", ")}`);
+  for (const f of pushers) {
+    assert.match(src(`${dir}/${f}`), /- uses: actions\/checkout@v\d+\n(\s+#.*\n)*\s+with:\n\s+ref: main\n/, `${f} builds on the commit it was queued on`);
+  }
+});

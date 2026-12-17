@@ -2303,6 +2303,13 @@ All in `tasks/lessons.md`, which is the real list. The ones that bite hardest:
   check first.
 - CI does **not** gate main via branch protection; the refresh workflows commit
   straight to it and Pages serves the branch.
+- The four workflows that push (`refresh`, `refresh-nfl`, `refresh-nba`,
+  `props`) check out `ref: main`, since 2026-12-17. Without it a run that
+  waited in the `refresh` group built on the commit it was queued on, and its
+  rebase conflicted on the files the run ahead of it had just pushed
+  (`nba-props.js`, `nba-props-record/`): 2026-12-12, -13 and -17. Re-running a
+  failed run from the Actions tab still reuses the old commit; start a new one.
+  `dom.test.mjs` checks every workflow that pushes.
 - One college game per fetch fails with a warning (`WARNING: 1 games failed to
   fetch`). It has not been identified; it is one game in 1,790.
 

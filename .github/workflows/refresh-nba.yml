@@ -45,6 +45,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        # The branch as it stands when the job STARTS. Without a ref, checkout
+        # takes the commit the run was queued on, so a job that waited in the
+        # "refresh" group behind another builds on the tree from before that
+        # one pushed, and its rebase conflicts on the files both wrote.
+        with:
+          ref: main
       - uses: actions/setup-node@v7
         with:
           node-version: "20"
