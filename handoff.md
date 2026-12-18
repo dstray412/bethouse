@@ -38,6 +38,24 @@ calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
+## 2026-12-17: Tonight's picks says why a league is missing; a tighter phone layout
+
+**What.** From the Trading bot's review in Slack (#sports-betting). (1) A
+league with a board but no rows now gets a muted line above the list
+(`.picks .quiet`), e.g. "NBA: the books had no NBA player lines up when
+prices were read 3 hours ago". The reasons moved into `props.js quietWhy`
+(one copy; the empty-list message uses it too), and an empty price file
+(`count: 0`, `offers: {}`) is no longer reported as "nothing clears 10
+points". (2) On a phone, `.tonight` rules compact the tile, the intro
+prose and the control bar, and unpin the bar: the first pick's top moved
+from 681px to 619px of an 844px screen, and the whole first pick now shows.
+
+**State.** Tests first: `props.test.mjs` (quietWhy) and `dom.test.mjs`
+(the page asks props.js, keeps no copy). Full suite green.
+
+**Not done.** Trading's half: search, filters by game or prop, and EV on
+each row. The "1 league" tile is unchanged; the note explains it.
+
 ## 2026-12-11: points + rebounds and points + assists on the NBA board
 
 **What.** Two more NBA props, `pr` and `pa` (`nba.js` STATS), asked for by

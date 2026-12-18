@@ -952,3 +952,24 @@ test("plan: a league in season whose board lists no game still to start gets its
   assert.deepEqual(p.dispatch, [], "a league out of season is rebuilt for nothing");
   assert.deepEqual(plan(now, { nfl: [], nba: [] }, last).dispatch, [], "with no calendar given nothing is assumed to be in season");
 });
+
+/* quietWhy: why a league has no rows on Tonight's picks. Oracle: the
+ * empty-list reasons index.html already printed (the first four and the
+ * last are those rules, moved), plus the case the owner's bot found on
+ * 2026-12-17: a price file read for tonight with no lines in it at all,
+ * which the old rules called "nothing clears the bar". */
+test("quietWhy: a league with no rows says why, and an empty price file is not 'nothing clears the bar'", () => {
+  const now = Date.parse("2026-12-18T03:10:00Z");
+  const ago = () => "1 hours ago";
+  const data = { date: "2026-12-17" };
+  const props = (o) => ({ fetched: "2026-12-18T02:09:57Z", slate: "2026-12-17", count: 1, offers: { 1: {} }, ...o });
+  const why = (L) => P.quietWhy({ id: "NBA", ...L }, now, ago);
+  assert.match(why({}), /^NBA: no board on file/);
+  assert.match(why({ data }), /no sportsbook prices on file/);
+  assert.match(why({ data, props: props({ slate: "2026-12-16" }) }), /another slate/);
+  assert.match(why({ data, props: props({ fetched: "2026-12-17T00:00:00Z" }) }), /too old to show/);
+  const empty = why({ data, props: props({ count: 0, offers: {} }) });
+  assert.doesNotMatch(empty, /clears/, "an empty file is not a bar nobody cleared");
+  assert.match(empty, /no NBA player lines/);
+  assert.match(why({ data, props: props() }), /nothing left to play clears 10 points/);
+});
