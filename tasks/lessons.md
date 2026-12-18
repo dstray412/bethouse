@@ -720,6 +720,13 @@ that the model it got has what it needs, and say "reload" when it does
 not. A silent failure on a cache mix reads as a broken feature; a
 one-line message reads as a stale tab.
 
+**2026-12-18, the stylesheet too.** The Tonight redesign went live and the
+owner saw bare, unstyled parlay and player cards: new page and scripts, old
+`board.css` from the same ten-minute cache. The rule above covers the
+stylesheet: a page whose new markup needs new CSS probes for a rule it
+added (index.html gives a hidden `.slipcard` and reads its radius) and says
+reload when the probe comes back unstyled.
+
 ## One pool for every level prices the tails off the wrong player
 
 2026-09-21. The yards model read every player's over off one pool of
