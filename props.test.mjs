@@ -973,3 +973,24 @@ test("quietWhy: a league with no rows says why, and an empty price file is not '
   assert.match(empty, /no NBA player lines/);
   assert.match(why({ data, props: props() }), /nothing left to play clears 10 points/);
 });
+
+/* 2026-12-18: at 20:02 UTC a runner could not reach github.com for a minute.
+ * The NBA refresh had pushed, but the Pages deploy of that push failed at its
+ * checkout, so the live site stayed an hour behind until the deploy was
+ * re-run by hand. Oracle: that incident. The clock re-runs the newest Pages
+ * deploy when it failed, a couple of times, and leaves a deploy that keeps
+ * failing to a person. Only the newest counts: a later deploy carries
+ * everything an earlier failed one would have. */
+import { redeploy } from "./clock.mjs";
+test("redeploy: the newest Pages deploy that failed is re-run, up to three attempts; a newer deploy or one still running is left alone", () => {
+  const P = "pages build and deployment";
+  const run = (id, o) => Object.assign({ databaseId: id, name: P, status: "completed", conclusion: "success", attempt: 1 }, o);
+  const other = { databaseId: 9, name: "Refresh NBA board", status: "completed", conclusion: "failure", attempt: 1 };
+  assert.equal(redeploy([other, run(8, { conclusion: "failure" }), run(7)]), 8, "the newest deploy failed: re-run it");
+  assert.equal(redeploy([run(8, { conclusion: "failure", attempt: 2 })]), 8);
+  assert.equal(redeploy([run(8, { conclusion: "failure", attempt: 3 })]), null, "three tries: a person looks");
+  assert.equal(redeploy([run(8), run(7, { conclusion: "failure" })]), null, "a newer deploy went out");
+  assert.equal(redeploy([run(8, { status: "in_progress", conclusion: "" })]), null);
+  assert.equal(redeploy([other]), null, "a failed refresh is not a deploy");
+  assert.equal(redeploy([]), null); assert.equal(redeploy(null), null);
+});

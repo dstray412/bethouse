@@ -8,6 +8,8 @@
 # (clock.mjs) and dispatches the refresh workflows when they are due: a
 # prices read 6 to 25 minutes before every start, the NFL board every two
 # hours on a game day, the NBA board hourly.
+# It also re-runs the newest Pages deploy when that failed (a runner that
+# could not reach github.com, 2026-12-18), up to three attempts.
 #
 # WHAT IT COSTS. One runner, asleep between five-minute ticks, only while a
 # game starts inside the next 14 hours. A job may run six hours; this one

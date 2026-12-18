@@ -38,6 +38,21 @@ calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
+## 2026-12-18: A failed Pages deploy is re-run by the clock
+
+**What happened.** At 20:02 UTC GitHub's runners could not reach github.com
+for about a minute. The scheduled NBA refresh failed at checkout (harmless:
+the clock's dispatched refresh a minute earlier had already pushed), and the
+Pages deploy of that push failed at checkout too, so the live site stayed on
+the 19:02 data. Re-ran the deploy by hand; it went out.
+
+**Fix.** `clock.mjs redeploy`: each tick, the clock looks at the newest
+"pages build and deployment" run and re-runs it if it failed, up to three
+attempts (a deploy that keeps failing is a person's). Test in
+`props.test.mjs`. Limits: the clock only runs on game days, and a refresh
+that fails at checkout is not retried; the next hourly run covers it.
+The re-run path is untested live until GitHub next drops a deploy.
+
 ## 2026-12-18: Emerald and gold palette
 
 **What.** The owner picked the Trading bot's palette #2 (emerald and gold,
