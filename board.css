@@ -17,7 +17,7 @@
  * the drawer. Mobile at 760px; touch targets under (pointer:coarse).
  */
 html{color-scheme:dark}
-:root{--bg:#0A0B0F; --surface:#13151B; --surface2:#1B1E26; --line:rgba(255,255,255,0.08); --rule:rgba(255,255,255,0.18); --text:#F4F5F7; --muted:#9AA0AC; --muted-dim:#7C8594; --accent:#5B8CFF; --ink:#0A0B0F; --warn:#F5B942; --bad:#FB6B7E; --good:#34D399; --display:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif; --label:'Archivo','Archivo Narrow',ui-sans-serif,system-ui,sans-serif; --mono:'Martian Mono',ui-monospace,'SF Mono',Menlo,monospace; --body:'Source Sans 3',ui-sans-serif,system-ui,-apple-system,sans-serif; --r-btn:10px; --r-panel:14px;}
+:root{--bg:#0B0E11; --surface:#13181E; --surface2:#1B222A; --line:rgba(255,255,255,0.11); --rule:rgba(255,255,255,0.20); --text:#F4F5F7; --muted:#9AA0AC; --muted-dim:#7C8594; --accent:#22C55E; --ink:#061C10; --warn:#F5B942; --bad:#FB6B7E; --good:#34D399; --display:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif; --label:'Archivo','Archivo Narrow',ui-sans-serif,system-ui,sans-serif; --mono:'Martian Mono',ui-monospace,'SF Mono',Menlo,monospace; --body:'Source Sans 3',ui-sans-serif,system-ui,-apple-system,sans-serif; --r-btn:10px; --r-panel:14px;}
 *{box-sizing:border-box}
 /* The `hidden` attribute must actually hide. A class that sets
    `display` (.ctl and .controls both set display:flex) beats the UA
@@ -35,13 +35,13 @@ body{background:var(--bg);color:var(--text);font:16px/1.5 var(--body);-webkit-fo
 header{display:flex;align-items:flex-end;gap:14px 16px;flex-wrap:wrap;margin-bottom:16px}
 header>.ctl{order:2;flex:1 1 100%}
 .brand{flex:1 1 auto;min-width:200px}
-.logo{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:.06em;color:var(--accent);margin:0;font-variation-settings:'opsz' 96}
+.logo{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:.06em;color:var(--text);margin:0;font-variation-settings:'opsz' 96}
 .tagline{font-family:var(--label);font-size:13px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-top:4px}
 /* The stat tile: only numbers the page already has (players projected, the
    build time, predictions graded). A missing number is a missing cell,
    never a dash. */
 .tile{display:flex;gap:22px;margin-left:auto;text-align:center;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--surface);padding:12px 18px}
-.tile b{display:block;font-family:var(--mono);font-size:28px;font-weight:600;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.tile b{display:block;font-family:var(--mono);font-size:28px;font-weight:600;line-height:1;color:var(--good);font-variant-numeric:tabular-nums}
 .tile span{display:block;font-family:var(--label);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:5px}
 /* Every caps label is Archivo at its condensed width; the axis is in the file for this. */
 .tagline,.navlink,.ctl>label,.tile span,.thead span,.muhead,.slip h3,.banner h3,.mfam .fh,.tag,.chip,.settled,.bet .out,.leg-line .out,.retro,.more,.glog tr:first-child td{font-stretch:100%}
@@ -49,6 +49,7 @@ header>.ctl{order:2;flex:1 1 100%}
    166 characters; 56ch is about 72 real characters, which reads. */
 .note{color:var(--muted);font-size:16px;line-height:1.65;margin:0 2px 14px;max-width:56ch}
 .note b{color:var(--text);font-weight:600}
+.note a{color:var(--good)}
 .note details{margin-top:4px}
 .note summary{cursor:pointer;color:var(--text);font-size:14px;list-style-position:inside;text-decoration:underline;text-decoration-color:var(--rule)}
 .note details p{margin:6px 0 0}
@@ -811,16 +812,16 @@ table.money tr.wk td b{color:var(--text);font-weight:600}
 .tonight .sub{color:var(--muted);font-size:15px;margin:0 0 14px;max-width:72ch;line-height:1.5}
 .tonight .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .tonight .slipcard{border:1px solid var(--line);border-radius:var(--r-panel);background:var(--surface);padding:16px 16px 14px;display:flex;flex-direction:column}
-.tonight .slipcard.best{border-color:var(--accent)}
+.tonight .slipcard.best{border-color:var(--warn)}
 .tonight .slipcard .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .tonight .slipcard .name{font-family:var(--label);font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.tonight .badge{font-family:var(--label);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:var(--accent);border-radius:999px;padding:3px 8px}
+.tonight .badge{font-family:var(--label);font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--bg);background:var(--warn);border-radius:999px;padding:3px 8px}
 .tonight .leg{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .tonight .leg .face{width:40px;height:40px}
 .tonight .leg b{display:block;font-size:16px;font-weight:600}
 .tonight .leg .bet{display:block;font-size:14.5px;margin-top:1px}
 .tonight .leg small{display:block;color:var(--muted);font-size:13px;line-height:1.4;margin-top:3px}
-.tonight .leg .pct{font-family:var(--mono);font-size:20px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.tonight .leg .pct{font-family:var(--mono);font-size:20px;font-weight:600;color:var(--good);font-variant-numeric:tabular-nums}
 .tonight .cfoot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tonight .cfoot .all{display:flex;align-items:baseline;gap:8px}
 .tonight .cfoot .all b{font-family:var(--mono);font-size:26px;font-weight:600}
@@ -844,7 +845,7 @@ table.money tr.wk td b{color:var(--text);font-weight:600}
 .tonight .pc .meta{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13.5px;margin-top:4px;flex-wrap:wrap}
 .tonight .pc .meta img{width:18px;height:18px;background:#E9EBF0;border-radius:50%;padding:2px;box-sizing:content-box}
 .tonight .pc .chance{text-align:right;min-width:92px}
-.tonight .pc .chance b{display:block;font-family:var(--mono);font-size:30px;font-weight:600;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.tonight .pc .chance b{display:block;font-family:var(--mono);font-size:30px;font-weight:600;line-height:1;color:var(--good);font-variant-numeric:tabular-nums}
 .tonight .pc .chance span{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
 .tonight .pc .acts{display:flex;gap:6px}
 .tonight .pc .acts button,.tonight .others button{font:inherit;font-size:13px;font-weight:600;border-radius:var(--r-btn);padding:7px 11px;cursor:pointer;border:1px solid var(--line);background:var(--surface2);color:var(--text);white-space:nowrap}
@@ -854,7 +855,7 @@ table.money tr.wk td b{color:var(--text);font-weight:600}
 .tonight .more summary{cursor:pointer;color:var(--muted);font-size:13.5px;font-weight:600;list-style-position:inside}
 .tonight .others{list-style:none;margin:6px 0 0;padding:0}
 .tonight .others li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
-.tonight .others li .oc{font-family:var(--mono);color:var(--accent);margin-left:auto}
+.tonight .others li .oc{font-family:var(--mono);color:var(--good);margin-left:auto}
 .tonight .showmore{display:block;margin:14px auto 0}
 .tonight .empty2{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r-panel)}
 .tonight .picks .quiet{padding:0 0 12px}
