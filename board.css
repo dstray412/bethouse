@@ -869,3 +869,4 @@ table.money tr.wk td b{color:var(--text);font-weight:600}
   .tonight .tools .sortseg{margin-left:0;width:100%}
   .tonight .tools select{flex:1 1 45%}
 }
+.stale{border:1px solid var(--warn);border-radius:var(--r-btn);color:var(--text);background:var(--surface);padding:10px 14px;margin:0 0 14px;font-size:15px}

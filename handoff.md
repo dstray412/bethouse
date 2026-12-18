@@ -38,6 +38,16 @@ calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
+## 2026-12-18: Tonight says reload when the browser kept an old board.css
+
+**What.** Right after the redesign deployed, the owner's browser showed the
+new page with the old stylesheet (host cache, ten minutes), so the cards
+were bare text. `index.html` now probes a hidden `.slipcard` at mount and,
+if it has no radius, puts a `.stale` line above the list asking for a hard
+reload. Test in `dom.test.mjs`; lesson added under "Three cached files".
+Checked in a browser with the real old `board.css` served: the line shows;
+with the current one it does not.
+
 ## 2026-12-18: Tonight's picks redesigned around hit chance, with suggested parlays
 
 **What.** Built by the Trading bot (Grok) from its mockup, which the owner

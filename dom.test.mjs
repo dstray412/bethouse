@@ -2916,3 +2916,16 @@ test("index.html: a league with no rows says why beside the list, from props.js 
   assert.doesNotMatch(html, /nothing left to play clears/, "the page keeps its own copy of the reasons");
   assert.match(html, /class="quiet"/, "no note for a quiet league beside the rows");
 });
+
+/* 2026-12-18: the redesign went live and the owner's browser had the new
+ * page and scripts with the old board.css from the host's ten-minute cache,
+ * so the parlay cards and player cards showed as bare text. Oracle: the
+ * lessons.md rule "Three cached files are one page only by luck": a page
+ * built from several files checks at mount that what it got has what it
+ * needs, and says reload. The stylesheet is one of those files. */
+test("index.html: an old board.css under the new page is caught at mount and told to reload", () => {
+  const html = src("index.html");
+  assert.match(html, /getComputedStyle\(/, "the page never checks that the stylesheet it got has the redesign's rules");
+  assert.match(html, /class="stale"/, "no reload line for an old stylesheet");
+  assert.match(src("board.css"), /\.stale\{/, "the reload line has no style");
+});

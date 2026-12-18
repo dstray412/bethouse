@@ -273,6 +273,15 @@
     app.innerHTML='<div class="empty"><div class="big">The list could not be built</div><div>Reload the page; a hard refresh (Cmd/Ctrl+Shift+R) clears an old script.</div></div>';
     if(window.console&&console.error) console.error(err);
   }
+  /* An old board.css from the host's cache under this page leaves the cards as bare text (2026-12-18). The
+     redesign's .slipcard rule gives a probe a panel radius; an older stylesheet gives it none, so say reload. */
+  (function(){
+    var probe=document.createElement('div'); probe.className='slipcard'; probe.style.position='absolute'; probe.style.visibility='hidden';
+    app.appendChild(probe);
+    var fresh=parseFloat(getComputedStyle(probe).borderTopLeftRadius)>0;
+    app.removeChild(probe);
+    if(!fresh) app.insertAdjacentHTML('beforebegin','<p class="stale">This page was updated and your browser kept an older style file. Reload (Cmd/Ctrl+Shift+R) to see it as built.</p>');
+  })();
 })();
 </script>
 <script src="nav.js"></script>
