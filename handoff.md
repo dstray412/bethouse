@@ -38,6 +38,18 @@ calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
+## 2026-12-18: Emerald and gold palette
+
+**What.** The owner picked the Trading bot's palette #2 (emerald and gold,
+white logo) in Slack. Applied by hand from its diff, which was against the
+pre-review redesign: tokens in `board.css` (accent #22C55E, ink #061C10,
+cooler ground and panels, hairlines 11%/20%), the logo in text white, the
+stat tile, Tonight's hit chances and the home's links in `success`, and
+`warning` gold only on the "Most likely" slip's border and badge (no glow,
+per DESIGN.md). DESIGN.md's tokens, prose and decisions log updated.
+Site-wide, since the accent is one token: every page's pressed controls
+and headline figures are now green.
+
 ## 2026-12-18: Tonight says reload when the browser kept an old board.css
 
 **What.** Right after the redesign deployed, the owner's browser showed the
