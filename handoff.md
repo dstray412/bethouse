@@ -38,6 +38,29 @@ calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
+## 2026-12-18: Tonight's picks redesigned around hit chance, with suggested parlays
+
+**What.** Built by the Trading bot (Grok) from its mockup, which the owner
+approved in Slack; reviewed and adjusted here. `index.html` now leads with
+up to three suggested NFL parlays (legs at 70–80%, no touchdowns, one leg a
+player and a game, ranked by recent form plus a defence-sheet bonus), then
+one card a player with hit chance as the big number, search, game and prop
+filters, a "Most likely to hit" sort (default; "Biggest gap" kept) and Show
+more. Logic in `tonight-picks.js`, tests in `tonight-picks.test.mjs`,
+styles in `board.css` (`.slipcard`, `.pc`, `.tools`).
+
+**Review changes.** The band order (70–80%, then 60–70%, then 80%+) is
+measured on the NFL record only (checked: 72/108, 180/339, 17/33 at gap
+10+); the NBA record shows no drop above 80%, so NBA rows sort by chance.
+Styles moved out of an inline `<style>` onto the design tokens (no
+gradient, no glow), and `.scard` renamed `.slipcard` (it clashed with the
+cheat-sheet card). The slip's chance is labelled as the model's, legs
+treated as independent.
+
+**Not known yet.** The 80%+ demotion rests on 33 settled NFL picks; re-check
+once the record has more. The gap and book price are off the cards (still
+in How this works and on the boards).
+
 ## 2026-12-17: Tonight's picks says why a league is missing; a tighter phone layout
 
 **What.** From the Trading bot's review in Slack (#sports-betting). (1) A
