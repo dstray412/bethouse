@@ -2793,7 +2793,8 @@ test("index.html is Tonight's picks: both models and both price files before the
   assert.deepEqual(order.slice().sort((a, b) => a - b), order, "the models and props.js do not load before the data they price");
   for (const id of ["app", "lgseg", "tierseg", "stake", "how", "foot", "tile"]) assert.match(m, new RegExp('id="' + id + '"'), "index.html has no #" + id);
   assert.match(html, /P\.slate\(L\.model,L\.data,L\.props,now\)/, "the list is not the tracker's own list");
-  assert.match(html, /P\.tonightHtml\(rows,/, "the rows are not props.js's");
+  assert.match(html, /T\.groupByPlayer\(rows,state\.sort\)/, "the cards are not grouped by tonight-picks.js");
+  assert.match(html, /T\.suggestSlips\(/, "the suggested parlays are not picked by tonight-picks.js");
   assert.match(html, /B\.single\(P\.legOf\(/, "a logged bet is not built by bets.js from the row");
   assert.match(html, /W\.toggleTrack\(tracks\(\),P\.trackOf\(/, "a track is not watchlist.js's");
   assert.match(html, /r\.tier==='pick'/, "the test group is in the default list");
