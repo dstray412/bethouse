@@ -752,6 +752,24 @@ button.rung:hover{border-color:var(--rule)}
   .pk .pkact button{flex:1 1 0}
 }
 @media (pointer:coarse){ .pk .pkact button{min-height:44px} }
+/* Tonight's picks (2026-12-17): a league with no rows says why above the list (props.js quietWhy). */
+.picks .quiet{color:var(--muted);font-size:14px;line-height:1.5;margin:0;padding:0 18px 12px}
+/* Tonight on a phone: the header, prose and three control rows filled the first screen before a pick
+   (the first row sat at 681px of 844). Tighter tile and prose, the controls in two short rows, the stake
+   box its own width, and the bar not pinned, since three rows held at the top would eat the list. */
+@media (max-width:760px){
+  .tonight .tile{padding:8px 12px;justify-content:flex-start;gap:6px 22px}
+  .tonight .tile>div{display:flex;align-items:baseline;gap:6px}
+  .tonight .tile b{font-size:20px}
+  .tonight .tile span{margin-top:0}
+  .tonight #note{font-size:14px;line-height:1.5;margin-bottom:8px}
+  .tonight .cbar{position:static;gap:8px 12px;padding:6px 0 10px}
+  .tonight .cbar .ctl{gap:4px}
+  .tonight .cbar .seg button{padding:6px 12px;font-size:14px}
+  .tonight .search.stake{min-width:0;width:72px;padding:6px 10px}
+  .tonight .picks .ghead{padding:10px 14px 6px}
+  .tonight .picks .quiet{padding:0 14px 10px}
+}
 /* A board row at the book's line (2026-12-10): under the name, who he plays and when; then the projection, the book's
    line and price at a readable size, our chance at that line over the book's, and the gap. */
 .who .mtch{display:block;font-family:var(--body);font-weight:400;font-size:13.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

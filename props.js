@@ -496,6 +496,22 @@
   }
 
   /**
+   * Why a league has no rows on Tonight's picks, in a sentence the page
+   * prints: no board, no prices, another slate's prices, old prices, a
+   * price file with no lines in it, or lines that clear nothing. `ago`
+   * turns the read time into words ("1 hours ago").
+   */
+  function quietWhy(L, now, ago) {
+    const id = L.id, pr = L.props;
+    if (!L.data) return id + ": no board on file.";
+    if (!pr || !pr.offers) return id + ": no sportsbook prices on file.";
+    if (slateOf(pr) !== slateOf(L.data)) return id + ": the prices on file are for another slate; they refresh with the next build.";
+    if (!(now - Date.parse(pr.fetched) <= MAX_SHOWN_AGE)) return id + ": prices were last read " + ago(pr.fetched) + ", too old to show.";
+    if (!Object.keys(pr.offers).length) return id + ": the books had no " + id + " player lines up when prices were read " + ago(pr.fetched) + "; they show here once the next price read finds some.";
+    return id + ": prices read " + ago(pr.fetched) + "; nothing left to play clears " + PICK_GAP + " points.";
+  }
+
+  /**
    * A player's offers on one prop, by book, when the file is this
    * board's (the same slate) and his game has not kicked off; null
    * otherwise. A price from another week sits beside a projection that
@@ -749,5 +765,5 @@
   }
 
   return { MARKETS, BOOKS, MIN_GAP, PICK_GAP, tierOf, weekOf, bestQuote, slate, ONE_SIDED_CUT, MAX_SHOWN_AGE, MAX_PICK_AGE, BIASED, NEAR_CLOSE, cutsOf, roleMoved, gapBucket, priceSide, decimal, noVig, normName, parseEvents, matchOffers, contextFor, siteChance, recentAt, quote, closeMove, grade, summarise,
-    slateOf, offersFor, legPrice, priceText: price, BOOK_SHORT: { draftkings: "DK", fanduel: "FD" }, betLabel, legOf, trackOf, tonightHtml, rowTag, bookHtml, gameHtml, moneyHtml, recordHtml };
+    slateOf, quietWhy, offersFor, legPrice, priceText: price, BOOK_SHORT: { draftkings: "DK", fanduel: "FD" }, betLabel, legOf, trackOf, tonightHtml, rowTag, bookHtml, gameHtml, moneyHtml, recordHtml };
 });

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="board.css">
 </head>
 <body>
-<div class="wrap">
+<div class="wrap tonight">
 <header>
   <div class="brand">
     <h1 class="logo">BETHOUSE</h1>
@@ -120,19 +120,16 @@
     var cell=function(v,l){ return '<div><b>'+esc(v)+'</b><span>'+l+'</span></div>'; };
     document.getElementById('tile').innerHTML=cell(picks,picks===1?'pick tonight':'picks tonight')+cell(have.length,have.length===1?'league':'leagues');
     var h='<div class="ghead"><h2 class="gtitle">'+rows.length+' '+(state.tier==='all'?'props':(rows.length===1?'pick':'picks'))+'</h2><div class="gmeta">biggest gap first · the price is the one on file when the page was built, check it at the book</div></div>';
+    /* A league with a board but no rows tonight says why, above the rows, so "1 league" is not a mystery. */
+    var quiet=state.league==='all'?LEAGUES.filter(function(L){ return L.data&&have.indexOf(L)<0; }).map(function(L){ return P.quietWhy(L,Date.now(),ago); }):[];
+    if(rows.length&&quiet.length) h+='<p class="quiet">'+quiet.map(esc).join(' ')+'</p>';
     if(rows.length){
       h+=P.tonightHtml(rows,{clock:clock, face:function(r){ return F?F.face(r.league,r.p.id,32):''; },
         logged:function(r){ var b=betOf(r); return !!b&&B.has(held,b.key); },
         tracked:function(r){ return W.hasTrack(tr,W.trackKey(P.trackOf(r.league,r.sport,r))); }});
     } else {
-      /* Why the list is empty, league by league: no price file, an old one, or simply nothing that clears the bar. */
-      var why=LEAGUES.map(function(L){
-        if(!L.data) return L.id+': no board on file.';
-        if(!L.props||!L.props.offers) return L.id+': no sportsbook prices on file.';
-        if(P.slateOf(L.props)!==P.slateOf(L.data)) return L.id+': the prices on file are for another slate; they refresh with the next build.';
-        if(!(Date.now()-Date.parse(L.props.fetched)<=P.MAX_SHOWN_AGE)) return L.id+': prices were last read '+ago(L.props.fetched)+', too old to show.';
-        return L.id+': prices read '+ago(L.props.fetched)+'; nothing left to play clears '+P.PICK_GAP+' points.';
-      });
+      /* Why the list is empty, league by league (props.js quietWhy): no price file, an old one, an empty one, or nothing that clears the bar. */
+      var why=LEAGUES.filter(function(L){ return state.league==='all'||L.id===state.league; }).map(function(L){ return P.quietWhy(L,Date.now(),ago); });
       h+='<div class="empty"><div class="big">No picks right now</div>'+why.map(function(x){ return '<div>'+esc(x)+'</div>'; }).join('')+'</div>';
     }
     app.innerHTML=h;

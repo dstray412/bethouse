@@ -2904,3 +2904,14 @@ test("every workflow that pushes checks out the branch tip, not the commit it wa
     assert.match(src(`${dir}/${f}`), /- uses: actions\/checkout@v\d+\n(\s+#.*\n)*\s+with:\n\s+ref: main\n/, `${f} builds on the commit it was queued on`);
   }
 });
+
+/* A league missing from Tonight's picks says why even when the other one
+ * has rows (2026-12-17: NBA's price file was empty, the list showed NFL
+ * only, and the tile said "1 league" with no word on NBA). One copy of
+ * the reasons: props.js quietWhy, not a second list in the page. */
+test("index.html: a league with no rows says why beside the list, from props.js quietWhy, not a copy of its rules", () => {
+  const html = src("index.html");
+  assert.match(html, /P\.quietWhy\(L,/, "the page does not ask props.js why a league is quiet");
+  assert.doesNotMatch(html, /nothing left to play clears/, "the page keeps its own copy of the reasons");
+  assert.match(html, /class="quiet"/, "no note for a quiet league beside the rows");
+});
