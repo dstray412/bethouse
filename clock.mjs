@@ -119,6 +119,21 @@ export function standDown(runs, selfId, now) {
   }) || null;
 }
 
+/**
+ * The Pages deploy to re-run, or null (2026-12-18: a deploy failed on a
+ * minute's network blip and the site stayed an hour behind). `runs` is
+ * `gh run list` newest first. Only the newest deploy counts, since a later
+ * one carries everything an earlier one would have; it is re-run while it
+ * has failed fewer than three times, and a deploy that keeps failing is
+ * left for a person. Pure.
+ */
+export const PAGES = "pages build and deployment";
+export function redeploy(runs) {
+  const newest = (runs || []).find((r) => r.name === PAGES);
+  if (!newest || newest.status !== "completed" || newest.conclusion !== "failure") return null;
+  return Number(newest.attempt) < 3 ? newest.databaseId : null;
+}
+
 function readGlobal(file, name) {
   const f = path.join(DIR, file);
   if (!fs.existsSync(f)) return null;
@@ -159,6 +174,11 @@ async function main() {
       /* A failed dispatch is marked too, so a workflow that will not start is not retried every five minutes; except a closing read, whose window is twenty minutes long and is tried again on the next tick. */
       if (started || d.why !== "close") last[d.league + (d.workflow === "props.yml" ? "Props" : "Board")] = now;
     }
+    /* A Pages deploy that failed (a runner that could not reach github.com) leaves the site behind its data; re-run it. */
+    try {
+      const id = redeploy(JSON.parse(sh("gh", ["run", "list", "--limit", "20", "--json", "databaseId,name,status,conclusion,attempt"])));
+      if (id) { sh("gh", ["run", "rerun", String(id), "--failed"]); console.log(`${new Date(now).toISOString()} re-ran the failed Pages deploy (run ${id}).`); }
+    } catch (e) { console.log(`could not check the Pages deploy: ${String(e.message).split("\n")[0]}`); }
     if (!p.alive) { console.log("nothing starts inside the horizon; stopping."); return; }
     if (now - began >= CLOCK.life * MIN) {
       try { sh("gh", ["workflow", "run", "clock.yml"]); console.log("handing over to a new clock."); } catch (e) { console.log(`could not hand over: ${String(e.message).split("\n")[0]}`); }
