@@ -29,6 +29,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 3,
+    "recYds": 0,
+    "rushYds": 48,
+    "passYds": 181,
+    "recs": 0
    }
   },
   {
@@ -72,6 +80,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 3,
+    "recYds": 0,
+    "rushYds": 48,
+    "passYds": 181,
+    "recs": 0
    }
   },
   {
@@ -102,6 +118,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 13,
+    "rushYds": 65,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -148,6 +172,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 13,
+    "rushYds": 65,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -187,6 +219,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 13,
+    "rushYds": 65,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -235,6 +275,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 13,
+    "rushYds": 65,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -265,6 +313,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 21,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -311,6 +367,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 21,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -353,6 +417,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 21,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -401,6 +473,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 21,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -431,6 +511,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 90,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -477,6 +565,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 90,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -519,6 +615,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 90,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -566,6 +670,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 90,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -684,6 +796,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 25,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -714,7 +834,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873125",
@@ -3897,7 +4018,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873135",
@@ -3935,7 +4057,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873134",
@@ -4298,6 +4421,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 6,
+    "rushYds": 48,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -4343,6 +4474,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 6,
+    "rushYds": 48,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -4391,6 +4530,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 6,
+    "rushYds": 48,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -6622,7 +6769,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873130",
@@ -7603,6 +7751,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 14,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -7648,6 +7804,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 14,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -7690,6 +7854,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 14,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -7735,6 +7907,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 14,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -8520,6 +8700,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 49,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -8564,6 +8752,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 49,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -8602,6 +8798,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 49,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -8646,6 +8850,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 49,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -8836,6 +9048,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": -1,
+    "passYds": 261,
+    "recs": 0
    }
   },
   {
@@ -8879,6 +9099,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": -1,
+    "passYds": 261,
+    "recs": 0
    }
   },
   {
@@ -8909,6 +9137,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 86,
+    "rushYds": 39,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -8954,6 +9190,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 86,
+    "rushYds": 39,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -8999,6 +9243,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 86,
+    "rushYds": 39,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -9041,6 +9293,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 86,
+    "rushYds": 39,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -9089,6 +9349,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 86,
+    "rushYds": 39,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -9157,6 +9425,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 110,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 9
    }
   },
   {
@@ -9203,6 +9479,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 110,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 9
    }
   },
   {
@@ -9245,6 +9529,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 110,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 9
    }
   },
   {
@@ -9291,6 +9583,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 110,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 9
    }
   },
   {
@@ -9517,6 +9817,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 10,
+    "rushYds": 5,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -9562,6 +9870,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 10,
+    "rushYds": 5,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -9602,6 +9918,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 10,
+    "rushYds": 5,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -9647,6 +9971,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 10,
+    "rushYds": 5,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -9677,7 +10009,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873137",
@@ -9707,6 +10040,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 18,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -9751,6 +10092,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 18,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -9792,6 +10141,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 18,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -9836,6 +10193,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 18,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -9866,7 +10231,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873137",
@@ -9909,7 +10275,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873137",
@@ -9948,7 +10315,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873137",
@@ -9990,7 +10358,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873139",
@@ -11271,6 +11640,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 71,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -11317,6 +11694,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 71,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -11359,6 +11744,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 71,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -11406,6 +11799,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 71,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -11436,7 +11837,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873135",
@@ -11477,7 +11879,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873135",
@@ -11507,6 +11910,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 23,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -11798,7 +12209,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873136",
@@ -11840,7 +12252,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873136",
@@ -11883,7 +12296,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873127",
@@ -13730,6 +14144,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 9,
+    "rushYds": 40,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -13771,6 +14193,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 9,
+    "rushYds": 40,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -13816,6 +14246,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 9,
+    "rushYds": 40,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -13854,6 +14292,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 9,
+    "rushYds": 40,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -13901,6 +14347,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 9,
+    "rushYds": 40,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -13931,6 +14385,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -13973,6 +14435,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -14003,6 +14473,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 10,
+    "rushYds": 86,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -14048,6 +14526,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 10,
+    "rushYds": 86,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -14094,6 +14580,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 10,
+    "rushYds": 86,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -14124,6 +14618,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 77,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -14170,6 +14672,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 77,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -14212,6 +14722,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 77,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -14258,6 +14776,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 77,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -14288,6 +14814,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 47,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -14332,6 +14866,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 47,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -14372,6 +14914,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 47,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -14415,6 +14965,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 47,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -14445,6 +15003,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 49,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -14483,6 +15049,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 49,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -18385,7 +18959,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873125",
@@ -19474,6 +20049,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 326,
+    "recs": 0
    }
   },
   {
@@ -19517,6 +20100,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 326,
+    "recs": 0
    }
   },
   {
@@ -19547,6 +20138,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 39,
+    "rushYds": 18,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -19591,6 +20190,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 39,
+    "rushYds": 18,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -19632,6 +20239,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 39,
+    "rushYds": 18,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -19673,6 +20288,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 39,
+    "rushYds": 18,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -19719,6 +20342,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 39,
+    "rushYds": 18,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -19892,6 +20523,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 26,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -19935,6 +20574,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 26,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -19975,6 +20622,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 26,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -20018,6 +20673,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 26,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -20048,6 +20711,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 46,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -20086,6 +20757,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 46,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -20116,6 +20795,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 30,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -20157,6 +20844,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 30,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -20195,6 +20890,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 30,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -20225,6 +20928,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -20255,6 +20966,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -20295,6 +21014,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -20325,6 +21052,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 53,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -20355,6 +21090,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 6,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -24808,6 +25551,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": -2,
+    "passYds": 180,
+    "recs": 0
    }
   },
   {
@@ -24851,6 +25602,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": -2,
+    "passYds": 180,
+    "recs": 0
    }
   },
   {
@@ -24881,6 +25640,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 15,
+    "rushYds": 34,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -24927,6 +25694,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 15,
+    "rushYds": 34,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -24966,6 +25741,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 15,
+    "rushYds": 34,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -25013,6 +25796,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 15,
+    "rushYds": 34,
+    "passYds": 0,
+    "recs": 3
    }
   },
   {
@@ -25043,6 +25834,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 5,
+    "rushYds": 149,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -25089,6 +25888,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 5,
+    "rushYds": 149,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -25137,6 +25944,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 5,
+    "rushYds": 149,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -25167,6 +25982,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 3,
+    "rushYds": 5,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -25208,6 +26031,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 1,
+    "recYds": 3,
+    "rushYds": 5,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -25238,6 +26069,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -25280,6 +26119,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -25322,6 +26169,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -25352,6 +26207,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 71,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 8
    }
   },
   {
@@ -25394,6 +26257,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 71,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 8
    }
   },
   {
@@ -25434,6 +26305,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 71,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 8
    }
   },
   {
@@ -25475,6 +26354,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 71,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 8
    }
   },
   {
@@ -27994,7 +28881,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873138",
@@ -29080,7 +29968,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873124",
@@ -29418,6 +30307,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 4,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -29461,6 +30358,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 4,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -29500,6 +30405,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 4,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -29543,6 +30456,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 4,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -29699,7 +30620,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873126",
@@ -30118,6 +31040,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -30519,6 +31449,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 84,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 7
    }
   },
   {
@@ -30564,6 +31502,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 84,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 7
    }
   },
   {
@@ -30605,6 +31551,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 84,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 7
    }
   },
   {
@@ -30650,6 +31604,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 84,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 7
    }
   },
   {
@@ -31076,6 +32038,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -31944,7 +32914,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873134",
@@ -32254,6 +33225,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 32,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -32299,6 +33278,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 32,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -32340,6 +33327,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 32,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -32384,6 +33379,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 32,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -33236,6 +34239,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -33266,7 +34277,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873130",
@@ -33327,7 +34339,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873132",
@@ -33512,6 +34525,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 2,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -33937,7 +34958,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873124",
@@ -34175,6 +35197,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 45,
+    "rushYds": 4,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -34219,6 +35249,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 45,
+    "rushYds": 4,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -34258,6 +35296,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 45,
+    "rushYds": 4,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -34301,6 +35347,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 45,
+    "rushYds": 4,
+    "passYds": 0,
+    "recs": 6
    }
   },
   {
@@ -35187,7 +36241,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873137",
@@ -35229,7 +36284,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873137",
@@ -35271,7 +36327,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873133",
@@ -35339,6 +36396,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -35377,6 +36442,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -37213,6 +38286,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 4,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -37455,6 +38536,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -37499,6 +38588,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -37543,6 +38640,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -38052,7 +39157,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873126",
@@ -38777,6 +39883,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 48,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -38818,6 +39932,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 48,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -38856,6 +39978,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 48,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -38886,6 +40016,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 14,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -38931,6 +40069,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 14,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -38973,6 +40119,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 14,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -39018,6 +40172,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 14,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -41064,6 +42226,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 64,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -41108,6 +42278,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 64,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -41151,6 +42329,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 64,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -41181,7 +42367,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873133",
@@ -42546,6 +43733,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 34,
+    "rushYds": 48,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -42587,6 +43782,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 34,
+    "rushYds": 48,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -42632,6 +43835,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 34,
+    "rushYds": 48,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -42672,6 +43883,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 34,
+    "rushYds": 48,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -42718,6 +43937,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 34,
+    "rushYds": 48,
+    "passYds": 0,
+    "recs": 4
    }
   },
   {
@@ -43681,6 +44908,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 0,
+    "rushYds": 70,
+    "passYds": 224,
+    "recs": 0
    }
   },
   {
@@ -43721,6 +44956,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 0,
+    "rushYds": 70,
+    "passYds": 224,
+    "recs": 0
    }
   },
   {
@@ -43763,6 +45006,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 0,
+    "rushYds": 70,
+    "passYds": 224,
+    "recs": 0
    }
   },
   {
@@ -43793,6 +45044,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 79,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -43837,6 +45096,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 79,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -43881,6 +45148,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 79,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -44408,6 +45683,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 22,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -44449,6 +45732,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 0,
+    "recYds": 22,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 2
    }
   },
   {
@@ -44864,6 +46155,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 84,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -44909,6 +46208,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 84,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -44951,6 +46258,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 84,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -44996,6 +46311,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 1,
+   "result": {
+    "td": 1,
+    "recYds": 84,
+    "rushYds": 0,
+    "passYds": 0,
+    "recs": 5
    }
   },
   {
@@ -45961,7 +47284,19 @@
    "book": "Draft Kings",
    "prob": 0.5,
    "kickoff": "2026-12-20T21:05Z",
-   "recordedAt": "2026-12-15T04:55:27.354Z"
+   "recordedAt": "2026-12-15T04:55:27.354Z",
+   "actual": 0,
+   "result": {
+    "homeScore": 14,
+    "awayScore": 35
+   },
+   "clv": -1,
+   "close": {
+    "spread": 4.5,
+    "total": 42.5,
+    "homeML": 182,
+    "awayML": -218
+   }
   },
   {
    "gameId": "401873135",
@@ -45978,7 +47313,19 @@
    "book": "Draft Kings",
    "prob": 0.5056,
    "kickoff": "2026-12-20T21:05Z",
-   "recordedAt": "2026-12-15T04:55:27.354Z"
+   "recordedAt": "2026-12-15T04:55:27.354Z",
+   "actual": 1,
+   "result": {
+    "homeScore": 14,
+    "awayScore": 35
+   },
+   "clv": -1,
+   "close": {
+    "spread": 4.5,
+    "total": 42.5,
+    "homeML": 182,
+    "awayML": -218
+   }
   },
   {
    "gameId": "401873135",
@@ -45996,7 +47343,18 @@
    "price": -187,
    "prob": 0.5995,
    "kickoff": "2026-12-20T21:05Z",
-   "recordedAt": "2026-12-15T04:55:27.354Z"
+   "recordedAt": "2026-12-15T04:55:27.354Z",
+   "actual": 1,
+   "result": {
+    "homeScore": 14,
+    "awayScore": 35
+   },
+   "close": {
+    "spread": 4.5,
+    "total": 42.5,
+    "homeML": 182,
+    "awayML": -218
+   }
   },
   {
    "gameId": "401873137",
@@ -46013,7 +47371,19 @@
    "book": "Draft Kings",
    "prob": 0.5,
    "kickoff": "2026-12-20T21:25Z",
-   "recordedAt": "2026-12-15T04:55:27.354Z"
+   "recordedAt": "2026-12-15T04:55:27.354Z",
+   "actual": 1,
+   "result": {
+    "homeScore": 30,
+    "awayScore": 31
+   },
+   "clv": 0,
+   "close": {
+    "spread": 6.5,
+    "total": 46.5,
+    "homeML": 238,
+    "awayML": -292
+   }
   },
   {
    "gameId": "401873137",
@@ -46030,7 +47400,19 @@
    "book": "Draft Kings",
    "prob": 0.504,
    "kickoff": "2026-12-20T21:25Z",
-   "recordedAt": "2026-12-15T04:55:27.354Z"
+   "recordedAt": "2026-12-15T04:55:27.354Z",
+   "actual": 1,
+   "result": {
+    "homeScore": 30,
+    "awayScore": 31
+   },
+   "clv": 1,
+   "close": {
+    "spread": 6.5,
+    "total": 46.5,
+    "homeML": 238,
+    "awayML": -292
+   }
   },
   {
    "gameId": "401873137",
@@ -46048,7 +47430,18 @@
    "price": -306,
    "prob": 0.6959,
    "kickoff": "2026-12-20T21:25Z",
-   "recordedAt": "2026-12-15T04:55:27.354Z"
+   "recordedAt": "2026-12-15T04:55:27.354Z",
+   "actual": 1,
+   "result": {
+    "homeScore": 30,
+    "awayScore": 31
+   },
+   "close": {
+    "spread": 6.5,
+    "total": 46.5,
+    "homeML": 238,
+    "awayML": -292
+   }
   },
   {
    "gameId": "401873136",
@@ -46065,7 +47458,19 @@
    "book": "Draft Kings",
    "prob": 0.5,
    "kickoff": "2026-12-20T21:25Z",
-   "recordedAt": "2026-12-15T04:55:27.354Z"
+   "recordedAt": "2026-12-15T04:55:27.354Z",
+   "actual": 1,
+   "result": {
+    "homeScore": 30,
+    "awayScore": 23
+   },
+   "clv": 0,
+   "close": {
+    "spread": -3.5,
+    "total": 52.5,
+    "homeML": -217,
+    "awayML": 181
+   }
   },
   {
    "gameId": "401873136",
@@ -46082,7 +47487,19 @@
    "book": "Draft Kings",
    "prob": 0.5021,
    "kickoff": "2026-12-20T21:25Z",
-   "recordedAt": "2026-12-15T04:55:27.354Z"
+   "recordedAt": "2026-12-15T04:55:27.354Z",
+   "actual": 1,
+   "result": {
+    "homeScore": 30,
+    "awayScore": 23
+   },
+   "clv": 1,
+   "close": {
+    "spread": -3.5,
+    "total": 52.5,
+    "homeML": -217,
+    "awayML": 181
+   }
   },
   {
    "gameId": "401873136",
@@ -46100,7 +47517,18 @@
    "price": -217,
    "prob": 0.6209,
    "kickoff": "2026-12-20T21:25Z",
-   "recordedAt": "2026-12-15T04:55:27.354Z"
+   "recordedAt": "2026-12-15T04:55:27.354Z",
+   "actual": 1,
+   "result": {
+    "homeScore": 30,
+    "awayScore": 23
+   },
+   "close": {
+    "spread": -3.5,
+    "total": 52.5,
+    "homeML": -217,
+    "awayML": 181
+   }
   },
   {
    "gameId": "401873138",
@@ -46234,6 +47662,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 2,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -46276,6 +47712,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 0,
+    "rushYds": 2,
+    "passYds": 0,
+    "recs": 0
    }
   },
   {
@@ -46306,7 +47750,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873136",
@@ -46347,7 +47792,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873136",
@@ -46388,7 +47834,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873124",
@@ -48297,6 +49744,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 6,
+    "rushYds": 18,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -48341,6 +49796,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 6,
+    "rushYds": 18,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -48385,6 +49848,14 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
+   },
+   "actual": 0,
+   "result": {
+    "td": 0,
+    "recYds": 6,
+    "rushYds": 18,
+    "passYds": 0,
+    "recs": 1
    }
   },
   {
@@ -48530,7 +50001,8 @@
     "rushVac": 0,
     "recsVac": 0.5,
     "rushrecVac": 0.75
-   }
+   },
+   "scratched": true
   },
   {
    "gameId": "401873131",
@@ -50155,7 +51627,8 @@
    "prob": 0.16495246853099998,
    "adjusted": 0.16495246853099998,
    "correlation": "mixed",
-   "recordedAt": "2026-12-15T04:55:27.358Z"
+   "recordedAt": "2026-12-15T04:55:27.358Z",
+   "actual": 0
   },
   {
    "key": "game|401873133|3|all",
@@ -50518,7 +51991,8 @@
    "prob": 0.13800352000000002,
    "adjusted": 0.13800352000000002,
    "correlation": "game",
-   "recordedAt": "2026-12-15T04:55:27.358Z"
+   "recordedAt": "2026-12-15T04:55:27.358Z",
+   "actual": 0
   },
   {
    "key": "game|401873129|3|all",
@@ -50638,7 +52112,8 @@
    "prob": 0.15859922428200005,
    "adjusted": 0.15859922428200005,
    "correlation": "mixed",
-   "recordedAt": "2026-12-15T04:55:27.358Z"
+   "recordedAt": "2026-12-15T04:55:27.358Z",
+   "actual": 1
   },
   {
    "key": "game|401873128|3|all",
