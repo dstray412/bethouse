@@ -1053,3 +1053,41 @@ test("quietWhy: a league whose model is test-only says its props are the test gr
   assert.doesNotMatch(P.quietWhy(L, now, () => "30 minutes ago"), /clears/);
   assert.match(P.quietWhy({ ...L, model: nfl }, now, () => "x"), /clears/);
 });
+
+/* 2026-12-23, NBA Phase 1: a player's minutes miss is where the books beat
+ * the model (with the true minutes it would beat them; every free pre-game
+ * term on file explained under 1% of the miss). For two weeks the clock has
+ * ESPN's pregame view saved before each NBA tip, twice: the depth chart, the
+ * injury report and the game's total and spread. Oracle: that plan, as the
+ * owner approved it. */
+import { pregameDue, CAPTURE } from "./clock.mjs";
+test("pregameDue: each NBA game is captured once early and once late before its tip, and not after the capture ends", () => {
+  const now = Date.parse("2026-12-24T00:00:00Z"), at = (m) => new Date(now + m * 60e3).toISOString();
+  const games = [{ id: "a", date: at(40) }, { id: "b", date: at(12) }, { id: "c", date: at(90) }, { id: "d", date: at(-5) }, { id: "e", date: at(30), completed: true }];
+  assert.deepEqual(pregameDue(now, games, new Set()), [{ id: "a", why: "early" }, { id: "b", why: "late" }]);
+  assert.deepEqual(pregameDue(now, games, new Set(["a|early"])), [{ id: "b", why: "late" }], "a capture taken is not taken again");
+  assert.deepEqual(pregameDue(Date.parse(CAPTURE.until) + 60e3, [{ id: "z", date: new Date(Date.parse(CAPTURE.until) + 40 * 60e3).toISOString() }], new Set()), []);
+  assert.deepEqual(pregameDue(now, null, new Set()), []);
+});
+
+import { parseSummary, parseDepth, addSnapshot } from "./capture-nba-pregame.mjs";
+test("capture: ESPN's summary and depth chart are kept as ids, statuses and numbers; snapshots of a game add up in one file", () => {
+  const summary = {
+    header: { competitions: [{ date: "2026-12-24T00:00Z", competitors: [{ id: "1", homeAway: "home", team: { abbreviation: "ATL" } }, { id: "8", homeAway: "away", team: { abbreviation: "DET" } }] }] },
+    injuries: [{ team: { id: "1", abbreviation: "ATL" }, injuries: [{ status: "Out", date: "2026-12-19T21:43Z", athlete: { id: "4397183", displayName: "Aaron Wiggins" }, details: { type: "Achilles", detail: "Tendinitis", returnDate: "2027-01-10" } }] }],
+    pickcenter: [{ overUnder: 219.5, spread: -2.5, details: "ATL -2.5" }],
+  };
+  const s = parseSummary(summary);
+  assert.equal(s.start, "2026-12-24T00:00Z");
+  assert.deepEqual(s.teams, [{ id: "1", team: "ATL", home: true }, { id: "8", team: "DET", home: false }]);
+  assert.deepEqual(s.injuries.ATL, [{ id: "4397183", status: "Out", since: "2026-12-19T21:43Z", ret: "2027-01-10" }]);
+  assert.deepEqual(s.odds, { total: 219.5, spread: -2.5, details: "ATL -2.5" });
+  assert.equal(parseSummary({}).start, null, "an empty summary is not an error");
+  const depth = { depthchart: [{ positions: { pg: { athletes: [{ id: "5" }, { id: "6" }] }, c: { athletes: [{ id: "9" }] } } }] };
+  assert.deepEqual(parseDepth(depth), { pg: ["5", "6"], c: ["9"] });
+  assert.deepEqual(parseDepth({}), {});
+  let file = addSnapshot(null, "g1", s, { at: "2026-12-23T23:20:00Z", why: "early", depth: { ATL: { pg: ["5"] } } });
+  file = addSnapshot(file, "g1", s, { at: "2026-12-23T23:48:00Z", why: "late", depth: { ATL: { pg: ["6"] } } });
+  assert.equal(file.gameId, "g1"); assert.equal(file.snapshots.length, 2);
+  assert.deepEqual(file.snapshots.map((x) => [x.why, x.toTip]), [["early", 40], ["late", 12]]);
+});

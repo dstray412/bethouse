@@ -38,6 +38,23 @@ calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
+## 2026-12-23: NBA pregame capture, two weeks (minutes study)
+
+**Why.** Phase 1 of the NBA work: on the 8,843 offered props, nothing free
+on file (game total, spread, injury report, returns) explained the minutes
+miss (under 1%), and the true minutes would have beaten the books. To learn
+whether free pregame sources can, the clock now starts `capture-nba.yml`
+twice a game (`clock.mjs pregameDue`: 35-55 and 8-20 minutes out) until
+2027-01-07T08:00Z, saving ESPN's depth chart, injury report and the game's
+total and spread to `nba-pregame/<day>/<game>.json` (~2 KB a snapshot).
+ESPN has no starters before the tip; the depth chart's first per position
+is its projected lineup.
+
+**Next.** After 2027-01-07: measure how much of the minutes miss the
+captures explain (depth-chart start vs recent starts, injury report at the
+late snapshot vs board time). Meaningful: build a minutes model. Not: NBA
+stays a test group. Then remove the capture (CAPTURE.until already stops it).
+
 ## 2026-12-23: NBA chances pulled toward the books' lines; NBA props to the test group
 
 **What.** Owner saw NBA picks overloaded with unders (82%). Measured on all
