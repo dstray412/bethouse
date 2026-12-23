@@ -38,6 +38,16 @@ calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
+## 2026-12-23: The prop record keeps both books' prices
+
+**What.** `track-props.mjs logPicks`: a new pick carries `books` (every
+book's line, over and under for that prop when it was logged) and, at each
+close, `closeBooks` (the same at the close, with `at`). Picks logged before
+this have neither. **Why:** the early-vs-close check showed NBA's record
+edge was the early price; with both books on file the record can split
+line shopping between DraftKings and FanDuel from the model's own edge.
+Give it a few weeks of picks before reading it.
+
 ## 2026-12-23: Tonight shows calibrated chances
 
 **What.** The model's chance ran well over what hit, more at bigger gaps

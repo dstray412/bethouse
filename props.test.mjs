@@ -1107,3 +1107,23 @@ test("shownChance: the book's chance plus the league's share of the model's diff
   assert.equal(P.shownChance({ site: 0.6 }, "NFL"), 0.6);
   assert.equal(P.shownChance({ site: 0.6, fair: 0.5 }, "MLB"), 0.6, "a league with no measured share shows the model's");
 });
+
+/* 2026-12-23: the record kept only the chosen book's price, so it could not
+ * say how much of a pick's return came from shopping between DraftKings and
+ * FanDuel and how much from the model. Oracle: the owner's ask that day,
+ * "save both books' prices at logging time"; and the close of each, so the
+ * same question can be asked at the start. Books the payload does not hold
+ * for that prop are simply absent. */
+test("logPicks: a pick keeps every book's line and prices when it is logged, and every book's at each close", () => {
+  const rec = { picks: [] };
+  logPicks(rec, PAYLOAD(), BOARD, fakeModel, NOW);
+  const mc = rec.picks.find((p) => p.name === "Trey McBride");
+  assert.deepEqual(mc.books, { draftkings: { line: 68.5, over: -115, under: -105 }, fanduel: { line: 70.5, over: -112, under: -108 } });
+  const later = PAYLOAD(); later.fetched = "2026-11-29T20:55:00Z";
+  later.offers["4361307"].recyds.fanduel = { line: 71.5, over: -110, under: -110, at: "x", g: "g1" };
+  logPicks(rec, later, BOARD, fakeModel, Date.parse("2026-11-29T20:55:00Z"));
+  assert.deepEqual(mc.books.fanduel, { line: 70.5, over: -112, under: -108 }, "the logged look was overwritten");
+  assert.deepEqual(mc.closeBooks, { draftkings: { line: 68.5, over: -115, under: -105 }, fanduel: { line: 71.5, over: -110, under: -110 }, at: "2026-11-29T20:55:00Z" });
+  const hb = rec.picks.find((p) => p.name === "Marvin Harrison Jr.");
+  assert.ok(hb.books && hb.books.draftkings, "a one-book prop keeps that book");
+});
