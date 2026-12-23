@@ -43890,6 +43890,36 @@
     "recsVac": 0.5,
     "rushrecVac": 0.75
    }
+  },
+  {
+   "gameId": "401873149",
+   "playerId": "4877203",
+   "name": "Gage Larvadain",
+   "team": "BAL",
+   "opp": "CLE",
+   "prop": "td",
+   "prob": 0.0871,
+   "kickoff": "2026-12-27T18:00Z",
+   "recordedAt": "2026-12-23T18:59:51.709Z",
+   "model": {
+    "tdDecay": 0.97,
+    "tdRz": 0,
+    "tdScript": 0,
+    "yardDecay": 0.88,
+    "rushDecay": 0.97,
+    "rushrecDecay": 0.9,
+    "roleGames": 3,
+    "rushRole": 2,
+    "passRole": 2,
+    "recsRole": 3,
+    "yardRole": 0,
+    "rushrecRole": 0,
+    "tdVac": 0.75,
+    "yardVac": 0.5,
+    "rushVac": 0,
+    "recsVac": 0.5,
+    "rushrecVac": 0.75
+   }
   }
  ],
  "graded": false,
