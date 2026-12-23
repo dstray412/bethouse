@@ -155,7 +155,7 @@ export function gradeGame(record, gameId, lines, M = nfl) {
 export function reportOf(records, M = nfl) {
   /* Everything settled, and the part of it the headline counts: gaps of PICK_GAP or more (props.js tierOf). The 5-to-10 group is logged and reported beside it. */
   const logged = records.flatMap((r) => r.picks || []).filter((p) => p.outcome);
-  const picks = logged.filter((p) => P.tierOf(p.gap) === "pick");
+  const picks = logged.filter((p) => P.tierOf(p.gap, M, p.at) === "pick");
   const label = (stat) => (stat === "td" ? "Anytime touchdown" : M.STATS[stat] ? M.STATS[stat].label : stat);
   const markets = {};
   for (const stat of ["td"].concat(Object.keys(M.STATS))) {
@@ -183,9 +183,9 @@ export function reportOf(records, M = nfl) {
     return { week: w, n: s2.n, won: s2.won, rate: s2.rate, roi: s2.roi, units: Math.round(100 * byWeek.get(w).reduce((a, p) => a + (Number(p.units) || 0), 0)) / 100 };
   });
   const everything = records.flatMap((r) => r.picks || []), isOpen = (p) => !p.outcome;
-  const test = P.summarise(logged.filter((p) => P.tierOf(p.gap) === "test"));
-  return { total: all ? all.n : 0, open: everything.filter((p) => isOpen(p) && P.tierOf(p.gap) === "pick").length, since: days[0] || null, minGap: P.MIN_GAP, pickGap: P.PICK_GAP, all, markets, gaps, roles, prices,
-    ...(test ? { test } : {}), ...(everything.some((p) => isOpen(p) && P.tierOf(p.gap) === "test") ? { testOpen: everything.filter((p) => isOpen(p) && P.tierOf(p.gap) === "test").length } : {}), ...(weeks.length ? { weeks } : {}) };
+  const test = P.summarise(logged.filter((p) => P.tierOf(p.gap, M, p.at) === "test"));
+  return { total: all ? all.n : 0, open: everything.filter((p) => isOpen(p) && P.tierOf(p.gap, M, p.at) === "pick").length, since: days[0] || null, minGap: P.MIN_GAP, pickGap: P.PICK_GAP, all, markets, gaps, roles, prices,
+    ...(M.TEST_ONLY_SINCE ? { testOnlySince: M.TEST_ONLY_SINCE } : {}), ...(test ? { test } : {}), ...(everything.some((p) => isOpen(p) && P.tierOf(p.gap, M, p.at) === "test") ? { testOpen: everything.filter((p) => isOpen(p) && P.tierOf(p.gap, M, p.at) === "test").length } : {}), ...(weeks.length ? { weeks } : {}) };
 }
 
 /* ------------------------------ files ------------------------------ */

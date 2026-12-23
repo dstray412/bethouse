@@ -57,6 +57,18 @@
    */
   const DEFAULTS = {
     /*
+     * The pull toward a book's line (props.js siteChance, 2026-12-23). The
+     * chance at a book's line is read at lift x line^(1-pull) x projection^pull:
+     * the projection knows less than the line does (minutes, roles, news), and
+     * on every NBA prop offered 2026-11-24 to 12-22 (8,843) the book was right
+     * where the two disagreed most. Fitted to 12-09, validated from 12-10 under
+     * the README's rule: Brier 0.2530 to 0.2502 and 0.2558 to 0.2518, paired
+     * delta/SE -6.0 on the validation window, no band worse by 3pp. 0.4 and
+     * 1.04 fit better and failed a band (60-70%, 26pp). The books still beat it.
+     */
+    marketPull: 0.5,
+    marketLift: 1.02,
+    /*
      * The shrink: a per-game figure is pulled toward an ordinary
      * player's line by this many games of it. The priors are about 85%
      * of the per-game mean among everyone who logged a minute in
@@ -780,8 +792,11 @@
     });
   }
 
+  /* From this moment NBA props are logged as the test group (props.js tierOf): the books' prices beat every version of the model on all seven props, and the 10-point gaps lost. Lifted when the record shows an edge. */
+  const TEST_ONLY_SINCE = "2026-12-23T19:00:00Z";
+
   const api = {
-    DEFAULTS, STATS, LADDERS, RECENT_COLUMNS,
+    DEFAULTS, STATS, LADDERS, RECENT_COLUMNS, TEST_ONLY_SINCE,
     logRow, statTotal, gameValue, statOpportunity,
     weightedStatTotal, weightedMinutes, weightedStatTotals, expectedStat,
     statOppFactor, statHomeFactor, statVacFactor, absences, projectedStat, statEligible, lineFor,

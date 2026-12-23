@@ -2929,3 +2929,13 @@ test("index.html: an old board.css under the new page is caught at mount and tol
   assert.match(html, /class="stale"/, "no reload line for an old stylesheet");
   assert.match(src("board.css"), /\.stale\{/, "the reload line has no style");
 });
+
+/* 2026-12-23: NBA props became a test group. In the default Picks view the
+ * NBA rows are hidden, so the page must say why from what is in view, not
+ * from every row; and the tile's league count is the leagues with picks. */
+test("index.html: a league with nothing in the current view says why, and the tile counts leagues with picks", () => {
+  const html = src("index.html");
+  assert.match(html, /function inView\(L\)/, "the quiet note is not worked out from the rows in view");
+  assert.match(html, /L\.data&&!inView\(L\)/);
+  assert.match(html, /var have=LEAGUES\.filter\(function\(L\)\{ return all\.some\(function\(r\)\{ return r\.league===L\.id&&r\.tier==='pick'; \}\); \}\);/);
+});

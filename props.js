@@ -271,9 +271,12 @@
     const pool = D && D.pools && D.pools[stat] && M.poolSize(D.pools[stat]) > 0 ? D.pools[stat] : null;
     /* A stat is counted in whole units and the pool's values are not, so the model's own rule decides a whole-number line (nfl.js LADDERS: N+ is the over of N - 0.5): over is N+1 or more, the push is the band that rounds to N. */
     const whole = Number.isInteger(line);
-    const over = M.empiricalOver(y.exp, whole ? line + 0.5 : line, pool);
+    /* A model that knows less than the books is read at its projection pulled toward the book's line (nba.js marketPull, 2026-12-23); the projection shown stays its own. */
+    const K = M.DEFAULTS || {};
+    const e = fin(K.marketPull) && line > 0 && y.exp > 0 ? (fin(K.marketLift) ? K.marketLift : 1) * Math.pow(line, 1 - K.marketPull) * Math.pow(y.exp, K.marketPull) : y.exp;
+    const over = M.empiricalOver(e, whole ? line + 0.5 : line, pool);
     if (over == null || !isFinite(over)) return null;
-    const atLeast = whole ? M.empiricalOver(y.exp, line - 0.5, pool) : over;
+    const atLeast = whole ? M.empiricalOver(e, line - 0.5, pool) : over;
     return { over, under: 1 - atLeast, push: atLeast - over, exp: y.exp };
   }
 
@@ -367,7 +370,16 @@
   function priceSide(pick) { return pick && fin(pick.fair) ? (pick.fair >= 0.5 ? "favourite" : "underdog") : null; }
 
   /** What a gap makes a prop: a pick, a test (logged, kept out of the headline) or nothing. A record row from before gaps were kept is a pick, as it was. */
-  function tierOf(gap) { return !fin(gap) ? "pick" : gap >= PICK_GAP ? "pick" : gap >= MIN_GAP ? "test" : null; }
+  /**
+   * Pick, test group or neither, by the gap. A model that is test-only from a
+   * day (`M.TEST_ONLY_SINCE`, nba.js, 2026-12-23) logs what it finds from then
+   * as the test group; `at` is when the prop was logged, so earlier picks stay picks.
+   */
+  function tierOf(gap, M, at) {
+    const t = !fin(gap) ? "pick" : gap >= PICK_GAP ? "pick" : gap >= MIN_GAP ? "test" : null;
+    const since = M && M.TEST_ONLY_SINCE ? Date.parse(M.TEST_ONLY_SINCE) : NaN;
+    return t === "pick" && Number.isFinite(since) && Date.parse(at) >= since ? "test" : t;
+  }
 
   /** The Tuesday a day's week starts on, by the day in America (eight hours behind UTC, so a night game is the day it was played): the NFL's week, Tuesday to Monday. Null for no date. */
   function weekOf(iso) {
@@ -508,6 +520,8 @@
     if (slateOf(pr) !== slateOf(L.data)) return id + ": the prices on file are for another slate; they refresh with the next build.";
     if (!(now - Date.parse(pr.fetched) <= MAX_SHOWN_AGE)) return id + ": prices were last read " + ago(pr.fetched) + ", too old to show.";
     if (!Object.keys(pr.offers).length) return id + ": the books had no " + id + " player lines up when prices were read " + ago(pr.fetched) + "; they show here once the next price read finds some.";
+    /* A test-only model (nba.js TEST_ONLY_SINCE) finds test-group props, never picks. */
+    if (L.model && L.model.TEST_ONLY_SINCE && now >= Date.parse(L.model.TEST_ONLY_SINCE)) return id + ": its props are a test group since " + String(L.model.TEST_ONLY_SINCE).slice(0, 10) + ", tracked but not picks, because the books' prices have beaten the model there; Show \"Picks + test group\" lists them.";
     return id + ": prices read " + ago(pr.fetched) + "; nothing left to play clears " + PICK_GAP + " points.";
   }
 
@@ -551,7 +565,7 @@
       if (!mine) continue;
       for (const stat of Object.keys(mine)) {
         const best = bestQuote(M, D, p, stat, offersFor(payload, D, p, stat, now));
-        if (best) out.push({ p, stat, book: best.book, q: best.q, tier: tierOf(best.q.gap), game: games.get(String(best.offer.g)) || null });
+        if (best) out.push({ p, stat, book: best.book, q: best.q, tier: tierOf(best.q.gap, M, new Date(now).toISOString()), game: games.get(String(best.offer.g)) || null });
       }
     }
     return out.sort((a, b) => b.q.gap - a.q.gap);
@@ -752,7 +766,8 @@
       " · a unit on each returned <b>" + signed(s.roi) + "%</b> of stake (" + signed(s.roiLo) + " to " + signed(s.roiHi) + ")" +
       (s.closed ? " · the close moved toward the pick <b>" + esc(s.movedToward) + "%</b> of " + esc(s.closed) + (s.clvProb != null ? ", <b>" + signed(s.clvProb) + "</b> points of no-vig chance at an unmoved line" : "") + (s.closeLead != null ? "; closes read a median <b>" + esc(s.closeLead) + "</b> minutes before the start" +
           (s.nearClosed ? "; of the <b>" + esc(s.nearClosed) + "</b> read within " + NEAR_CLOSE + " minutes of it, <b>" + esc(s.nearToward) + "%</b> moved toward the pick" + (s.nearClvProb != null ? " (<b>" + signed(s.nearClvProb) + "</b> points)" : "") : "; none read within " + NEAR_CLOSE + " minutes of it") : "") : "") + "</td></tr>";
-    return "<p><b>" + esc(R.total) + "</b> prop pick" + (R.total === 1 ? "" : "s") + " settled since " + esc(R.since || "") + (R.open ? ", " + esc(R.open) + " open" : "") +
+    return (R.testOnlySince ? '<p class="note">' + "From " + esc(String(R.testOnlySince).slice(0, 10)) + " every prop here is logged in the test group, none as a pick: on every prop the books offered, their prices beat the model on all seven markets, and the 10-point gaps lost. Picks logged before that day stay below as they were. " + "</p>" : "") +
+      "<p><b>" + esc(R.total) + "</b> prop pick" + (R.total === 1 ? "" : "s") + " settled since " + esc(R.since || "") + (R.open ? ", " + esc(R.open) + " open" : "") +
       ": every prop where the site and a book were " + esc(R.pickGap != null ? R.pickGap : R.minGap) + "+ points apart, at the book's line and the price on file when it was logged." + (R.test ? " Gaps of " + esc(R.minGap) + " to " + esc(R.pickGap) + " are logged as a test group and appear only in the gap table below." : "") + "</p><table>" +
       Object.keys(R.markets).map((k) => row(R.markets[k].label, R.markets[k])).join("") + (Object.keys(R.markets).length > 1 ? row("All props", R.all) : "") + "</table>" +
       /* Where the losses come from (2026-11-24): the same picks by the size of the gap and by whether the player's role had moved. */

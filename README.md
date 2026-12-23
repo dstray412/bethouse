@@ -2030,6 +2030,43 @@ its published NFL sample, and against The Odds API's documented shape.
 The first real run is the check: compare 20 of its lines against the
 books' own sites.
 
+### The NBA's unders, measured at the books' lines: a pull toward the line, and NBA to the test group
+
+**2026-12-23.** A month on, 82% of NBA picks were still unders (2,066 of
+2,529 settled at a 10-point gap). The 2026-11-24 study above replayed the
+model at its own lines, where it is calibrated, and could not see the
+books' lines. This one can: every NBA prop the books offered on 27 slates
+(2026-11-24 to 12-22, 8,843 props, not only the logged ones), the board
+and prices on file at the time (git history of `nba-data.js` and
+`nba-props.js`), graded off `nba-history.json`.
+
+- **At the books' lines the model is low on overs:** 46.3% said, 48.7%
+  hit, the books 49.7%. The projections match the replay's (0.99 of it),
+  so this is not a pipeline fault.
+- **Where it disagrees most, the book is right.** Projection under 90%
+  of the line: the model said 32%, 47.2% went over, the book said 45.7%.
+  The line carries what the box scores do not (minutes, roles, returns,
+  news), and those disagreements come out as unders.
+- **The books beat the model on all seven props** (Brier 0.2474 to
+  0.2547), and a 10-point gap was not an edge: unders hit 52.8% where
+  the model said 63.8%, overs 48.8% where it said 63.6%.
+
+**Shipped, under the rule below:** the chance at a book's line is read
+at `marketLift × line^(1−marketPull) × projection^marketPull`, 0.5 and
+1.02 (`nba.js`, `props.js siteChance`; the projection shown is the
+model's own). Fit to 12-09, validated from 12-10: Brier 0.2530 to 0.2502
+and 0.2558 to 0.2518, paired Δ/SE −6.0 on validation, no band worse by
+3pp. A pull of 0.4 with lift 1.04 removed the lean entirely and fitted
+better, and failed a band (60-70%, 26pp off on 28 rows); not shipped.
+
+**And NBA props are the test group from 2026-12-23T19:00Z**
+(`nba.js TEST_ONLY_SINCE`, `props.js tierOf`): even pulled, the books
+beat the model on every prop (validation Δ/SE −5.8) and the gaps left
+lost (41% hit where it said 57%). They are still logged and graded;
+picks logged before the day stay picks. What would lift it: a record
+that beats the books' prices, most likely from feeding the model what
+the lines know (expected minutes, confirmed starters, returns).
+
 ### The NBA's unders: shrink, a deflator and a narrower pool, none shipped
 
 **2026-11-24.** The first night of NBA book lines logged 82 unders in
