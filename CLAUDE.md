@@ -21,7 +21,8 @@ no accounts. Free data and tools only: no paid APIs.
   the home list: `tonight-picks.js`; the game-day clock: `clock.mjs`.
 - Data files (`*-data.js`, `*-props.js`, `*-record/`) are written by bots.
   Never edit them by hand.
-- Why each model choice was made: README.md, by section.
+- Why each model choice was made: README.md, by section. What the product is
+  for: `docs/PRODUCT.md`. What security matters here: `docs/SECURITY.md`.
 
 ## How to work
 
@@ -33,7 +34,7 @@ no accounts. Free data and tools only: no paid APIs.
   `board.css`; look at the pages in a browser at 390 and 1280 wide.
 - New markup that needs new CSS must survive an old cached `board.css`
   (the page probes and shows the reload line).
-- Verify with the **bethouse-verify** skill before calling anything done.
+- Verify with the **verify** skill (`.claude/skills/verify`) before calling anything done.
 
 ## Shipping
 

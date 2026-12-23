@@ -1,5 +1,5 @@
 ---
-name: bethouse-verify
+name: verify
 description: Prove a BetHouse change works before it is pushed, merged or called done — tests, the pages in a real browser, the model rule, and the live site after deploy. Use after any change to code, pages, styles or the model, and before saying "done".
 ---
 
@@ -39,7 +39,7 @@ Whenever a change touches a page, a style or a script that a page loads.
 
 1. Serve the repo: `python3 -m http.server 8765`.
 2. Open each page the change touches, at **390×844** (phone) and **1280×900**
-   (desktop), with Playwright or Claude Preview.
+   (desktop), with Playwright, Claude Preview or the Claude in Chrome extension.
 3. For each, record:
    - page errors and console errors (must be none);
    - `document.documentElement.scrollWidth` at or under the window width (no

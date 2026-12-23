@@ -42,6 +42,9 @@ This file is the current state only. Every dated entry since August lives in
   workflows; `dom.test.mjs` checks they agree): one list would be simpler.
 - Older open items are under each archive entry's "Next" or "Not done".
 
+Product principles: `docs/PRODUCT.md`. Threat model: `docs/SECURITY.md`.
+Design: `DESIGN.md`.
+
 ## Where things are
 
 The pages (the nav has changed over time; this table is the main set):
