@@ -721,8 +721,10 @@ test("the NBA model prices a book's line and its picks settle off an NBA box-sco
   assert.equal(valueOf("tpm", { played: true, pts: 20, reb: 7, ast: 5, tpm: 2 }, nba), 2);
   gradeGame(rec, g.id, new Map([[String(p.id), { played: true, pts: 99, reb: 0, ast: 0, tpm: 0 }]]), nba);
   assert.equal(rec.picks[0].outcome, "win");
-  assert.equal(reportOf([rec], nba).markets.pts.label, nba.STATS.pts.label);
-  assert.equal("td" in reportOf([rec], nba).markets, false);
+  /* NBA props logged from 2026-12-23 are the test group (nba.js TEST_ONLY_SINCE): settled and reported there, out of the picks' markets. */
+  const R = reportOf([rec], nba);
+  assert.equal(R.test.n, 1); assert.equal("pts" in R.markets, false);
+  assert.equal("td" in R.markets, false);
 });
 
 test("fetchPropLine: the league's sport key and markets", async () => {
@@ -993,4 +995,61 @@ test("redeploy: the newest Pages deploy that failed is re-run, up to three attem
   assert.equal(redeploy([run(8, { status: "in_progress", conclusion: "" })]), null);
   assert.equal(redeploy([other]), null, "a failed refresh is not a deploy");
   assert.equal(redeploy([]), null); assert.equal(redeploy(null), null);
+});
+
+/* 2026-12-23: NBA picks were 82% unders. Measured on every NBA prop the
+ * books offered from 2026-11-24 to 2026-12-22 (8,843, not only the logged
+ * ones): the model gave the over 46.3% against 48.7% actual, and where its
+ * projection sat far below a book's line the book was right (model 32%,
+ * actual 47%). Oracle: that measurement, under the README's rule for a model
+ * change (fit to 2026-12-09, validated from 2026-12-10). The chance at a
+ * book's line is read at a projection pulled toward that line,
+ * lift x line^(1-pull) x projection^pull; a model without the constants is
+ * read at its own projection, as before. */
+test("siteChance: an NBA chance is read at the projection pulled toward the book's line; a model without the pull reads its own", () => {
+  const seen = [];
+  const stub = (defaults) => ({ STATS: { pts: {} }, DEFAULTS: defaults, statEligible: () => ({ exp: 16 }), poolSize: () => 1, empiricalOver: (e) => { seen.push(e); return 0.5; } });
+  const D = { pools: { pts: [1] } };
+  const s = P.siteChance(stub({ marketPull: 0.5, marketLift: 1.02 }), D, { id: 1 }, "pts", 25.5);
+  assert.ok(Math.abs(seen[0] - 1.02 * Math.sqrt(25.5 * 16)) < 1e-9, "not read at the pulled projection");
+  assert.equal(s.exp, 16, "the projection shown is the model's own, not the pulled one");
+  seen.length = 0;
+  P.siteChance(stub({}), D, { id: 1 }, "pts", 25.5);
+  assert.equal(seen[0], 16, "a model without the pull moved");
+  /* The shipped constants, and the NFL model untouched. */
+  assert.equal(nba.DEFAULTS.marketPull, 0.5); assert.equal(nba.DEFAULTS.marketLift, 1.02);
+  assert.ok(!("marketPull" in nfl.DEFAULTS));
+});
+
+/* 2026-12-23: on the same 8,843 props the books' prices beat the model on all
+ * seven NBA props, and the 10-point gaps that were left lost (41% hit where the
+ * model said 57%, 2026-12-10 to 12-22). Oracle: the owner's decision that day,
+ * NBA props logged as a test group until the record shows an edge. A pick logged
+ * before the day stays a pick, so the record's past is not rewritten. */
+test("tierOf: from the day a model is test-only, its picks are logged as the test group; before it, and for other models, a pick is a pick", () => {
+  assert.equal(nba.TEST_ONLY_SINCE, "2026-12-23T19:00:00Z");
+  assert.equal(P.tierOf(12, nba, "2026-12-24T01:00:00Z"), "test");
+  assert.equal(P.tierOf(12, nba, "2026-12-22T01:00:00Z"), "pick", "a pick from before the day was rewritten");
+  assert.equal(P.tierOf(7, nba, "2026-12-24T01:00:00Z"), "test");
+  assert.equal(P.tierOf(2, nba, "2026-12-24T01:00:00Z"), null);
+  assert.equal(P.tierOf(12, nfl, "2026-12-24T01:00:00Z"), "pick");
+  assert.equal(P.tierOf(12), "pick", "the one-argument form changed");
+});
+
+/* The NBA record page says why its picks stopped on 2026-12-23 (owner's decision that day). */
+test("record: a test-only league's report carries the day, and the page says the props after it are the test group", () => {
+  const rec = { picks: [{ gameId: "g", playerId: "1", stat: "pts", side: "under", line: 20.5, price: -110, decimal: 1.909, fair: 0.5, site: 0.62, gap: 12, at: "2026-12-20T18:00:00Z", kickoff: "2026-12-21T00:00Z", outcome: "win", units: 0.909, result: 15 }] };
+  const R = reportOf([rec], nba);
+  assert.equal(R.testOnlySince, nba.TEST_ONLY_SINCE);
+  assert.match(P.recordHtml(R), /test group/);
+  assert.ok(!("testOnlySince" in reportOf([rec], nfl)));
+});
+
+/* A test-only league on Tonight's picks says so, not "nothing clears the bar" (2026-12-23). */
+test("quietWhy: a league whose model is test-only says its props are the test group", () => {
+  const now = Date.parse("2026-12-24T01:00:00Z");
+  const L = { id: "NBA", model: nba, data: { date: "2026-12-23" }, props: { fetched: "2026-12-24T00:30:00Z", slate: "2026-12-23", count: 1, offers: { 1: {} } } };
+  assert.match(P.quietWhy(L, now, () => "30 minutes ago"), /test group/);
+  assert.doesNotMatch(P.quietWhy(L, now, () => "30 minutes ago"), /clears/);
+  assert.match(P.quietWhy({ ...L, model: nfl }, now, () => "x"), /clears/);
 });

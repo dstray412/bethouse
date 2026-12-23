@@ -38,6 +38,22 @@ calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
+## 2026-12-23: NBA chances pulled toward the books' lines; NBA props to the test group
+
+**What.** Owner saw NBA picks overloaded with unders (82%). Measured on all
+8,843 NBA props the books offered 11-24 to 12-22 (rebuilt from git history
+of the data files; analysis scripts not committed): the model gives overs
+46% at the books' lines against 49% actual, and its biggest disagreements
+are the book being right. Shipped `marketPull` 0.5 / `marketLift` 1.02
+(nba.js) read in `props.js siteChance`, passing the README rule, and
+`TEST_ONLY_SINCE` (nba.js) so `tierOf` logs NBA props as the test group
+from 2026-12-23T19:00Z. Record page and Tonight explain it. README section
+"The NBA's unders, measured at the books' lines".
+
+**Not done.** The model has no NBA edge yet; the way in is minutes,
+starters and returns. To lift the test-only rule, the record has to beat
+the books' prices.
+
 ## 2026-12-18: A failed Pages deploy is re-run by the clock
 
 **What happened.** At 20:02 UTC GitHub's runners could not reach github.com

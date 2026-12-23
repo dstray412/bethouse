@@ -187,7 +187,9 @@
 
   function render(){
     var all=build();
-    var have=LEAGUES.filter(function(L){ return all.some(function(r){ return r.league===L.id; }); });
+    var have=LEAGUES.filter(function(L){ return all.some(function(r){ return r.league===L.id&&r.tier==='pick'; }); });
+    /* A league is in view when it has a row the Show control lets through (a test-only league has none under Picks). */
+    function inView(L){ return all.some(function(r){ return r.league===L.id&&(state.tier==='all'||r.tier==='pick'); }); }
     seg(document.getElementById('lgseg'),[{id:'all',label:'All'}].concat(LEAGUES.map(function(L){ return {id:L.id,label:L.id}; })),state.league,function(v){ state.league=v; state.shown=PAGE; render(); });
     var nTest=all.filter(function(r){ return r.tier==='test'; }).length;
     seg(document.getElementById('tierseg'),[{id:'pick',label:'Picks'},{id:'all',label:'Picks + test group ('+nTest+')'}],state.tier,function(v){ state.tier=v; state.shown=PAGE; render(); });
@@ -210,7 +212,7 @@
       '<p class="sub">'+groups.length+' player'+(groups.length===1?'':'s')+', '+rows.length+' '+(state.tier==='all'?'props':(rows.length===1?'pick':'picks'))+'. One card a player, showing the prop that comes first in this sort; his other props are folded underneath. '+
       (state.sort==='hit'?'Most likely to hit puts NFL picks at 70–80% first, then 60–70%, then 80% and up, by how often each range has hit on the NFL record; NBA picks go by chance, since the NBA record shows no such drop.':'Biggest gap first: the picks where our chance and the book\'s price are furthest apart.')+'</p>';
     /* A league with a board but no rows tonight says why, above the rows, so "1 league" is not a mystery. */
-    var quiet=state.league==='all'?LEAGUES.filter(function(L){ return L.data&&have.indexOf(L)<0; }).map(function(L){ return P.quietWhy(L,Date.now(),ago); }):[];
+    var quiet=state.league==='all'?LEAGUES.filter(function(L){ return L.data&&!inView(L); }).map(function(L){ return P.quietWhy(L,Date.now(),ago); }):[];
     if(rows.length&&quiet.length) h+='<p class="quiet">'+quiet.map(esc).join(' ')+'</p>';
     if(rows.length){
       h+='<div class="plist">'+groups.slice(0,state.shown).map(function(g){ return cardHtml(g,idx,held,tr); }).join('')+'</div>';
@@ -229,7 +231,7 @@
     var rec=LEAGUES.map(function(L){ var R=L.record; return R&&R.all?'<b>'+L.id+'</b>: '+esc(R.all.n)+' picks settled, won '+esc(R.all.rate)+'%, a unit on each returned '+(R.all.roi>=0?'+':'−')+Math.abs(R.all.roi)+'% of stake':''; }).filter(Boolean);
     document.getElementById('hownote').innerHTML=
       '<p><b>Hit chance</b> is how often the player lands on that side of the line in comparable real games, read off the model\'s projection for tonight. <b>Book</b> is the chance the sportsbook\'s two prices imply once its margin is taken out. <b>Gap</b> is ours minus the book\'s, in percentage points, for the side we like.</p>'+
-      '<p>A gap of '+P.PICK_GAP+' or more is a pick. Gaps of '+P.MIN_GAP+' to '+P.PICK_GAP+' are a test group: still recorded, kept out of the headline, because on the live record they lost money. One row a player and prop, at whichever of DraftKings and FanDuel pays better.</p>'+
+      '<p>A gap of '+P.PICK_GAP+' or more is a pick. Gaps of '+P.MIN_GAP+' to '+P.PICK_GAP+' are a test group: still recorded, kept out of the headline, because on the live record they lost money. Since 23 December every NBA prop is in the test group: across every NBA prop the books offered, their prices were more accurate than the model on all seven markets, so none is shown as a pick until the record says otherwise. One row a player and prop, at whichever of DraftKings and FanDuel pays better.</p>'+
       '<p><b>Most likely to hit</b> orders NFL picks by how often each chance range has actually hit, not by the chance itself: on the NFL record, picks the model gave 70–80% hit more often than picks it gave 80% or more, though the 80%+ group is still a small sample. NBA picks are ordered by chance.</p>'+
       (rec.length?'<p>So far: '+rec.join('; ')+'. <a href="record.html">The full record →</a></p>':'')+
       '<p>* The book posts only one side of that market, so its chance is the price less an estimated margin.</p>'+
