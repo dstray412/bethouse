@@ -1,0 +1,62 @@
+# BetHouse NBA pregame capture (capture-nba-pregame.mjs).
+#
+# Started by the game-day clock (clock.mjs pregameDue) twice a game, about
+# 45 and about 15 minutes before the tip, until 2027-01-07: ESPN's depth
+# chart, injury report and the game's total and spread, saved so the NBA
+# minutes study (README, "The NBA's unders, measured at the books' lines")
+# can see what was known before each tip. It writes only nba-pregame/.
+#
+# Its own concurrency group: the refresh group keeps one waiting run, and a
+# capture queued there could push out a closing price read. Its push retries
+# a rebase, since the refreshes push to main too (they never touch its files).
+name: NBA pregame capture
+
+on:
+  workflow_dispatch:
+    inputs:
+      games:
+        description: "ESPN game ids, comma-separated"
+        required: true
+      why:
+        description: "early, late or manual"
+        required: false
+        default: manual
+
+permissions:
+  contents: write
+
+concurrency:
+  group: capture-nba
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+      - name: Capture
+        env:
+          GAMES: ${{ inputs.games }}
+          WHY: ${{ inputs.why }}
+        run: node capture-nba-pregame.mjs --games "$GAMES" --why "$WHY"
+      - name: Commit
+        run: |
+          git config user.name  "bethouse-bot"
+          git config user.email "bethouse-bot@users.noreply.github.com"
+          [ -d nba-pregame ] && git add nba-pregame || true
+          if git diff --staged --quiet; then
+            echo "nothing captured"
+          else
+            git commit -m "nba pregame: $(date -u +%Y-%m-%dT%H:%MZ)"
+            for i in 1 2 3 4 5; do
+              git pull --rebase origin main && git push && exit 0
+              sleep $((i * 10))
+            done
+            exit 1
+          fi

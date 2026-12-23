@@ -103,6 +103,28 @@ export function plan(now, starts, last, inSeason) {
 }
 
 /**
+ * The NBA pregame capture (capture-nba-pregame.mjs, 2026-12-23): for two
+ * weeks, each NBA game's pregame view is saved twice, early (35 to 55
+ * minutes out) and late (8 to 20 minutes out), so the study can see what
+ * was known about minutes before each tip. `captured` holds "id|why" for
+ * the ones already started. Returns what is due now. Pure.
+ */
+export const CAPTURE = { until: "2027-01-07T08:00:00Z", early: [35, 55], late: [8, 20], workflow: "capture-nba.yml" };
+export function pregameDue(now, games, captured) {
+  if (!(now < Date.parse(CAPTURE.until))) return [];
+  const out = [];
+  for (const g of games || []) {
+    if (!g || g.completed) continue;
+    const m = (Date.parse(g.date) - now) / MIN;
+    for (const why of ["early", "late"]) {
+      const [lo, hi] = CAPTURE[why];
+      if (m >= lo && m <= hi && !captured.has(`${g.id}|${why}`)) out.push({ id: String(g.id), why });
+    }
+  }
+  return out;
+}
+
+/**
  * Whether this run should stop because another clock is keeping time:
  * the other run, or null. Of two that start together exactly one stops:
  * the one created later, the higher run id on a tie. A run older than a
@@ -162,6 +184,7 @@ async function main() {
     const other = standDown(runs, process.env.GITHUB_RUN_ID, began);
     if (other) { console.log(`another clock is running (run ${other.databaseId}); stopping.`); return; }
   } catch (e) { console.log(`could not list runs (${String(e.message).split("\n")[0]}); carrying on.`); }
+  const captured = new Set();
   for (;;) {
     const now = Date.now();
     try { sh("git", ["pull", "--quiet", "--ff-only", "origin", "main"]); } catch { /* a missed pull is a tick on slightly old start times */ }
@@ -179,6 +202,15 @@ async function main() {
       const id = redeploy(JSON.parse(sh("gh", ["run", "list", "--limit", "20", "--json", "databaseId,name,status,conclusion,attempt"])));
       if (id) { sh("gh", ["run", "rerun", String(id), "--failed"]); console.log(`${new Date(now).toISOString()} re-ran the failed Pages deploy (run ${id}).`); }
     } catch (e) { console.log(`could not check the Pages deploy: ${String(e.message).split("\n")[0]}`); }
+    /* The NBA pregame capture runs in its own concurrency group, so it never takes the refresh group's one waiting place. */
+    const due = pregameDue(now, (readGlobal("nba-data.js", "BetHouseNBAData") || {}).games, captured);
+    for (const why of ["early", "late"]) {
+      const ids = due.filter((d) => d.why === why).map((d) => d.id);
+      if (!ids.length) continue;
+      try { sh("gh", ["workflow", "run", CAPTURE.workflow, "-f", `games=${ids.join(",")}`, "-f", `why=${why}`]); console.log(`${new Date(now).toISOString()} started ${CAPTURE.workflow} (${why}: ${ids.join(",")})`); }
+      catch (e) { console.log(`${new Date(now).toISOString()} could not start ${CAPTURE.workflow}: ${String(e.message).split("\n")[0]}`); }
+      for (const id of ids) captured.add(`${id}|${why}`);
+    }
     if (!p.alive) { console.log("nothing starts inside the horizon; stopping."); return; }
     if (now - began >= CLOCK.life * MIN) {
       try { sh("gh", ["workflow", "run", "clock.yml"]); console.log("handing over to a new clock."); } catch (e) { console.log(`could not hand over: ${String(e.message).split("\n")[0]}`); }
