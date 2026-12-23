@@ -1127,3 +1127,28 @@ test("logPicks: a pick keeps every book's line and prices when it is logged, and
   const hb = rec.picks.find((p) => p.name === "Marvin Harrison Jr.");
   assert.ok(hb.books && hb.books.draftkings, "a one-book prop keeps that book");
 });
+
+import { watchAction, watcherNeeded, WATCH } from "./clock.mjs";
+/* Oracle: GitHub's own record of 2026-12-23. Clock run 51445297643 lost its runner ("The hosted runner lost communication with the server") and ended in failure at 23:28:46Z; no scheduled clock started until a person dispatched one at 23:41Z, so the 5:00 PM MT tips missed their early pregame capture. Runs are in `gh run list` shape, newest first; `alive` is the clock's own plan() word that a game starts inside its horizon. */
+test("watchAction: a clock that died while games are due is restarted; one running, queued, not needed or cancelled by a person is left alone; one that keeps failing is left for a person", () => {
+  const t = (iso) => Date.parse(iso);
+  const run = (id, created, status, conclusion) => ({ databaseId: id, createdAt: created, status, conclusion });
+  const died = run(51445297643, "2026-12-23T21:44:34Z", "completed", "failure");
+  /* The 21:52 scheduled clock stood down because the other was still running: a clean finish that says nothing about whether a clock is needed. */
+  const stoodDown = run(51446735418, "2026-12-23T21:52:00Z", "completed", "success");
+  const at = t("2026-12-23T23:30:00Z");
+  assert.equal(watchAction([stoodDown, died], at, true), "restart", "the clock died at 23:28 with tips at 00:00 and nothing replaced it");
+  assert.equal(watchAction([stoodDown, died], at, false), "stop", "no game inside the horizon: no clock is needed");
+  assert.equal(watchAction([run(3, "2026-12-23T23:41:25Z", "in_progress", null), died], at, true), "wait", "a clock is running");
+  assert.equal(watchAction([run(3, "2026-12-23T23:41:25Z", "queued", null), died], at, true), "wait", "a clock is about to start");
+  assert.equal(watchAction([run(5, "2026-12-23T23:00:00Z", "completed", "cancelled"), died], at, true), "stop", "a person cancelled the newest clock");
+  const three = [3, 2, 1].map((i) => run(i, `2026-12-23T23:${String(i * 8).padStart(2, "0")}:00Z`, "completed", "failure"));
+  assert.equal(watchAction(three, at, true), "stop", `${WATCH.maxFailures} failures inside an hour: a bug, not a lost runner`);
+  assert.equal(watchAction([], at, true), "restart", "no clock on record and games due");
+});
+test("watcherNeeded: the clock starts a watcher only when none is running or queued", () => {
+  assert.equal(watcherNeeded([]), true);
+  assert.equal(watcherNeeded([{ status: "completed", conclusion: "success" }]), true);
+  assert.equal(watcherNeeded([{ status: "in_progress" }]), false);
+  assert.equal(watcherNeeded([{ status: "queued" }]), false);
+});

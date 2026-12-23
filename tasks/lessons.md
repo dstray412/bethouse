@@ -48,6 +48,7 @@ Read the titles; open a lesson when the task matches one (`grep -n "## <title>" 
 - A class name is shared by every element that wears it, SVG included (2026-11-23)
 - A pool change is graded on fixed lines too (2026-12-10)
 - A cron schedule is a request, not a clock (2026-12-10)
+- A job that keeps time needs a second runner watching it (2026-12-23)
 - A new class name is checked against the sheet first (2026-12-10)
 - A bar set from a record is reported on that record with the caveat (2026-12-10)
 
@@ -899,3 +900,15 @@ and the headline was then recomputed over the same picks. It reads
 
 **Rule:** when a cut is chosen from the record, say so beside the number
 and name the date from which it is a forward test.
+
+## A job that keeps time needs a second runner watching it (2026-12-23)
+
+The clock's runner was lost mid-job and the only thing meant to replace it
+was the hourly schedule, which had fired twice that day. Nothing ran for an
+hour and three tips lost their early capture. A job cannot notice its own
+death, and a schedule that is not kept cannot either.
+
+**Rule:** anything that must keep running has a partner on another runner
+that restarts it, and it restarts the partner. Test the partner's decision
+on the real failure's runs.
+

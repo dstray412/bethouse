@@ -1,0 +1,43 @@
+# BetHouse clock watcher (node clock.mjs --watch).
+#
+# WHY. 2026-12-23: the game-day clock's runner was lost ("The hosted runner
+# lost communication with the server") at about 4:30 PM MT and nothing
+# replaced it for an hour: the clock's hourly schedule had fired twice that
+# day. The 5:00 PM tips lost their early pregame capture.
+#
+# WHAT IT DOES. Started by the clock (one at a time: the clock starts one only
+# when none is running or queued). Every five minutes it looks at the clock's
+# runs: one running or queued is left alone; none running while a game starts
+# inside the clock's horizon (the clock's own plan) starts a new clock. It
+# stops when no game is due, when a person cancelled the newest clock, or
+# after three clock failures inside an hour (a bug, left for a person). It
+# lives five and a half hours; the clock starts the next. It writes nothing.
+#
+# TO STOP IT: disable this workflow in the Actions tab.
+name: Clock watcher
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  # Starting a clock.
+  actions: write
+
+concurrency:
+  group: watch-clock
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+      - name: Watch the clock
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node clock.mjs --watch

@@ -5,6 +5,27 @@ Every dated handoff entry, newest first, moved here unchanged from
 lines. Search it (`grep -n`) when a task touches an area; the README has the
 reasoning behind each model choice.
 
+## 2026-12-23: A watcher restarts a clock whose runner was lost
+
+**What.** `clock.mjs --watch` and `.github/workflows/watch-clock.yml`: a
+second long job that every five minutes starts a new clock when none is
+running or queued and a game starts inside the clock's horizon. The clock
+starts a watcher whenever none is running. `watchAction`, `watcherNeeded`,
+tested in `props.test.mjs`.
+
+**Why.** Clock run 51445297643 lost its runner (GitHub: "The hosted runner
+lost communication with the server") and ended at 23:28Z. The hourly
+schedule had fired twice that day, so no clock ran until one was dispatched
+by hand at 23:41Z. The three 00:00Z tips lost their early pregame capture
+(their late one was taken at 18 minutes).
+
+**State.** Merged. The first watcher starts on the clock's next tick.
+
+**Not done.** A runner that is lost still counts as running until GitHub
+marks it failed (unknown how long; this one ran 1h44m and was last seen
+dispatching at 22:30Z). Both runners lost at once still stops both; the
+hourly schedule is the fallback.
+
 ## 2026-12-23: The prop record keeps both books' prices
 
 **What.** `track-props.mjs logPicks`: a new pick carries `books` (every
