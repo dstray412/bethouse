@@ -375,6 +375,21 @@
    * day (`M.TEST_ONLY_SINCE`, nba.js, 2026-12-23) logs what it finds from then
    * as the test group; `at` is when the prop was logged, so earlier picks stay picks.
    */
+  /*
+   * The chance a page shows: the book's no-vig chance plus a share of the
+   * model's difference from it (2026-12-23). Fitted on the settled record by
+   * log loss: NFL 0.21 to 2026-12-09 and 0.17 after, 0.19 on all of it. For
+   * the NBA model as shipped that day (pulled toward the line, nba.js) the
+   * best share on every offered prop is 0, the book's own. The gap that
+   * makes a pick and the order of a list are the model's; this is display.
+   */
+  const SHOWN_SHRINK = { NFL: 0.19, NBA: 0 };
+  function shownChance(q, league) {
+    if (!q || !fin(q.site)) return null;
+    const k = SHOWN_SHRINK[String(league || "").toUpperCase()];
+    return fin(q.fair) && fin(k) ? q.fair + k * (q.site - q.fair) : q.site;
+  }
+
   function tierOf(gap, M, at) {
     const t = !fin(gap) ? "pick" : gap >= PICK_GAP ? "pick" : gap >= MIN_GAP ? "test" : null;
     const since = M && M.TEST_ONLY_SINCE ? Date.parse(M.TEST_ONLY_SINCE) : NaN;
@@ -779,6 +794,6 @@
       '<p class="note">The return is the test, and its interval is two standard errors either side. Only a close read within ' + NEAR_CLOSE + ' minutes of the start is a closing line; the rest are early prices. Nothing here is an edge until a market has a few hundred settled picks.</p>';
   }
 
-  return { MARKETS, BOOKS, MIN_GAP, PICK_GAP, tierOf, weekOf, bestQuote, slate, ONE_SIDED_CUT, MAX_SHOWN_AGE, MAX_PICK_AGE, BIASED, NEAR_CLOSE, cutsOf, roleMoved, gapBucket, priceSide, decimal, noVig, normName, parseEvents, matchOffers, contextFor, siteChance, recentAt, quote, closeMove, grade, summarise,
+  return { MARKETS, BOOKS, MIN_GAP, PICK_GAP, SHOWN_SHRINK, shownChance, tierOf, weekOf, bestQuote, slate, ONE_SIDED_CUT, MAX_SHOWN_AGE, MAX_PICK_AGE, BIASED, NEAR_CLOSE, cutsOf, roleMoved, gapBucket, priceSide, decimal, noVig, normName, parseEvents, matchOffers, contextFor, siteChance, recentAt, quote, closeMove, grade, summarise,
     slateOf, quietWhy, offersFor, legPrice, priceText: price, BOOK_SHORT: { draftkings: "DK", fanduel: "FD" }, betLabel, legOf, trackOf, tonightHtml, rowTag, bookHtml, gameHtml, moneyHtml, recordHtml };
 });

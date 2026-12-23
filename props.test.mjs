@@ -1091,3 +1091,19 @@ test("capture: ESPN's summary and depth chart are kept as ids, statuses and numb
   assert.equal(file.gameId, "g1"); assert.equal(file.snapshots.length, 2);
   assert.deepEqual(file.snapshots.map((x) => [x.why, x.toTip]), [["early", 40], ["late", 12]]);
 });
+
+/* 2026-12-23: shown chances overstated. On the settled record the model's
+ * own chance ran far over what hit, more so the bigger the gap (NFL, no
+ * touchdowns, gap 15+: said 71%, hit 51-55%; NBA 15+: said 68%, hit 53%).
+ * The calibrated reading is the book's chance plus a share of the model's
+ * difference from it: fitted on the record, NFL 0.21 to 2026-12-09 and 0.17
+ * after (0.19 on all of it); for NBA's model as shipped today (pulled toward
+ * the line) the best share on every offered prop is 0, the book's own. The
+ * gap that makes a pick is unchanged; only the number shown changes. */
+test("shownChance: the book's chance plus the league's share of the model's difference; a quote with no book chance shows the model's", () => {
+  assert.deepEqual(P.SHOWN_SHRINK, { NFL: 0.19, NBA: 0 });
+  assert.ok(Math.abs(P.shownChance({ site: 0.71, fair: 0.49 }, "NFL") - (0.49 + 0.19 * 0.22)) < 1e-12);
+  assert.equal(P.shownChance({ site: 0.68, fair: 0.49 }, "NBA"), 0.49);
+  assert.equal(P.shownChance({ site: 0.6 }, "NFL"), 0.6);
+  assert.equal(P.shownChance({ site: 0.6, fair: 0.5 }, "MLB"), 0.6, "a league with no measured share shows the model's");
+});
