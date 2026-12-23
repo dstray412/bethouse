@@ -38,6 +38,23 @@ calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
+## 2026-12-23: Tonight shows calibrated chances
+
+**What.** The model's chance ran well over what hit, more at bigger gaps
+(NFL no-TD 15+: said 71%, hit 51-55%). `props.js shownChance`: the book's
+no-vig chance + SHOWN_SHRINK share of the model's difference (NFL 0.19,
+fitted on the record by log loss, 0.21 / 0.17 on the two windows; NBA 0,
+since the pulled NBA model adds nothing over the book on offered props).
+Display only: the gap that makes a pick, the sort and the parlay picker
+still use the model's chance, and the bet log keeps the model's chance
+(legOf, slip.all) so My bets grades the model. Boards' "Site says" unchanged.
+
+**Also measured (not shipped).** Logged price vs the same book's close, no
+TDs: NFL 15+ +6.2% logged vs +5.3% at the close (±10), within 30 min of
+the start +3.5% vs -0.5% (±14): not distinguishable from zero. NBA loses
+2-6 points of return between the logged price and the close at every gap:
+its record's small edge was the early price, not the model.
+
 ## 2026-12-23: NBA pregame capture, two weeks (minutes study)
 
 **Why.** Phase 1 of the NBA work: on the 8,843 offered props, nothing free

@@ -115,6 +115,7 @@
     if(!B||typeof B.parlay!=='function'||!slip||!slip.legs.length) return null;
     var legs=slip.legs.map(function(r){ return P.legOf(r.league,r.model,r); });
     var first=slip.legs.map(function(r){ return r.game.date; }).sort()[0];
+    /* The bet log keeps the model's own chance, as each leg's (props.js legOf) does, so My bets can grade the model; the page shows the calibrated one. */
     return B.parlay(legs, slip.all, dayOf(first), {stake:state.stake});
   };
   var clock=function(iso){ var d=new Date(iso); return isNaN(d)?'':d.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}); };
@@ -138,15 +139,17 @@
   function renderSuggested(all, held){
     var host=document.getElementById('suggested');
     var slips=T.suggestSlips(all.filter(function(r){ return r.tier==='pick'; }), sheet());
+    /* A slip's chance as shown: its legs' shown chances (props.js shownChance), still treated as independent. */
+    slips.forEach(function(s){ s.shown=s.legs.reduce(function(a,r){ return a*P.shownChance(r.q,r.league); },1); });
     state.slips=slips;
     if(!slips.length){ host.innerHTML=''; return; }
-    var best=0; slips.forEach(function(s,i){ if(s.all>slips[best].all) best=i; });
-    host.innerHTML='<h2>Today\'s suggested parlays</h2><p class="sub">Built from NFL picks in the 70–80% range, the range that has hit most often on the NFL record, and picked for recent form and the matchup. One leg a player and one a game. The chance on each slip is the model\'s, with the legs treated as independent; on the record, legs in this range have hit somewhat less often than the model said, so read it as an upper end.</p><div class="cards">'+
+    var best=0; slips.forEach(function(s,i){ if(s.shown>slips[best].shown) best=i; });
+    host.innerHTML='<h2>Today\'s suggested parlays</h2><p class="sub">Built from NFL picks the model rates 70–80%, the range that has hit most often on the NFL record, and picked for recent form and the matchup. One leg a player and one a game. Each chance shown is the calibrated one (How this works), and a slip\'s is its legs\' multiplied, as if they were independent.</p><div class="cards">'+
       slips.map(function(S,i){
         var b=slipBet(S), logged=!!b&&B.has(held,b.key);
         return '<div class="slipcard'+(i===best?' best':'')+'"><div class="top"><span class="name">Parlay '+(i+1)+' · '+S.legs.length+' legs</span>'+(i===best?'<span class="badge">Most likely</span>':'')+'</div>'+
-          S.legs.map(function(r){ return '<div class="leg">'+face(r,40)+'<span><b>'+esc(r.p.name)+'</b><span class="bet">'+esc(P.betLabel(r.model,r.stat,r.q.side,r.q.line))+'</span><small>'+esc(facts(r))+'</small></span><span class="pct">'+pct(r.q.site)+'</span></div>'; }).join('')+
-          '<div class="cfoot"><div class="all"><b>'+pct(S.all)+'</b><span>chance all legs hit, by the model</span></div>'+(b?'<button type="button" class="btn'+(i===best?' primary':'')+'" data-slip="'+i+'" aria-pressed="'+logged+'">'+(logged?'Logged ✓':'Log parlay')+'</button>':'')+'</div></div>';
+          S.legs.map(function(r){ return '<div class="leg">'+face(r,40)+'<span><b>'+esc(r.p.name)+'</b><span class="bet">'+esc(P.betLabel(r.model,r.stat,r.q.side,r.q.line))+'</span><small>'+esc(facts(r))+'</small></span><span class="pct">'+pct(P.shownChance(r.q,r.league))+'</span></div>'; }).join('')+
+          '<div class="cfoot"><div class="all"><b>'+pct(S.shown)+'</b><span>chance all legs hit</span></div>'+(b?'<button type="button" class="btn'+(i===best?' primary':'')+'" data-slip="'+i+'" aria-pressed="'+logged+'">'+(logged?'Logged ✓':'Log parlay')+'</button>':'')+'</div></div>';
       }).join('')+'</div>';
   }
 
@@ -173,14 +176,14 @@
     var link=esc(r.href||'#')+'?player='+encodeURIComponent(String(r.p.id))+'&prop='+encodeURIComponent(r.stat);
     var others=g.others.length?'<details class="more"><summary>'+g.others.length+' more prop'+(g.others.length>1?'s':'')+'</summary><ul class="others">'+g.others.map(function(o){
       var i=idx(o), ob=betOf(o), ol=!!ob&&B.has(held,ob.key), ot=W.hasTrack(tr,W.trackKey(P.trackOf(o.league,o.sport,o)));
-      return '<li><span>'+esc(P.betLabel(o.model,o.stat,o.q.side,o.q.line))+(o.tier==='test'?' · test group':'')+'</span><span class="oc">'+pct(o.q.site)+'</span>'+
+      return '<li><span>'+esc(P.betLabel(o.model,o.stat,o.q.side,o.q.line))+(o.tier==='test'?' · test group':'')+'</span><span class="oc">'+pct(P.shownChance(o.q,o.league))+'</span>'+
         '<button type="button" data-log="'+i+'" aria-pressed="'+ol+'">'+(ol?'Logged ✓':'Log bet')+'</button><button type="button" data-track="'+i+'" aria-pressed="'+ot+'">'+(ot?'Tracking ✓':'Track')+'</button></li>';
     }).join('')+'</ul></details>':'';
     var i0=idx(r);
     return '<article class="pc'+(r.tier==='test'?' test':'')+'" style="--tc:'+color(r.league,r.p.team)+'">'+face(r,52)+
       '<div class="who"><a href="'+link+'"><b>'+esc(r.p.name)+'</b></a><span class="bet">'+esc(P.betLabel(r.model,r.stat,r.q.side,r.q.line))+'</span>'+
       '<div class="meta">'+logo(r.league,r.p.team)+'<span>'+esc(r.league)+' · '+esc(r.p.team)+' vs '+esc(r.p.opp||'')+(r.game?' · '+esc(clock(r.game.date)):'')+(r.tier==='test'?' · test group':'')+'</span></div>'+others+'</div>'+
-      '<div class="chance"><b>'+pct(r.q.site)+'</b><span>hit chance</span></div>'+
+      '<div class="chance"><b>'+pct(P.shownChance(r.q,r.league))+'</b><span>hit chance</span></div>'+
       '<div class="acts"><button type="button" class="primary" data-log="'+i0+'" aria-pressed="'+logged+'">'+(logged?'Logged ✓':'Log bet')+'</button>'+
       '<button type="button" data-track="'+i0+'" aria-pressed="'+tracked+'">'+(tracked?'Tracking ✓':'Track')+'</button></div></article>';
   }
@@ -210,7 +213,7 @@
     var groups=T.groupByPlayer(rows,state.sort);
     var h='<h2 class="secttitle">'+(state.sort==='hit'?'Picks most likely to hit':'Picks with the biggest gap')+'</h2>'+
       '<p class="sub">'+groups.length+' player'+(groups.length===1?'':'s')+', '+rows.length+' '+(state.tier==='all'?'props':(rows.length===1?'pick':'picks'))+'. One card a player, showing the prop that comes first in this sort; his other props are folded underneath. '+
-      (state.sort==='hit'?'Most likely to hit puts NFL picks at 70–80% first, then 60–70%, then 80% and up, by how often each range has hit on the NFL record; NBA picks go by chance, since the NBA record shows no such drop.':'Biggest gap first: the picks where our chance and the book\'s price are furthest apart.')+'</p>';
+      (state.sort==='hit'?'Most likely to hit puts NFL picks the model rates 70–80% first, then 60–70%, then 80% and up, by how often each range has hit on the NFL record; NBA picks go by chance, since the NBA record shows no such drop.':'Biggest gap first: the picks where our chance and the book\'s price are furthest apart.')+'</p>';
     /* A league with a board but no rows tonight says why, above the rows, so "1 league" is not a mystery. */
     var quiet=state.league==='all'?LEAGUES.filter(function(L){ return L.data&&!inView(L); }).map(function(L){ return P.quietWhy(L,Date.now(),ago); }):[];
     if(rows.length&&quiet.length) h+='<p class="quiet">'+quiet.map(esc).join(' ')+'</p>';
@@ -232,6 +235,7 @@
     document.getElementById('hownote').innerHTML=
       '<p><b>Hit chance</b> is how often the player lands on that side of the line in comparable real games, read off the model\'s projection for tonight. <b>Book</b> is the chance the sportsbook\'s two prices imply once its margin is taken out. <b>Gap</b> is ours minus the book\'s, in percentage points, for the side we like.</p>'+
       '<p>A gap of '+P.PICK_GAP+' or more is a pick. Gaps of '+P.MIN_GAP+' to '+P.PICK_GAP+' are a test group: still recorded, kept out of the headline, because on the live record they lost money. Since 23 December every NBA prop is in the test group: across every NBA prop the books offered, their prices were more accurate than the model on all seven markets, so none is shown as a pick until the record says otherwise. One row a player and prop, at whichever of DraftKings and FanDuel pays better.</p>'+
+      '<p><b>Hit chance</b> is calibrated, not the model\'s raw number. On the settled record the model ran well over what hit, the more so the bigger the gap (NFL gaps of 15+: it said 71%, about 53% hit), so each chance shown is the book\'s plus a share of the model\'s difference from it, measured on that record: about a fifth for the NFL; for the NBA, none, since the books\' prices beat the model there. The gap that makes a pick is unchanged.</p>'+
       '<p><b>Most likely to hit</b> orders NFL picks by how often each chance range has actually hit, not by the chance itself: on the NFL record, picks the model gave 70–80% hit more often than picks it gave 80% or more, though the 80%+ group is still a small sample. NBA picks are ordered by chance.</p>'+
       (rec.length?'<p>So far: '+rec.join('; ')+'. <a href="record.html">The full record →</a></p>':'')+
       '<p>* The book posts only one side of that market, so its chance is the price less an estimated margin.</p>'+

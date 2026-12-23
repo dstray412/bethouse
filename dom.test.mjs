@@ -2939,3 +2939,10 @@ test("index.html: a league with nothing in the current view says why, and the ti
   assert.match(html, /L\.data&&!inView\(L\)/);
   assert.match(html, /var have=LEAGUES\.filter\(function\(L\)\{ return all\.some\(function\(r\)\{ return r\.league===L\.id&&r\.tier==='pick'; \}\); \}\);/);
 });
+
+/* Tonight's picks shows the calibrated chance (props.js shownChance) wherever it prints a hit chance, a leg or a slip. */
+test("index.html: every chance it prints is the shown chance, not the model's raw one", () => {
+  const html = src("index.html");
+  assert.doesNotMatch(html, /pct\(r\.q\.site\)|pct\(o\.q\.site\)/, "a raw model chance is still printed");
+  assert.match(html, /P\.shownChance\(/);
+});
