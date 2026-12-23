@@ -88,11 +88,14 @@ export function logPicks(record, payload, D, M = nfl, now = Date.now(), opts = {
       const live = Object.keys(books).filter((b) => { const g = games.get(String(books[b].g)); return g && Date.parse(g.date) > now; });   // rule 2: pregame only
       if (!live.length) continue;
       const g = games.get(String(books[live[0]].g));
+      /* Every book's look at this prop, so the record can tell a book's stale line from the model's edge (2026-12-23). */
+      const looks = {};
+      for (const b of live) looks[b] = { line: books[b].line, over: books[b].over, under: books[b].under };
       const had = seen.get(pickKey({ gameId: String(g.id), playerId, stat }));
       if (had) {
         /* Rule 3: the last look before kickoff, at the pick's own book, is the close. */
         const o = books[had.book];
-        if (o && live.indexOf(had.book) >= 0) { had.close = { line: o.line, over: o.over, under: o.under, at: payload.fetched }; closed++; }
+        if (o && live.indexOf(had.book) >= 0) { had.close = { line: o.line, over: o.over, under: o.under, at: payload.fetched }; had.closeBooks = { ...looks, at: payload.fetched }; closed++; }
         if (!had.role) { const role = roleFor(p); if (role) had.role = role; }
         continue;
       }
@@ -110,6 +113,7 @@ export function logPicks(record, payload, D, M = nfl, now = Date.now(), opts = {
         ...(q.oneSided ? { oneSided: true, cut: r4(q.cut) } : {}),
         /* His role when the pick was made, so the record can say whether the losses are the model missing a change of role. */
         ...(role ? { role } : {}),
+        books: looks,
         at: payload.fetched, source: payload.source, kickoff: g.date,
         /* The close starts as the pick's own look, so a pick made on the last run before kickoff still has one. */
         close: { line: o.line, over: o.over, under: o.under, at: payload.fetched },
