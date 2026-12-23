@@ -3,6 +3,56 @@
 Prevention rules, learned the hard way. Each one is here because something
 shipped wrong or nearly did.
 
+## Index
+
+Read the titles; open a lesson when the task matches one (`grep -n "## <title>" tasks/lessons.md`).
+
+- Never trust a hand-written rules table when the data can be counted
+- Two copies of the same rule will disagree
+- Check whether the quantity is discrete before reaching for a normal
+- A loose test is not a test
+- Coordinate descent needs a second pass, and edge-of-range means the range is wrong
+- Prefer a direct measurement to a fitted one when the fit is inside the noise
+- Applying a curved function to an average is not the same as averaging it
+- Diagnose before you tune
+- A guard stricter than the thing it guards will break what it protects
+- Ask what the model did not already know, not what correlates
+- Fit on one window, validate on another, or you have not fitted anything
+- A wide spread is not the same as new information
+- Verifying a re-rendering UI needs a fresh query, not a held reference
+- A green suite that never looks at the page is not covering the product
+- Hiding the control is not removing the capability
+- A value that already carries its sign still passes `> 0`
+- A test wired into a refresher must not assert that live data is non-empty
+- A shape change is not done until the callers are re-tested
+- A save that triggers a grade that triggers a save
+- Measure the model against what it actually published
+- A document that describes its own codebase from memory will describe it wrongly
+- A stale checkout reads exactly like a current one
+- A handoff note nobody re-reads is worse than none
+- The constants have to describe the population they are applied to
+- The replay's answer can depend on a choice nobody fitted
+- A default that never includes today is a board that never moves
+- A probability that has not been measured against the line is not a probability
+- When the model is losing, find out whether the problem is configuration or information
+- A signal can be real and still be worth nothing at the price you can get
+- Two seasons is a window even when both halves agree
+- Every input needs the guard the others have
+- A comment is not a measurement
+- The same definition is a different population under each input
+- A box score says where he was, not where he is
+- Three cached files are one page only by luck
+- One pool for every level prices the tails off the wrong player
+- "The most recent game" is a week-18 finale for the first week of every season
+- A sweep ran on the wrong window because the shell did not split a variable (2026-10-01)
+- A class name is shared by every element that wears it, SVG included (2026-11-23)
+- A pool change is graded on fixed lines too (2026-12-10)
+- A cron schedule is a request, not a clock (2026-12-10)
+- A new class name is checked against the sheet first (2026-12-10)
+- A bar set from a record is reported on that record with the caveat (2026-12-10)
+
+---
+
 ## Never trust a hand-written rules table when the data can be counted
 
 The PGA cut-rule table was written from memory and was wrong: the signature
