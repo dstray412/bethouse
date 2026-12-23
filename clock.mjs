@@ -156,6 +156,40 @@ export function redeploy(runs) {
   return Number(newest.attempt) < 3 ? newest.databaseId : null;
 }
 
+/**
+ * The watcher (clock.mjs --watch, watch-clock.yml). 2026-12-23: a clock's
+ * runner was lost ("The hosted runner lost communication with the server")
+ * and nothing replaced it for an hour, since GitHub keeps this repository's
+ * hourly schedule only a few times a day. The watcher is a second long job
+ * on its own runner that restarts a clock which died; the clock restarts a
+ * watcher which died. Two runners lost at once is what it takes to stop both.
+ */
+export const WATCH = { tick: 5, life: 330, maxFailures: 3, failureWindow: 60 };
+
+/**
+ * What the watcher does now: "wait", "restart" or "stop". `runs` is
+ * `gh run list --workflow clock.yml` newest first; `alive` is plan()'s word
+ * that a game starts inside the clock's horizon. A clock running or queued
+ * is waited on. With no game due the watcher's job is done. A clock that a
+ * person cancelled stays cancelled, and three failures inside an hour are a
+ * bug for a person, not a lost runner. Pure.
+ */
+export function watchAction(runs, now, alive) {
+  const list = runs || [];
+  if (list.some((r) => r.status === "in_progress" || r.status === "queued" || r.status === "waiting" || r.status === "pending")) return "wait";
+  if (!alive) return "stop";
+  const done = list.filter((r) => r.status === "completed");
+  if (done[0] && done[0].conclusion === "cancelled") return "stop";
+  const recent = done.filter((r) => r.conclusion === "failure" && now - Date.parse(r.createdAt) < WATCH.failureWindow * MIN);
+  if (recent.length >= WATCH.maxFailures) return "stop";
+  return "restart";
+}
+
+/** Whether the clock should start a watcher: none running or queued. Pure. */
+export function watcherNeeded(runs) {
+  return !(runs || []).some((r) => r.status === "in_progress" || r.status === "queued" || r.status === "waiting" || r.status === "pending");
+}
+
 function readGlobal(file, name) {
   const f = path.join(DIR, file);
   if (!fs.existsSync(f)) return null;
@@ -178,6 +212,7 @@ async function main() {
   /* The calendar's word on which leagues are playing (nav.js, the one the nav's season dot reads). */
   const season = (now) => ({ nfl: Nav.inSeason("nfl.html", new Date(now)) === true, nba: Nav.inSeason("nba.html", new Date(now)) === true });
   if (dry) { console.log(JSON.stringify(plan(began, boards(began), last, season(began)))); return; }
+  if (process.argv.includes("--watch")) return watch(began, last, season);
   /* One clock at a time. Another run of this workflow that began inside a clock's lifetime is that clock; this one is not needed. */
   try {
     const runs = JSON.parse(sh("gh", ["run", "list", "--workflow", "clock.yml", "--status", "in_progress", "--json", "databaseId,createdAt"]));
@@ -212,11 +247,37 @@ async function main() {
       for (const id of ids) captured.add(`${id}|${why}`);
     }
     if (!p.alive) { console.log("nothing starts inside the horizon; stopping."); return; }
+    /* A clock that keeps time keeps a watcher, so a lost runner is replaced inside a tick or two (WATCH). */
+    try {
+      if (watcherNeeded(JSON.parse(sh("gh", ["run", "list", "--workflow", "watch-clock.yml", "--limit", "5", "--json", "status"])))) {
+        sh("gh", ["workflow", "run", "watch-clock.yml"]); console.log(`${new Date(now).toISOString()} started the watcher.`);
+      }
+    } catch (e) { console.log(`could not check the watcher: ${String(e.message).split("\n")[0]}`); }
     if (now - began >= CLOCK.life * MIN) {
       try { sh("gh", ["workflow", "run", "clock.yml"]); console.log("handing over to a new clock."); } catch (e) { console.log(`could not hand over: ${String(e.message).split("\n")[0]}`); }
       return;
     }
     await sleep(CLOCK.tick * MIN);
+  }
+}
+
+async function watch(began, last, season) {
+  for (;;) {
+    const now = Date.now();
+    try { sh("git", ["pull", "--quiet", "--ff-only", "origin", "main"]); } catch { /* slightly old start times */ }
+    let act = "wait";
+    try {
+      const runs = JSON.parse(sh("gh", ["run", "list", "--workflow", "clock.yml", "--limit", "10", "--json", "databaseId,createdAt,status,conclusion"]));
+      act = watchAction(runs, now, plan(now, boards(now), last, season(now)).alive);
+    } catch (e) { console.log(`${new Date(now).toISOString()} could not list clock runs: ${String(e.message).split("\n")[0]}`); }
+    if (act === "stop") { console.log(`${new Date(now).toISOString()} no clock is needed now (or one is left for a person); stopping.`); return; }
+    if (act === "restart") {
+      try { sh("gh", ["workflow", "run", "clock.yml"]); console.log(`${new Date(now).toISOString()} no clock running while games are due: started one.`); }
+      catch (e) { console.log(`${new Date(now).toISOString()} could not start a clock: ${String(e.message).split("\n")[0]}`); }
+    }
+    /* A watcher's own life is shorter than a job's six hours; the clock starts the next one. */
+    if (now - began >= WATCH.life * MIN) { console.log("watcher's time is up; the clock starts the next."); return; }
+    await sleep(WATCH.tick * MIN);
   }
 }
 

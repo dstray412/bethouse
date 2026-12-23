@@ -17,7 +17,11 @@
 # nothing to the repository. The schedule below only has to succeed in
 # starting it a few times a day; a second clock that finds one running stops.
 #
-# TO STOP IT: disable this workflow in the Actions tab. Everything else
+# A WATCHER. While it keeps time it keeps a watcher running (watch-clock.yml)
+# on a second runner, which starts a new clock if this one's runner is lost
+# (2026-12-23); this clock starts a new watcher if that one's is.
+#
+# TO STOP IT: disable this workflow (and the Clock watcher) in the Actions tab. Everything else
 # falls back to its own cron, as before.
 name: Game-day clock
 

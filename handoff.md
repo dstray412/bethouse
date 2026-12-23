@@ -27,7 +27,9 @@ This file is the current state only. Every dated entry since August lives in
 - **Prop record:** new picks keep both books' prices at logging (`books`) and
   at each close (`closeBooks`), to split line shopping from model edge.
 - **Clock:** re-runs a failed Pages deploy (up to three tries) and starts the
-  NBA capture. Only runs on game days.
+  NBA capture. Only runs on game days. Keeps a watcher on a second runner
+  (`watch-clock.yml`, `clock.mjs --watch`) that starts a new clock if the
+  clock's runner is lost while games are due; the clock restarts a dead watcher.
 - **Stylesheet cache:** a page whose new markup needs new CSS probes for it
   and shows a reload line (`.stale`) when the browser kept an old `board.css`.
 
