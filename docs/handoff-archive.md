@@ -5,6 +5,20 @@ Every dated handoff entry, newest first, moved here unchanged from
 lines. Search it (`grep -n`) when a task touches an area; the README has the
 reasoning behind each model choice.
 
+## 2026-12-24: The NBA refresh's sanity check no longer depends on the board's first player
+
+**What.** `props.test.mjs`, "the NBA model prices a book's line...": takes
+the first player whose line 30% under his projection clears the pick bar.
+
+**Why.** Run 51528537253 (06:39Z) fetched the Christmas board, whose first
+player is Isaiah Hartenstein (9.9 points). With the market pull his 6.5
+line clears the book by 3.9 points, under the bar, so nothing logged, the
+test failed and the NBA board was not committed.
+
+**State.** Merged; NBA refresh re-run.
+
+**Not done.** Other tests that read the live boards were not audited.
+
 ## 2026-12-23: A watcher restarts a clock whose runner was lost
 
 **What.** `clock.mjs --watch` and `.github/workflows/watch-clock.yml`: a

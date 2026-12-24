@@ -702,8 +702,12 @@ test("the NBA model prices a book's line and its picks settle off an NBA box-sco
   const fs = await import("node:fs");
   const w = {}; new Function("window", fs.readFileSync(new URL("./nba-data.js", import.meta.url), "utf8"))(w);
   const D = w.BetHouseNBAData;
-  /* A player ruled out is still on the board's list but is not priced (siteChance), so he cannot stand in for "somebody to price". */
-  const p = D.players.find((x) => nba.availability(x.status) !== "out" && nba.statEligible("pts", x, null, P.contextFor(nba, D, x, "pts")));
+  /* A player ruled out is still on the board's list but is not priced (siteChance), so he cannot stand in for "somebody to price".
+     2026-12-24: the board's first player was a 9.9-point center, and at 30% under him the pulled read (nba.js marketPull) clears the book by 3.9 points, under the bar,
+     so nothing logged and the NBA refresh failed. The test takes the first player whose line 30% under his projection clears the bar, which any slate with a scorer has. */
+  const lineOf = (x) => Math.floor(nba.statEligible("pts", x, null, P.contextFor(nba, D, x, "pts")).exp * 0.7) + 0.5;
+  const p = D.players.find((x) => nba.availability(x.status) !== "out" && nba.statEligible("pts", x, null, P.contextFor(nba, D, x, "pts"))
+    && (P.bestQuote(nba, D, x, "pts", { draftkings: { line: lineOf(x), over: -110, under: -110 } }) || { q: {} }).q.log);
   if (!p) return; // an empty slate (the All-Star break, the summer) has nobody to price
   const exp = nba.statEligible("pts", p, null, P.contextFor(nba, D, p, "pts")).exp;
   const lo = P.siteChance(nba, D, p, "pts", Math.floor(exp * 0.7) + 0.5), hi = P.siteChance(nba, D, p, "pts", Math.floor(exp * 1.3) + 0.5);
