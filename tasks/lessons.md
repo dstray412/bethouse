@@ -49,6 +49,7 @@ Read the titles; open a lesson when the task matches one (`grep -n "## <title>" 
 - A pool change is graded on fixed lines too (2026-12-10)
 - A cron schedule is a request, not a clock (2026-12-10)
 - A job that keeps time needs a second runner watching it (2026-12-23)
+- A test on the live board picks a case that has the property, not the first row (2026-12-24)
 - A new class name is checked against the sheet first (2026-12-10)
 - A bar set from a record is reported on that record with the caveat (2026-12-10)
 
@@ -911,4 +912,16 @@ death, and a schedule that is not kept cannot either.
 **Rule:** anything that must keep running has a partner on another runner
 that restarts it, and it restarts the partner. Test the partner's decision
 on the real failure's runs.
+
+## A test on the live board picks a case that has the property, not the first row (2026-12-24)
+
+A props test read the live NBA board and used its first player. After the
+market pull (2026-12-23) a bench center's line 30% under him no longer
+cleared the pick bar, the test failed inside the NBA refresh's sanity check,
+and the board was not committed. It passed in CI because CI ran on an older
+board.
+
+**Rule:** a test on bot-written data chooses a row that has the property it
+needs and returns early when none does; run it on a freshly fetched board
+before shipping a model change.
 
