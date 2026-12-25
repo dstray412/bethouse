@@ -44,7 +44,7 @@ header>.ctl{order:2;flex:1 1 100%}
 .tile b{display:block;font-family:var(--mono);font-size:28px;font-weight:600;line-height:1;color:var(--good);font-variant-numeric:tabular-nums}
 .tile span{display:block;font-family:var(--label);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:5px}
 /* Every caps label is Archivo at its condensed width; the axis is in the file for this. */
-.tagline,.navlink,.ctl>label,.tile span,.thead span,.muhead,.slip h3,.banner h3,.mfam .fh,.tag,.chip,.settled,.bet .out,.leg-line .out,.retro,.more,.glog tr:first-child td{font-stretch:100%}
+.tagline,.ctl>label,.tile span,.thead span,.muhead,.slip h3,.banner h3,.mfam .fh,.tag,.chip,.settled,.bet .out,.leg-line .out,.retro,.more,.glog tr:first-child td{font-stretch:100%}
 /* Measure, not just size: a line of prose across the full column ran
    166 characters; 56ch is about 72 real characters, which reads. */
 .note{color:var(--muted);font-size:16px;line-height:1.65;margin:0 2px 14px;max-width:56ch}
@@ -203,7 +203,6 @@ header>.ctl{order:2;flex:1 1 100%}
 .tag.soft,.chip.live{color:var(--good);border-color:color-mix(in srgb,var(--good) 50%,transparent)}
 .tag.tough{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
 .tag.q,.chip.proj,.chip.delayed{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent)}
-.chip.mkt{font-family:var(--mono);letter-spacing:.02em;text-transform:none;font-size:13px;color:var(--text)}
 .chip.livegame{color:var(--text);border-color:var(--rule)}
 .chip.done{color:var(--muted-dim)}
 /* Settled outcomes and the bet log's verdicts: 10px caps in the edge colours. */
@@ -480,7 +479,6 @@ button.rung:hover{border-color:var(--rule)}
 .card .cx{font:inherit;font-size:17px;line-height:1;color:var(--muted);background:none;border:0;cursor:pointer;width:26px;height:26px;margin:-6px -8px -6px 0;border-radius:var(--r-btn)}
 .card .cx:hover{color:var(--text)}
 .card .cfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--muted)}
-.lstrip .seg button small{font-family:var(--mono);margin-left:6px;color:inherit;opacity:.8}
 .updated{font-family:var(--mono);font-size:13px;color:var(--muted)}
 /* Track buttons in the drawer: the pressed rung, or the touchdown. */
 .trackrow{margin:10px 0 2px}
@@ -609,7 +607,7 @@ button.rung:hover{border-color:var(--rule)}
   .fcard{flex:0 0 220px}
   .fcard:nth-child(n+4){display:grid}
 }
-@media (pointer:coarse){ .seg button,.navlink,.row{min-height:44px} }
+@media (pointer:coarse){ .seg button,.row{min-height:44px} }
 /* The home (2026-10-16, Direction A): the two-board switch with the
    bettor's three pages beside it, the week line, the game scroller,
    the play cards beside the slip, and the research tabs. */

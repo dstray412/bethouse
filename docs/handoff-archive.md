@@ -5,6 +5,28 @@ Every dated handoff entry, newest first, moved here unchanged from
 lines. Search it (`grep -n`) when a task touches an area; the README has the
 reasoning behind each model choice.
 
+## 2026-12-25: The refreshes retry their push to main; weekly tidy removes dead code
+
+**What.** The four refresh workflows (`refresh.yml`, `refresh-nfl.yml`,
+`refresh-nba.yml`, `props.yml`) retry the rebase and push up to five times,
+as `capture-nba.yml` already did; a `dom.test.mjs` test checks every
+workflow that pushes. Removed with nothing calling them: `homeCovered` and
+`wentOver` (`fetch-football.mjs`, re-exported in `fetch-nfl.mjs`),
+`fetchText` (`nflverse.mjs`), and the `board.css` rules `.chip.mkt`,
+`.lstrip` and the `.navlink` selectors left from the old nav.
+
+**Why.** Run 51848391260 (props, NFL, 21:09Z): the NBA pregame capture,
+in its own concurrency group, pushed between the props job's rebase and its
+push, the push was rejected and one logged pick and 390 closes waited for
+the next run. The other failures on main from 2026-12-18 to 12-25 were the
+NBA first-player test (fixed 12-24), a lost clock runner (the watcher,
+12-23) and a GitHub outage at checkout (12-18).
+
+**State.** Pull request open, not merged (weekly tidy does not merge).
+Pages pixel-identical with the old and new `board.css` at 390 and 1280.
+
+**Not done.** The six copies of the test list are still six.
+
 ## 2026-12-24: The NBA refresh's sanity check no longer depends on the board's first player
 
 **What.** `props.test.mjs`, "the NBA model prices a book's line...": takes

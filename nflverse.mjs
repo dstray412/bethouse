@@ -167,12 +167,6 @@ export function rowsToGames(rows, opts = {}) {
  * Download and cache
  * ------------------------------------------------------------------ */
 
-async function fetchText(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return res.text();
-}
-
 /**
  * The cached file's contents, downloading it first if it is not there.
  * `binary` keeps the bytes as they arrived, which is what the gzipped

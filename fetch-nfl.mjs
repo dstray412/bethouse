@@ -14,7 +14,7 @@
 import { NFL } from "./football-leagues.mjs";
 import { main } from "./fetch-football.mjs";
 
-export { zipStats, parseGame, parseOdds, homeCovered, wentOver, parseScheduleEvent } from "./fetch-football.mjs";
+export { zipStats, parseGame, parseOdds, parseScheduleEvent } from "./fetch-football.mjs";
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   main(NFL).catch((err) => {
