@@ -264,23 +264,6 @@ export function parseOdds(payload) {
   return null;
 }
 
-/** Did the home side cover? `null` when there is no line or it pushed. */
-export function homeCovered(game) {
-  if (!game || game.spread == null) return null;
-  const margin = game.home.score - game.away.score;
-  const edge = margin + game.spread;
-  if (edge === 0) return null; // push
-  return edge > 0;
-}
-
-/** Did the game go over? `null` when there is no total or it pushed. */
-export function wentOver(game) {
-  if (!game || game.total == null) return null;
-  const points = game.home.score + game.away.score;
-  if (points === game.total) return null;
-  return points > game.total;
-}
-
 /**
  * One scoreboard event → a schedule row, INCLUDING both team codes.
  *

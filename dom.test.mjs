@@ -2899,10 +2899,30 @@ test("the NBA board prices off packed pools, off a file from before the packing,
  * ------------------------------------------------------------------ */
 test("every workflow that pushes checks out the branch tip, not the commit it was queued on", () => {
   const dir = ".github/workflows";
-  const pushers = readdirSync(resolve(DIR, dir)).filter((f) => /^\s+git push\s*$/m.test(src(`${dir}/${f}`)));
+  const pushers = readdirSync(resolve(DIR, dir)).filter((f) => /\bgit push\b/.test(src(`${dir}/${f}`)));
   assert.ok(pushers.length >= 4, `expected the refresh workflows, found ${pushers.join(", ")}`);
   for (const f of pushers) {
     assert.match(src(`${dir}/${f}`), /- uses: actions\/checkout@v\d+\n(\s+#.*\n)*\s+with:\n\s+ref: main\n/, `${f} builds on the commit it was queued on`);
+  }
+});
+
+/* ------------------------------------------------------------------ *
+ * A push to main that loses a race tries again (2026-12-25). Oracle: run
+ * 51848391260, the NFL props refresh at 21:09Z. It rebased onto e33c46d,
+ * the NBA pregame capture (its own concurrency group, not "refresh")
+ * pushed 96ef4e8 in the seconds between, and the push was rejected
+ * ("cannot lock ref ... expected e33c46d"). One logged pick and 390
+ * closes were thrown away until the next run. The capture already
+ * retried its rebase and push; the four refreshes did one try.
+ * ------------------------------------------------------------------ */
+test("every workflow that pushes to main retries the rebase and push in a loop, and fails if it never lands", () => {
+  const dir = ".github/workflows";
+  const pushers = readdirSync(resolve(DIR, dir)).filter((f) => /\bgit push\b/.test(src(`${dir}/${f}`)));
+  assert.ok(pushers.length >= 5, `expected the four refreshes and the capture, found ${pushers.join(", ")}`);
+  for (const f of pushers) {
+    const s = src(`${dir}/${f}`);
+    assert.match(s, /for i in [\d ]+; do\n\s+git pull --rebase[^\n]* origin main && git push && exit 0\n\s+sleep \$\(\(i \* \d+\)\)\n\s+done\n\s+exit 1\n/, `${f} pushes once and loses the run's work if another job pushed first`);
+    assert.doesNotMatch(s, /^\s+git push\s*$/m, `${f} still has a bare one-try push`);
   }
 });
 

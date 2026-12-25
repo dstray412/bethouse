@@ -128,6 +128,11 @@ jobs:
             echo "No change."
           else
             git commit -m "nba: $(date -u +%Y-%m-%dT%H:%MZ)"
-            git pull --rebase --autostash origin main
-            git push
+            # Retried: the NBA pregame capture pushes from its own concurrency group
+            # and can land between this rebase and push (run 51848391260, 2026-12-25).
+            for i in 1 2 3 4 5; do
+              git pull --rebase --autostash origin main && git push && exit 0
+              sleep $((i * 10))
+            done
+            exit 1
           fi
