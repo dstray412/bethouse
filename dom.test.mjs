@@ -2946,3 +2946,72 @@ test("index.html: every chance it prints is the shown chance, not the model's ra
   assert.doesNotMatch(html, /pct\(r\.q\.site\)|pct\(o\.q\.site\)/, "a raw model chance is still printed");
   assert.match(html, /P\.shownChance\(/);
 });
+
+/* ------------------------------------------------------------------ *
+ * Tonight v2 (2026-12-27): picks list before suggested parlays, one slim
+ * pinned control row, player detail sheet/panel over Tonight, one-tap
+ * test-group reveal, calibrated chance in My bets, and Under-aware detail
+ * panels on the league boards.
+ * Oracle: the owner-approved mockup and requirements.
+ * ------------------------------------------------------------------ */
+test("index.html v2: picks list precedes suggested parlays, detail panel overlays Tonight, and test-group empty state has one-tap reveal", () => {
+  const html = src("index.html"), m = markup("index.html");
+  assert.ok(m.indexOf('id="app"') < m.indexOf('id="suggested"'), "picks list does not come before suggested parlays");
+  for (const id of ["tpanel", "tscrim", "fltbtn", "fltpop", "sortsel", "howlink"]) {
+    assert.match(m, new RegExp('id="' + id + '"'), "index.html missing #" + id);
+  }
+  assert.match(html, /data-show-test="1"/, "no one-tap button to show test-group props");
+  assert.match(html, /function refreshSlate\(\)/, "the slate cache is not refreshed");
+  assert.match(html, /if\(slateBuilt && now<slateUntil\) return ALL;/, "a filter or search rebuilds the slate even when no game has started");
+  assert.match(html, /var all=refreshSlate\(\);/, "render does not go through the slate cache");
+  assert.doesNotMatch(html, /var ALL=build\(\);/, "the slate is frozen at page load");
+  assert.match(src("board.css"), /\.tonight \.tcontrols\{position:sticky;top:0/, "control row is not sticky");
+});
+
+test("bets.html: loads props.js and displays calibrated shownChance for book bets and parlays", () => {
+  const html = src("bets.html");
+  assert.match(html, /<script src="props\.js"><\/script>/, "bets.html does not load props.js");
+  assert.match(html, /P\.shownChance\(/, "bets.html does not use props.js shownChance");
+});
+
+test("football-board.js: an under book pick shows Under the line, u-prefixed line, Stayed under, and calibrated hit chance", async () => {
+  const nfl = (await import("./nfl.js")).default;
+  const P = (await import("./props.js")).default;
+  const soon = new Date(Date.now() + 6 * 3600e3).toISOString();
+  const games = [{ ...GAMES[0], date: soon }];
+  const gid = String(games[0].id);
+  const recent = [
+    ["261220", "CLE", 40, 4, 0, 0, 0],
+    ["261214", "SEA", 55, 5, 0, 0, 0],
+    ["261207", "SF",  120, 8, 0, 0, 0],
+  ];
+  const players = [{ ...PLAYERS[0], recent }];
+  const props = {
+    season: 2026, week: 2, fetched: new Date().toISOString(), source: "propline",
+    offers: { [players[0].id]: { recyds: { draftkings: { line: 110.5, over: -110, under: -110, g: gid } } } },
+  };
+  const { app, press } = await mountPlayers({ players, pools: recPool(nfl), props, games, bets: true });
+  press("view", "Receiving yards");
+  const r = app.__rows[0];
+  assert.ok(r && r.atBook && r.q && r.q.side === "under", "fixture did not produce an under book pick");
+  const bands = app.__bands(r);
+  const over = app.__over(r);
+  const detail = app.__detail(r);
+  const expectedShown = Math.round(100 * P.shownChance(r.q, "NFL")) + "%";
+  assert.match(bands, new RegExp('<b class="fig">' + expectedShown + '</b>'), "bookBand does not show calibrated hit chance");
+  assert.match(bands, /Stayed under <b>110\.5<\/b> in <b>2<\/b> of his last <b>3<\/b> games/, "why band does not argue the under");
+  assert.match(over, /Stayed under <b>110\.5<\/b> in <b>2<\/b> of his last <b>3<\/b> games\./, "overview does not argue the under");
+  assert.match(detail, /<dt>Under the line<\/dt>/, "detail grid still labels an under pick Over the line");
+  assert.match(detail, /u110\.5/, "detail grid still labels an under line with o");
+});
+
+/* Review of Trading's Tonight v2 diff (2026-12-27). Oracle: docs/PRODUCT.md 1, 3 and 5 (the settled record with its sample size,
+   the NBA test group said in plain words, each board's and price file's age on the page). The v2 diff had dropped all three. */
+test("index.html v2 keeps the record, the NBA test-group reason and each board's age", () => {
+  const html = src("index.html");
+  assert.match(html, /picks settled, won /, "How this works lost the settled record");
+  assert.match(html, /every NBA prop is in the test group/, "How this works lost why NBA shows no picks");
+  assert.match(html, /board built '\+esc\(ago\(L\.data\.generated\)\)/, "the foot lost the board's age");
+  assert.match(html, /Nothing here is a guarantee/);
+  assert.match(html, /as if they were independent/, "the parlay chance lost its caveat");
+});

@@ -204,9 +204,10 @@
       renderDrawer();
     };
     /* The card's first band when a book has a line: the bet in a book's words, the price, our chance at that line and the gap. */
+    var shownOf=function(q){ var s=BK&&BK.shownChance?BK.shownChance(q,cfg.league):null; return s!=null&&isFinite(s)?s:q.site; };
     var bookBand=function(r,stat){
       var q=r.q; if(!q||!BK) return '';
-      return band('head book',esc(BK.betLabel(N,stat,q.side,q.line)),pct(q.site,0),'gap <b>'+(q.gap>=0?'+':'−')+Math.abs(q.gap).toFixed(1)+'</b> · book '+pct(q.fair,0)+(q.oneSided?'*':''),esc(BK.BOOKS[r.book]||r.book)+' '+BK.priceText(q.price)+' · our chance at this line');
+      return band('head book',esc(BK.betLabel(N,stat,q.side,q.line)),pct(shownOf(q),0),'gap <b>'+(q.gap>=0?'+':'−')+Math.abs(q.gap).toFixed(1)+'</b> · book '+pct(q.fair,0)+(q.oneSided?'*':''),esc(BK.BOOKS[r.book]||r.book)+' '+BK.priceText(q.price)+' · hit chance (model '+pct(q.site,0)+')');
     };
     var toggleTrack=function(spec){
       var d=state.drawer; if(!d||!W||!W.toggleTrack) return;
@@ -286,7 +287,7 @@
         '<span class="be">'+pct(r.chance,0)+'<small>'+(td?'to score':'over')+'</small></span><span class="gapc none">—</span>';
       var side=td?(q.side==='over'?'Yes':'No'):(q.side==='over'?'o':'u')+' '+esc(q.line);
       return '<span class="bkc"><b>'+side+'</b><small>'+esc(bkShort(r.book))+' '+BK.priceText(q.price)+'</small></span>'+
-        '<span class="be">'+pct(q.site,0)+'<small>book '+pct(q.fair,0)+(q.oneSided?'*':'')+'</small></span>'+
+        '<span class="be">'+pct(shownOf(q),0)+'<small>book '+pct(q.fair,0)+(q.oneSided?'*':'')+'</small></span>'+
         '<span class="gapc'+(q.gap<BK.MIN_GAP?' none':q.gap<BK.PICK_GAP?' test':'')+'">'+(q.gap>=0?'+':'−')+Math.abs(q.gap).toFixed(1)+'</span>';
     };
     /* The chips (chips.js): each a measured number past a threshold that
@@ -709,7 +710,8 @@
         /* The applied factor, as the chip: the allowance at the stat's strength. */
         var at=strength&&strength<1?' at '+(strength===0.5?'half':Math.round(strength*100)+'%')+' strength':'';
         var oppWhy=r.p.opp&&strength&&allow?factorWhy(esc(r.p.opp)+' defence',r.oppFactor,'gives up more '+word+' than average'+at+', which adds <b>'+f1(Math.abs(r.exp-r.base))+'</b>','gives up fewer '+word+' than average'+at+', which takes off <b>'+f1(Math.abs(r.exp-r.base))+'</b>'):'';
-        var hitWhy=hit?'Cleared <b>'+Math.ceil(r.line)+'+</b> in <b>'+hit.hits+'</b> of his last <b>'+hit.n+'</b> games':'';
+        var under=!!(r.atBook&&r.q&&r.q.side==='under');
+        var hitWhy=hit?(under?'Stayed under <b>'+r.line+'</b> in <b>'+(hit.n-hit.hits)+'</b> of his last <b>'+hit.n+'</b> games':'Cleared <b>'+Math.ceil(r.line)+'+</b> in <b>'+hit.hits+'</b> of his last <b>'+hit.n+'</b> games'):'';
         /* The vacated share, when the prop's strength moved the number: what it added, on top of the opponent. */
         var vacWhy=vacMoved(r.vacFactor)?factorWhy(vacNames(r.p)+' out',r.vacFactor,vacHis(r.p)+' share of the '+(N.STATS[stat].vac==='rush'?'carries':oppWordFor)+' goes to those still in, which adds <b>'+f1(Math.abs(r.exp-r.base*r.oppFactor))+'</b>',''):'';
         var movers=[{f:r.oppFactor||1,t:oppWhy},{f:r.vacFactor||1,t:vacWhy}].filter(function(x){ return x.t; }).sort(function(a,b){ return Math.abs(b.f-1)-Math.abs(a.f-1); }).map(function(x){ return x.t; });
@@ -722,8 +724,9 @@
       /* The overview always has a sentence, so a board without the usage
          feed does not open on a bare Track button. */
       app.__over=function(r){
-        var hit=hitsOf(r);
-        return actRow(bookBtns(r,stat))+howHtml(r.chips, hit?'Cleared <b>'+Math.ceil(r.line)+'+</b> in <b>'+hit.hits+'</b> of his last <b>'+hit.n+'</b> games.':'No game log on file for him yet.');
+        var hit=hitsOf(r), under=!!(r.atBook&&r.q&&r.q.side==='under');
+        var lineSentence=hit?(under?'Stayed under <b>'+r.line+'</b> in <b>'+(hit.n-hit.hits)+'</b> of his last <b>'+hit.n+'</b> games.':'Cleared <b>'+Math.ceil(r.line)+'+</b> in <b>'+hit.hits+'</b> of his last <b>'+hit.n+'</b> games.'):'No game log on file for him yet.';
+        return actRow(bookBtns(r,stat))+howHtml(r.chips, lineSentence);
       };
       app.__detail=function(r){
         var games=r.p.games, avg=N.statTotal(stat,r.p)/games;
@@ -743,7 +746,7 @@
         var used=N.poolReads(pool,r.exp).length, held=N.poolSize(pool);
         return cells([
           {l:'Projection',v:f1(r.exp),n:esc(unit.trim())+' this game'},
-          {l:'Over the line',v:pct(r.over,0),n:'o'+r.line},
+          (r.atBook&&r.q&&r.q.side==='under'?{l:'Under the line',v:pct(shownOf(r.q),0),n:'u'+r.line+' · model '+pct(r.q.site,0)}:(r.atBook&&r.q?{l:'Over the line',v:pct(shownOf(r.q),0),n:'o'+r.line+' · model '+pct(r.q.site,0)}:{l:'Over the line',v:pct(r.over,0),n:'o'+r.line})),
           {l:'Model rank',v:rankOf(r),n:'by projection'},
           {l:'Season average',v:f1(avg),n:esc(unit.trim())+' a game over '+games+' games, every game alike'},
           opps!=null?{l:'Opportunities',v:(opps/games).toFixed(1),n:oppWordFor+' a game over '+games+' games'}:null,
@@ -1144,8 +1147,11 @@
       var thr=stat?(d.rung!=null?d.rung:Math.ceil(r.line)):1;
       var vals=stat?N.recentValues(stat,rec):rec.map(function(x){return Number(x[6])||0;});
       var hits=stat?N.recentHits(stat,rec,thr):vals.filter(function(v){return v>=1;}).length;
+      var under=!!(stat&&d.rung==null&&r.atBook&&r.q&&r.q.side==='under');
       var head=stat
-        ? '<p class="verdict">He reached <b>'+thr+'+</b> in <b>'+hits+'</b> of the last <b>'+rec.length+'</b> games.</p>'
+        ? (under
+          ? '<p class="verdict">He stayed under <b>'+r.line+'</b> in <b>'+(rec.length-hits)+'</b> of the last <b>'+rec.length+'</b> games.</p>'
+          : '<p class="verdict">He reached <b>'+thr+'+</b> in <b>'+hits+'</b> of the last <b>'+rec.length+'</b> games.</p>')
         : '<p class="verdict">He scored in <b>'+hits+'</b> of the last <b>'+rec.length+'</b> games.</p>';
       var rows=rec.slice().reverse(), vs=vals.slice().reverse();
       var max=Math.max(thr,Math.max.apply(null,vs),1), H=110, step=34, Wd=rows.length*step+8;

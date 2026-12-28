@@ -92,6 +92,7 @@ footer button:hover{color:var(--text)}
 <script src="faces.js"></script>
 <script src="nfl.js"></script>
 <script src="nba.js"></script>
+<script src="props.js"></script>
 <script src="bets.js"></script>
 <script src="watchlist.js"></script>
 <script src="live.js"></script>
@@ -427,7 +428,14 @@ function betLine(b){
       if(m != null) right.appendChild(el('span','cash ' + (m > 0 ? 'up' : m < 0 ? 'down' : ''), signed(m) + ' on ' + amt(b.stake)));
     }
   }
-  if(isFinite(b.prob)) right.appendChild(el('span','lp', pct(b.prob, 0)));
+  var dispProb = (function(){
+    var P = window.BetHouseProps;
+    if (P && P.shownChance && b.legs && b.legs.length && b.legs.every(function(l){ return l.league && isFinite(l.fair) && isFinite(l.prob); })) {
+      return b.legs.reduce(function(a, l){ return a * P.shownChance({ site: l.prob, fair: l.fair }, l.league); }, 1);
+    }
+    return b.prob;
+  })();
+  if(isFinite(dispProb)) right.appendChild(el('span','lp', pct(dispProb, 0)));
   /* A void bet (a scratched player, the book's own rule) is settled with nothing to grade. */
   right.appendChild(el('span','out ' + (b.void ? 'void' : b.actual == null ? 'open' : b.actual ? 'win' : 'lost'),
     b.push ? 'PUSH' : b.void ? 'VOID' : b.actual == null ? 'OPEN' : b.actual ? 'WON' : 'LOST'));

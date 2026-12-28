@@ -13,44 +13,68 @@
   <div class="brand">
     <h1 class="logo">BETHOUSE</h1>
     <div class="tagline" id="tagline">Tonight's picks</div>
-  <nav class="mnav" aria-label="Site"></nav>
+    <nav class="mnav" aria-label="Site"></nav>
   </div>
   <div class="tile" id="tile"></div>
 </header>
 
-<div class="note" id="note">Props where our chance and a sportsbook's price are 10 points or more apart, for games that have not started. Log a bet to keep score on <a href="bets.html">My bets</a>, or build a slip on <a href="parlays.html">Parlays</a>.</div>
+<div class="ttitle">
+  <h2>Tonight's picks</h2>
+  <span class="tcount" id="tcount"></span>
+  <a class="howlink" id="howlink" href="#how">How this works</a>
+</div>
 
-<section class="hero" id="suggested" aria-live="polite"></section>
-
-<div class="cbar" id="bar">
-  <div class="ctl">
-    <label id="lab-lg">League</label>
-    <div class="seg" id="lgseg" role="group" aria-labelledby="lab-lg"></div>
+<div class="tcontrols" id="bar" role="toolbar" aria-label="Filters">
+  <div class="seg" id="lgseg" role="group" aria-label="League"></div>
+  <label class="tsort">
+    <span class="k">Sort</span>
+    <select id="sortsel" aria-label="Sort">
+      <option value="hit">Most likely</option>
+      <option value="gap">Biggest gap</option>
+    </select>
+  </label>
+  <div class="tsearch" id="searchbox">
+    <button type="button" class="sbtn" id="searchbtn" aria-label="Search player or team" aria-expanded="false">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    </button>
+    <input type="search" id="q" placeholder="Search player or team" aria-label="Search player or team" autocomplete="off">
   </div>
-  <div class="ctl">
+  <button type="button" class="tfilters" id="fltbtn" aria-expanded="false" aria-controls="fltpop">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+    <span>Filters</span>
+    <span class="n" id="fltcount" hidden></span>
+  </button>
+</div>
+
+<div class="fltpop" id="fltpop" hidden>
+  <div class="fctl">
     <label id="lab-tier">Show</label>
     <div class="seg" id="tierseg" role="group" aria-labelledby="lab-tier"></div>
   </div>
-  <div class="ctl">
-    <label id="lab-sort">Sort</label>
-    <div class="seg sortseg" id="sortseg" role="group" aria-labelledby="lab-sort"></div>
+  <div class="fctl">
+    <label for="gamesel">Game</label>
+    <select id="gamesel" aria-label="Game"></select>
   </div>
-  <div class="ctl">
+  <div class="fctl">
+    <label for="propsel">Prop type</label>
+    <select id="propsel" aria-label="Prop type"></select>
+  </div>
+  <div class="fctl">
     <label for="stake">Stake a bet</label>
-    <input class="search stake" id="stake" type="number" min="0" step="any" inputmode="decimal" autocomplete="off">
+    <input id="stake" type="number" min="0" step="any" inputmode="decimal" autocomplete="off">
   </div>
 </div>
 
-<div class="tools" id="tools">
-  <input type="search" id="q" placeholder="Search player or team" aria-label="Search player or team" autocomplete="off">
-  <select id="gamesel" aria-label="Game"></select>
-  <select id="propsel" aria-label="Prop type"></select>
-</div>
+<div class="game picks" id="app"><div class="empty2">Loading…</div></div>
 
-<div class="game picks" id="app"><div class="empty"><div class="big">Loading…</div></div></div>
-<details class="method" id="how"><summary>How this works</summary><div class="note" id="hownote"></div></details>
+<section class="hero" id="suggested" aria-live="polite"></section>
+
+<details class="method" id="how"><summary>How this works</summary><div class="note" id="hownote"><p>Props where our chance and a sportsbook's price are 10 points or more apart, for games that have not started. Log a bet to keep score on <a href="bets.html">My bets</a>, or build a slip on <a href="parlays.html">Parlays</a>.</p></div></details>
 <footer id="foot"></footer>
 </div>
+
+<div class="tscrim" id="tscrim"></div>
+<aside class="tpanel" id="tpanel" role="dialog" aria-label="Player details" aria-hidden="true"></aside>
 
 <!-- The models, then the module that prices a book's line with them, then each board's data and the price file
      fetch-props.mjs wrote beside it. A file that is missing is a league the list does not show. -->
@@ -68,24 +92,33 @@
 <script src="nba-props.js" onerror="void 0"></script>
 <script src="nfl-props-record.js" onerror="void 0"></script>
 <script src="nba-props-record.js" onerror="void 0"></script>
+<script src="nav.js"></script>
 <script>
 (function(){
   'use strict';
   var P=window.BetHouseProps, B=window.BetHouseBets, W=window.BetHouseWatchlist, F=window.BetHouseFaces||null;
-  var T=window.BetHouseTonightPicks, TD=window.BetHouseTeamsData||{};
+  var T=window.BetHouseTonightPicks;
   var app=document.getElementById('app');
+  var panel=document.getElementById('tpanel');
+  var scrim=document.getElementById('tscrim');
   var esc=function(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var boldNums=function(s){ return esc(s).replace(/(\d+(?:\.\d+)?%?)/g,'<b>$1</b>'); };
   /* The two boards that carry a book's prices (props-leagues.mjs). */
   var LEAGUES=[
     {id:'NFL', sport:'football', href:'nfl.html', model:window.BetHouseNFL, data:window.BetHouseNFLData||null, props:window.BetHouseNFLProps||null, record:window.BetHouseNFLPropsRecord||null},
     {id:'NBA', sport:'basketball', href:'nba.html', model:window.BetHouseNBA, data:window.BetHouseNBAData||null, props:window.BetHouseNBAProps||null, record:window.BetHouseNBAPropsRecord||null}
   ];
+  var leagueById=function(id){ return LEAGUES.filter(function(L){ return L.id===id; })[0]||null; };
   var store=null; try{ store=window.localStorage; }catch(e){ store=null; }
   var read=function(k){ if(!store) return null; try{ return store.getItem(k); }catch(e){ return null; } };
   var write=function(k,v){ if(!store) return false; try{ store.setItem(k,v); return true; }catch(e){ return false; } };
   var STAKE_KEY='bethouse.stake.v1';
-  var PAGE=8, STEP=12;
-  var state={ league:'all', tier:'pick', sort:'hit', q:'', game:'all', prop:'all', shown:PAGE, rows:[], slips:[], stake:(function(){ var v=Number(read(STAKE_KEY)); return isFinite(v)&&v>0?v:1; })() };
+  var PAGE=12, STEP=12;
+  var state={
+    league:'all', tier:'pick', sort:'hit', q:'', game:'all', prop:'all', shown:PAGE,
+    rows:[], groups:[], slips:[], detailKey:null, detailStat:null,
+    stake:(function(){ var v=Number(read(STAKE_KEY)); return isFinite(v)&&v>0?v:1; })()
+  };
 
   /* The data file's weighted totals belong to the model terms stamped on it (football-board.js says why): a browser holding a newer model than data file drops them, as the boards do. */
   LEAGUES.forEach(function(L){
@@ -106,6 +139,41 @@
     rows.sort(function(a,b){ return b.q.gap-a.q.gap; });
     return rows;
   }
+
+  /* Cache the slate so typing in search and changing filters stays instant on phones.
+     props.js slate() leaves out a game once it has started, and a price file once it is
+     older than MAX_SHOWN_AGE, so a cache frozen at load would keep started games listed.
+     Rebuild when the next of those moments has passed; otherwise reuse the cache.
+     Stake, logged bets and tracks are read at render or click time, not stored on the rows. */
+  var ALL=[], slateBuilt=false, slateUntil=Infinity, slateTimer=null;
+  function scheduleSlateRefresh(){
+    if(slateTimer){ clearTimeout(slateTimer); slateTimer=null; }
+    if(!isFinite(slateUntil)) return;
+    var wait=slateUntil-Date.now()+25;
+    if(wait<0) wait=0;
+    if(wait>2147483647) wait=2147483647;
+    slateTimer=setTimeout(function(){ render(); }, wait);
+  }
+  function refreshSlate(){
+    var now=Date.now();
+    if(slateBuilt && now<slateUntil) return ALL;
+    ALL=build();
+    slateBuilt=true;
+    slateUntil=Infinity;
+    ALL.forEach(function(r){
+      var t=r.game?Date.parse(r.game.date):NaN;
+      if(isFinite(t)&&t>now&&t<slateUntil) slateUntil=t;
+    });
+    LEAGUES.forEach(function(L){
+      var f=L.props&&Date.parse(L.props.fetched);
+      if(!isFinite(f)||!isFinite(P.MAX_SHOWN_AGE)) return;
+      var exp=f+P.MAX_SHOWN_AGE;
+      /* offersFor keeps a price while now - fetched <= MAX_SHOWN_AGE, so it drops just after that instant. */
+      if(exp>=now && exp+1<slateUntil) slateUntil=exp+1;
+    });
+    scheduleSlateRefresh();
+    return ALL;
+  }
   var bets=function(){ return B?B.parse(read(B.STORAGE_KEY)):[]; };
   var tracks=function(){ return W?W.parseTracks(read(W.TRACK_KEY)):[]; };
   var dayOf=function(iso){ var d=new Date(iso); if(isNaN(d)) return ''; var p=function(n){ return String(n).padStart(2,'0'); }; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); };
@@ -121,12 +189,17 @@
   var clock=function(iso){ var d=new Date(iso); return isNaN(d)?'':d.toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}); };
   var ago=function(iso){ var m=Math.round((Date.now()-Date.parse(iso))/60000); if(!isFinite(m)) return 'at an unknown time'; return m<1?'just now':m<90?m+' min ago':Math.round(m/60)+' hours ago'; };
   var pct=function(v){ return Math.round(100*v)+'%'; };
-  var PROP={td:'Touchdowns',recyds:'Receiving yards',recs:'Receptions',rushyds:'Rushing yards',rushrec:'Rush + rec yards',passyds:'Passing yards',pts:'Points',reb:'Rebounds',ast:'Assists',tpm:'Threes'};
+  var PROP={td:'Touchdowns',recyds:'Receiving yards',recs:'Receptions',rushyds:'Rushing yards',rushrec:'Rush + rec yards',passyds:'Passing yards',pts:'Points',reb:'Rebounds',ast:'Assists',tpm:'Threes',pra:'Pts + reb + ast',pr:'Pts + reb',pa:'Pts + ast'};
   var ord=function(n){ var s=['th','st','nd','rd'],v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); };
   var sheet=function(){ var D=window.BetHouseNFLData; return D&&D.defence?D.defence:null; };
-  var color=function(lg,team){ var t=TD[lg]&&TD[lg][String(team).toLowerCase()]; return t?'#'+t.p:'var(--accent)'; };
-  var logo=function(lg,team){ if(!F||!F.logoUrl) return ''; try{ return F.mark?F.mark(lg,F.teamKey(lg,team),18):''; }catch(e){ return ''; } };
+  var logo=function(lg,team,px){ if(!F||!F.mark) return ''; try{ return F.mark(lg,F.teamKey(lg,team),px||15); }catch(e){ return ''; } };
   var face=function(r,px){ return F?F.face(r.league,r.p.id,px):''; };
+  var bkShort=function(b){ return (P.BOOK_SHORT&&P.BOOK_SHORT[b])||b; };
+  var bkFull=function(b){ return (P.BOOKS&&P.BOOKS[b])||b; };
+  var betHtml=function(label){
+    var m=String(label||'').match(/^(Under|Over)\s+(.*)$/);
+    return m?'<span class="side">'+esc(m[1])+'</span>'+esc(m[2]):esc(label);
+  };
 
   /* The facts under a suggested leg: his recent games on the picked side, and the matchup when the defence sheet backs it. */
   function facts(r){
@@ -144,7 +217,7 @@
     state.slips=slips;
     if(!slips.length){ host.innerHTML=''; return; }
     var best=0; slips.forEach(function(s,i){ if(s.shown>slips[best].shown) best=i; });
-    host.innerHTML='<h2>Today\'s suggested parlays</h2><p class="sub">Built from NFL picks the model rates 70–80%, the range that has hit most often on the NFL record, and picked for recent form and the matchup. One leg a player and one a game. Each chance shown is the calibrated one (How this works), and a slip\'s is its legs\' multiplied, as if they were independent.</p><div class="cards">'+
+    host.innerHTML='<h2>Suggested parlays</h2><p class="sub">NFL picks the model rates 70–80%, one leg a player and one a game, using the same calibrated hit chance.</p><div class="cards">'+
       slips.map(function(S,i){
         var b=slipBet(S), logged=!!b&&B.has(held,b.key);
         return '<div class="slipcard'+(i===best?' best':'')+'"><div class="top"><span class="name">Parlay '+(i+1)+' · '+S.legs.length+' legs</span>'+(i===best?'<span class="badge">Most likely</span>':'')+'</div>'+
@@ -171,118 +244,278 @@
     return cur;
   }
 
-  function cardHtml(g, idx, held, tr){
-    var r=g.lead, rb=betOf(r), logged=!!rb&&B.has(held,rb.key), tracked=W.hasTrack(tr,W.trackKey(P.trackOf(r.league,r.sport,r)));
-    var link=esc(r.href||'#')+'?player='+encodeURIComponent(String(r.p.id))+'&prop='+encodeURIComponent(r.stat);
-    var others=g.others.length?'<details class="more"><summary>'+g.others.length+' more prop'+(g.others.length>1?'s':'')+'</summary><ul class="others">'+g.others.map(function(o){
-      var i=idx(o), ob=betOf(o), ol=!!ob&&B.has(held,ob.key), ot=W.hasTrack(tr,W.trackKey(P.trackOf(o.league,o.sport,o)));
-      return '<li><span>'+esc(P.betLabel(o.model,o.stat,o.q.side,o.q.line))+(o.tier==='test'?' · test group':'')+'</span><span class="oc">'+pct(P.shownChance(o.q,o.league))+'</span>'+
-        '<button type="button" data-log="'+i+'" aria-pressed="'+ol+'">'+(ol?'Logged ✓':'Log bet')+'</button><button type="button" data-track="'+i+'" aria-pressed="'+ot+'">'+(ot?'Tracking ✓':'Track')+'</button></li>';
-    }).join('')+'</ul></details>':'';
-    var i0=idx(r);
-    return '<article class="pc'+(r.tier==='test'?' test':'')+'" style="--tc:'+color(r.league,r.p.team)+'">'+face(r,52)+
-      '<div class="who"><a href="'+link+'"><b>'+esc(r.p.name)+'</b></a><span class="bet">'+esc(P.betLabel(r.model,r.stat,r.q.side,r.q.line))+'</span>'+
-      '<div class="meta">'+logo(r.league,r.p.team)+'<span>'+esc(r.league)+' · '+esc(r.p.team)+' vs '+esc(r.p.opp||'')+(r.game?' · '+esc(clock(r.game.date)):'')+(r.tier==='test'?' · test group':'')+'</span></div>'+others+'</div>'+
-      '<div class="chance"><b>'+pct(P.shownChance(r.q,r.league))+'</b><span>hit chance</span></div>'+
-      '<div class="acts"><button type="button" class="primary" data-log="'+i0+'" aria-pressed="'+logged+'">'+(logged?'Logged ✓':'Log bet')+'</button>'+
-      '<button type="button" data-track="'+i0+'" aria-pressed="'+tracked+'">'+(tracked?'Tracking ✓':'Track')+'</button></div></article>';
+  function updateFilterBadge(){
+    var n=(state.tier!=='pick'?1:0)+(state.game!=='all'?1:0)+(state.prop!=='all'?1:0);
+    var el=document.getElementById('fltcount');
+    if(n){ el.textContent=String(n); el.hidden=false; }
+    else { el.textContent=''; el.hidden=true; }
   }
 
-  function render(){
-    var all=build();
+  function rowHtml(g, idx, held){
+    var r=g.lead, rb=betOf(r), logged=!!rb&&B.has(held,rb.key), i0=idx(r);
+    var label=P.betLabel(r.model,r.stat,r.q.side,r.q.line);
+    var chance=pct(P.shownChance(r.q,r.league));
+    var metaText=esc(r.p.team)+' vs '+esc(r.p.opp||'')+(r.game?' · '+esc(clock(r.game.date)):'');
+    var bookTxt=esc(bkShort(r.book))+' <b>'+esc(P.priceText(r.q.price))+'</b>';
+    var sel=state.detailKey===g.key?' sel':'';
+    var moreDesk=g.others.length?'<div class="tmore">+'+g.others.length+' more prop'+(g.others.length>1?'s':'')+'</div>':'';
+    var moreMob=g.others.length?' · +'+g.others.length:'';
+    return '<div class="trow'+(r.tier==='test'?' test':'')+sel+'" data-open="'+esc(g.key)+'" role="button" tabindex="0">'+
+      '<div class="twho">'+face(r,40)+'<div style="min-width:0">'+
+        '<div class="tname">'+esc(r.p.name)+'</div>'+
+        '<div class="tmeta">'+logo(r.league,r.p.team,14)+metaText+(r.tier==='test'?' · test':'')+'</div>'+
+        '<div class="m-line2">'+betHtml(label)+'</div>'+
+        '<div class="m-line3">'+logo(r.league,r.p.team,14)+metaText+' · <span class="bk">'+bookTxt+'</span>'+moreMob+'</div>'+
+      '</div></div>'+
+      '<div class="tbet"><div class="b">'+betHtml(label)+'</div>'+moreDesk+'</div>'+
+      '<div class="tbook">'+bookTxt+'</div>'+
+      '<div class="tchance"><b>'+chance+'</b><span>hit chance</span></div>'+
+      '<button type="button" class="tlog" data-log="'+i0+'" aria-pressed="'+logged+'">'+(logged?'Logged ✓':'Log bet')+'</button>'+
+      '<div class="m-right"><div class="c">'+chance+'<small>hit chance</small></div><button type="button" class="tlog" data-log="'+i0+'" aria-pressed="'+logged+'">'+(logged?'Logged ✓':'Log bet')+'</button></div>'+
+    '</div>';
+  }
+
+  function renderDetail(){
+    if(!state.detailKey){
+      document.body.classList.remove('tdetail-open');
+      panel.setAttribute('aria-hidden','true');
+      panel.innerHTML='';
+      return;
+    }
+    var g=state.groups.filter(function(x){ return x.key===state.detailKey; })[0];
+    if(!g){ state.detailKey=null; renderDetail(); return; }
+    var propsList=[g.lead].concat(g.others);
+    var r=propsList.filter(function(x){ return x.stat===state.detailStat; })[0]||g.lead;
+    state.detailStat=r.stat;
+
+    var L=leagueById(r.league);
+    var d=T.detailOf(r, L?L.data:null);
+    var held=bets(), tr=tracks();
+    var i0=state.rows.indexOf(r);
+    var rb=betOf(r), logged=!!rb&&B.has(held,rb.key);
+    var tracked=W.hasTrack(tr,W.trackKey(P.trackOf(r.league,r.sport,r)));
+    var label=P.betLabel(r.model,r.stat,r.q.side,r.q.line);
+    var shortSide=r.stat==='td'?(r.q.side==='under'?'No TD':'Anytime TD'):((r.q.side==='under'?'Under ':'Over ')+r.q.line);
+    var boardHref=esc(r.href||'#')+'?player='+encodeURIComponent(String(r.p.id))+'&prop='+encodeURIComponent(r.stat);
+
+    var switcher=propsList.length>1?'<div class="tprops" role="tablist" aria-label="Player props">'+propsList.map(function(o){
+      return '<button type="button" data-dstat="'+esc(o.stat)+'" aria-pressed="'+String(o.stat===r.stat)+'">'+esc(P.betLabel(o.model,o.stat,o.q.side,o.q.line))+' · '+pct(P.shownChance(o.q,o.league))+'</button>';
+    }).join('')+'</div>':'';
+
+    var chartHtml='';
+    if(d.games10.length){
+      var maxVal=d.isTd?Math.max(2,d.games10.reduce(function(m,g1){ return Math.max(m,g1.val); },0)):Math.max(d.line*1.25, d.games10.reduce(function(m,g1){ return Math.max(m,g1.val); },0)*1.12, 1);
+      var bars=d.games10.map(function(g1){
+        var h=Math.max(3, Math.min(100, (g1.val/maxVal)*100));
+        return '<div class="tbar'+(g1.hit?' hit':'')+'"><em>'+esc(g1.val)+'</em><i style="height:'+h.toFixed(1)+'%"></i><small>'+esc(g1.opp)+'</small></div>';
+      }).join('');
+      var lineBottom=d.isTd?null:Math.max(4, Math.min(92, (d.line/maxVal)*100));
+      var lineEl=lineBottom!=null?'<div class="ln" style="bottom:calc('+lineBottom.toFixed(1)+'% * 0.84)"><span>'+esc(d.line)+'</span></div>':'';
+      var hitLbl=d.isTd?(d.side==='under'?'No TD':'Scored TD'):((d.side==='under'?'Under ':'Over ')+d.line);
+      var missLbl=d.isTd?(d.side==='under'?'Scored TD':'No TD'):((d.side==='under'?'Over ':'Under ')+d.line);
+      chartHtml='<div class="tsec"><h4>Last '+d.games10.length+' games · '+esc(d.statLabel)+'</h4>'+
+        '<div class="tchart">'+bars+lineEl+'</div>'+
+        '<div class="tlegend"><span><i style="background:var(--accent)"></i>'+esc(hitLbl)+'</span><span><i style="background:#3a4450"></i>'+esc(missLbl)+'</span>'+
+        (d.isTd?'':'<span><i style="background:var(--warn);height:2px;border-radius:0;vertical-align:3px"></i>Line '+esc(d.line)+'</span>')+'</div></div>';
+    }
+
+    var whyHtml=d.reasons.length?'<div class="tsec"><h4>'+esc(d.heading)+'</h4><ul class="twhy">'+d.reasons.map(function(s){ return '<li>'+boldNums(s)+'</li>'; }).join('')+'</ul></div>':'';
+    var noteText='Same calibrated hit chance as the list.'+(d.counterpoint?' One thing cuts the other way: '+d.counterpoint:'');
+
+    panel.innerHTML=
+      '<div class="tgrab"></div>'+
+      '<div class="tph">'+face(r,54)+'<div style="min-width:0"><h3>'+esc(r.p.name)+'</h3>'+
+        '<div class="tpmeta">'+logo(r.league,r.p.team,15)+(r.p.pos?esc(r.p.pos)+' · ':'')+esc(r.p.team)+' vs '+esc(r.p.opp||'')+(r.game?' · '+esc(clock(r.game.date)):'')+'</div></div>'+
+        '<button type="button" class="tx" id="tclose" aria-label="Close">×</button></div>'+
+      switcher+
+      '<div class="tpbody">'+
+        '<div class="tpickbox"><div class="lbl">'+(r.tier==='test'?'Test group':"Tonight's pick")+'</div><div class="main"><div>'+
+          '<div class="betname">'+esc(label)+'</div>'+
+          '<div class="bk">'+esc(bkFull(r.book))+' <b>'+esc(P.priceText(r.q.price))+'</b></div>'+
+        '</div><div class="big"><b>'+pct(P.shownChance(r.q,r.league))+'</b><span>Hit chance</span></div></div></div>'+
+        '<div class="tcmp">'+
+          '<div><div class="k">'+esc(d.projLabel)+'</div><div class="v g">'+esc(d.projText)+'</div></div>'+
+          '<div><div class="k">Book line</div><div class="v">'+esc(d.isTd?'0.5':d.line)+'</div></div>'+
+          '<div><div class="k">Book says</div><div class="v">'+pct(r.q.fair)+'</div></div>'+
+        '</div>'+
+        whyHtml+
+        chartHtml+
+        '<p class="tnote">'+esc(noteText)+'</p>'+
+        '<a class="tboardlink" href="'+boardHref+'">Open full '+esc(r.league)+' board →</a>'+
+      '</div>'+
+      '<div class="tpacts">'+
+        '<button type="button" class="primary" data-log="'+i0+'" aria-pressed="'+logged+'">'+(logged?'Logged ✓':'Log bet · '+esc(shortSide))+'</button>'+
+        '<button type="button" data-track="'+i0+'" aria-pressed="'+tracked+'">'+(tracked?'Tracking ✓':'Track')+'</button>'+
+      '</div>';
+
+    document.body.classList.add('tdetail-open');
+    panel.setAttribute('aria-hidden','false');
+  }
+
+  function render(opts){
+    var all=refreshSlate();
     var have=LEAGUES.filter(function(L){ return all.some(function(r){ return r.league===L.id&&r.tier==='pick'; }); });
     /* A league is in view when it has a row the Show control lets through (a test-only league has none under Picks). */
     function inView(L){ return all.some(function(r){ return r.league===L.id&&(state.tier==='all'||r.tier==='pick'); }); }
     seg(document.getElementById('lgseg'),[{id:'all',label:'All'}].concat(LEAGUES.map(function(L){ return {id:L.id,label:L.id}; })),state.league,function(v){ state.league=v; state.shown=PAGE; render(); });
     var nTest=all.filter(function(r){ return r.tier==='test'; }).length;
     seg(document.getElementById('tierseg'),[{id:'pick',label:'Picks'},{id:'all',label:'Picks + test group ('+nTest+')'}],state.tier,function(v){ state.tier=v; state.shown=PAGE; render(); });
-    seg(document.getElementById('sortseg'),[{id:'hit',label:'Most likely to hit'},{id:'gap',label:'Biggest gap'}],state.sort,function(v){ state.sort=v; state.shown=PAGE; render(); });
+    document.getElementById('sortsel').value=state.sort;
+
     var rows=all.filter(function(r){ return (state.league==='all'||r.league===state.league)&&(state.tier==='all'||r.tier==='pick'); });
-    var opts=T.options(rows);
-    state.game=fillSelect(document.getElementById('gamesel'),opts.games,state.game,'All games');
-    state.prop=fillSelect(document.getElementById('propsel'),opts.props.map(function(s){ return {id:s,label:PROP[s]||s}; }),state.prop,'All prop types');
+    var optsMenu=T.options(rows);
+    state.game=fillSelect(document.getElementById('gamesel'),optsMenu.games,state.game,'All games');
+    state.prop=fillSelect(document.getElementById('propsel'),optsMenu.props.map(function(s){ return {id:s,label:PROP[s]||s}; }),state.prop,'All prop types');
     rows=T.filterRows(rows,{q:state.q,game:state.game,prop:state.prop});
     rows=T.sortRows(rows,state.sort);
     state.rows=rows;
+    var groups=T.groupByPlayer(rows,state.sort);
+    state.groups=groups;
+    updateFilterBadge();
+
     var idx=function(r){ return rows.indexOf(r); };
-    var held=bets(), tr=tracks();
-    renderSuggested(all, held);
+    var held=bets();
+    if(!opts||opts.slips!==false) renderSuggested(all, held);
+
     var picks=all.filter(function(r){ return r.tier==='pick'; }).length;
     var cell=function(v,l){ return '<div><b>'+esc(v)+'</b><span>'+l+'</span></div>'; };
     document.getElementById('tile').innerHTML=cell(picks,picks===1?'pick tonight':'picks tonight')+cell(have.length,have.length===1?'league':'leagues');
-    var groups=T.groupByPlayer(rows,state.sort);
-    var h='<h2 class="secttitle">'+(state.sort==='hit'?'Picks most likely to hit':'Picks with the biggest gap')+'</h2>'+
-      '<p class="sub">'+groups.length+' player'+(groups.length===1?'':'s')+', '+rows.length+' '+(state.tier==='all'?'props':(rows.length===1?'pick':'picks'))+'. One card a player, showing the prop that comes first in this sort; his other props are folded underneath. '+
-      (state.sort==='hit'?'Most likely to hit puts NFL picks the model rates 70–80% first, then 60–70%, then 80% and up, by how often each range has hit on the NFL record; NBA picks go by chance, since the NBA record shows no such drop.':'Biggest gap first: the picks where our chance and the book\'s price are furthest apart.')+'</p>';
-    /* A league with a board but no rows tonight says why, above the rows, so "1 league" is not a mystery. */
+    document.getElementById('tcount').innerHTML='<b>'+rows.length+'</b> '+(state.tier==='all'?'props':(rows.length===1?'pick':'picks'))+' · <b>'+groups.length+'</b> '+(groups.length===1?'player':'players');
+
     var quiet=state.league==='all'?LEAGUES.filter(function(L){ return L.data&&!inView(L); }).map(function(L){ return P.quietWhy(L,Date.now(),ago); }):[];
-    if(rows.length&&quiet.length) h+='<p class="quiet">'+quiet.map(esc).join(' ')+'</p>';
+    var h='';
     if(rows.length){
-      h+='<div class="plist">'+groups.slice(0,state.shown).map(function(g){ return cardHtml(g,idx,held,tr); }).join('')+'</div>';
-      if(groups.length>state.shown) h+='<button type="button" class="btn showmore" id="more">Show more ('+(groups.length-state.shown)+' more players)</button>';
-    } else if(all.length){
-      h+='<div class="empty2">No picks match these filters.</div>';
+      h+='<div class="tlist"><div class="tlhead"><span>Player</span><span>Pick</span><span>Book</span><span class="r">Hit chance</span><span></span></div>'+
+        groups.slice(0,state.shown).map(function(g){ return rowHtml(g,idx,held); }).join('')+'</div>';
+      if(groups.length>state.shown) h+='<button type="button" class="btn showmore" id="more">Show more ('+(groups.length-state.shown)+' players left)</button>';
+      if(quiet.length){
+        h+='<p class="quiet"><span>'+quiet.map(esc).join(' ')+'</span>'+
+          (state.tier==='pick'&&nTest?'<button type="button" class="linkbtn" data-show-test="1">Show test group ('+nTest+')</button>':'')+'</p>';
+      }
     } else {
-      /* Why the list is empty, league by league (props.js quietWhy): no price file, an old one, an empty one, or nothing that clears the bar. */
-      var why=LEAGUES.filter(function(L){ return state.league==='all'||L.id===state.league; }).map(function(L){ return P.quietWhy(L,Date.now(),ago); });
-      h+='<div class="empty"><div class="big">No picks right now</div>'+why.map(function(x){ return '<div>'+esc(x)+'</div>'; }).join('')+'</div>';
+      var lgTest=state.tier==='pick'?all.filter(function(r){ return (state.league==='all'||r.league===state.league)&&r.tier==='test'; }).length:0;
+      var filtered=!!(state.q||state.game!=='all'||state.prop!=='all');
+      if(!filtered && lgTest>0){
+        var lgLabel=state.league==='all'?'tonight':state.league;
+        h+='<div class="empty2"><div>No '+esc(lgLabel)+' picks under the current filter — <b>'+lgTest+'</b> test-group prop'+(lgTest===1?' is':'s are')+' available.</div>'+
+          '<button type="button" class="btn primary" data-show-test="1">Show test-group props</button></div>';
+      } else {
+        var why=all.length
+          ? (filtered?'No picks match that search or filter.':LEAGUES.filter(function(L){ return state.league==='all'||L.id===state.league; }).map(function(L){ return P.quietWhy(L,Date.now(),ago); }).join(' '))
+          : LEAGUES.filter(function(L){ return L.data; }).map(function(L){ return P.quietWhy(L,Date.now(),ago); }).join(' ');
+        h+='<div class="empty2"><div>'+(esc(why)||'No picks on file yet.')+'</div>'+
+          (filtered?'<button type="button" class="btn" data-clear-flt="1">Clear filters</button>':'')+'</div>';
+      }
     }
     app.innerHTML=h;
-    var st=document.getElementById('stake'); if(st&&document.activeElement!==st) st.value=String(state.stake);
 
-    /* The fold: what a pick is and how the bar was set, with each league's settled record beside it. */
+    /* The settled record beside the method, with its sample size (PRODUCT.md 1). */
     var rec=LEAGUES.map(function(L){ var R=L.record; return R&&R.all?'<b>'+L.id+'</b>: '+esc(R.all.n)+' picks settled, won '+esc(R.all.rate)+'%, a unit on each returned '+(R.all.roi>=0?'+':'−')+Math.abs(R.all.roi)+'% of stake':''; }).filter(Boolean);
     document.getElementById('hownote').innerHTML=
-      '<p><b>Hit chance</b> is how often the player lands on that side of the line in comparable real games, read off the model\'s projection for tonight. <b>Book</b> is the chance the sportsbook\'s two prices imply once its margin is taken out. <b>Gap</b> is ours minus the book\'s, in percentage points, for the side we like.</p>'+
-      '<p>A gap of '+P.PICK_GAP+' or more is a pick. Gaps of '+P.MIN_GAP+' to '+P.PICK_GAP+' are a test group: still recorded, kept out of the headline, because on the live record they lost money. Since 23 December every NBA prop is in the test group: across every NBA prop the books offered, their prices were more accurate than the model on all seven markets, so none is shown as a pick until the record says otherwise. One row a player and prop, at whichever of DraftKings and FanDuel pays better.</p>'+
-      '<p><b>Hit chance</b> is calibrated, not the model\'s raw number. On the settled record the model ran well over what hit, the more so the bigger the gap (NFL gaps of 15+: it said 71%, about 53% hit), so each chance shown is the book\'s plus a share of the model\'s difference from it, measured on that record: about a fifth for the NFL; for the NBA, none, since the books\' prices beat the model there. The gap that makes a pick is unchanged.</p>'+
-      '<p><b>Most likely to hit</b> orders NFL picks by how often each chance range has actually hit, not by the chance itself: on the NFL record, picks the model gave 70–80% hit more often than picks it gave 80% or more, though the 80%+ group is still a small sample. NBA picks are ordered by chance.</p>'+
+      '<p>Props where our model chance and a sportsbook\'s no-vig price are '+P.PICK_GAP+' points or more apart, for games that have not started. Log a bet to keep score on <a href="bets.html">My bets</a>, or build a slip on <a href="parlays.html">Parlays</a>.</p>'+
+      '<p><b>Hit chance</b> is the book\'s no-vig chance plus the share of our model\'s difference that has held up on the settled record ('+Math.round(100*P.SHOWN_SHRINK.NFL)+'% on NFL; '+Math.round(100*P.SHOWN_SHRINK.NBA)+'% on NBA, so NBA shows the book\'s own chance until its model proves out). Every pick and detail view shows this same calibrated chance.</p>'+
+      '<p><b>Most likely</b> orders picks by their displayed hit chance, highest first. <b>Biggest gap</b> orders by the raw gap between the model and the book.</p>'+
+      '<p><b>Suggested parlays</b> take NFL picks the model gives 70–80%, touchdowns left out, one leg a player and one a game, scored by recent form and the matchup. A slip\'s chance is its legs\' multiplied, as if they were independent.</p>'+
+      '<p>A gap of '+P.MIN_GAP+' to '+P.PICK_GAP+' points is the test group: recorded, kept out of the headline, because on the live record it lost money. Since 23 December every NBA prop is in the test group: across every NBA prop the books offered, their prices beat the model on all seven markets.</p>'+
       (rec.length?'<p>So far: '+rec.join('; ')+'. <a href="record.html">The full record →</a></p>':'')+
-      '<p>* The book posts only one side of that market, so its chance is the price less an estimated margin.</p>'+
-      '<p>Stake is whatever unit you count in; it is saved with each bet you log and can be changed on My bets until the game settles. Bets and tracked props live in this browser only.</p>';
+      '<p>* The book posts only one side of that market, so its chance is the price less an estimated margin. Bets and tracked props live in this browser only.</p>';
+
+    var st=document.getElementById('stake'); if(document.activeElement!==st) st.value=String(state.stake);
+    /* Each board's age and its prices' age (PRODUCT.md 5: the page says when its data is old), and what the numbers are not. */
     document.getElementById('foot').innerHTML=LEAGUES.filter(function(L){ return L.data; }).map(function(L){
       return '<p>'+L.id+': board built '+esc(ago(L.data.generated))+(L.props&&L.props.fetched?', prices read '+esc(ago(L.props.fetched)):', no prices on file')+'.</p>';
     }).join('')+'<p>Prices: DraftKings and FanDuel through PropLine. Box scores: ESPN. Nothing here is a guarantee; the record page says how these have done.</p>';
+    renderDetail();
   }
 
   function onClick(e){
-    var sb=e.target.closest('[data-slip]');
-    if(sb){
-      var slip=state.slips[+sb.getAttribute('data-slip')], pb=slipBet(slip); if(!pb) return;
-      var heldS=bets();
-      write(B.STORAGE_KEY,B.serialise(B.has(heldS,pb.key)?B.remove(heldS,pb.key):B.add(heldS,pb)));
+    var showTest=e.target.closest('[data-show-test]');
+    if(showTest){ state.tier='all'; state.shown=PAGE; render({slips:false}); return; }
+    var clr=e.target.closest('[data-clear-flt]');
+    if(clr){ state.q=''; state.game='all'; state.prop='all'; document.getElementById('q').value=''; state.shown=PAGE; render({slips:false}); return; }
+    var sl=e.target.closest('[data-slip]');
+    if(sl){
+      var S=state.slips[Number(sl.getAttribute('data-slip'))], sb=slipBet(S); if(!sb) return;
+      var h0=bets();
+      write(B.STORAGE_KEY,B.serialise(B.has(h0,sb.key)?B.remove(h0,sb.key):B.add(h0,sb)));
       render(); return;
     }
-    var lb=e.target.closest('[data-log]'), tb=e.target.closest('[data-track]');
-    if(lb){
-      var r=state.rows[+lb.getAttribute('data-log')]; if(!r||!B) return;
-      var b=betOf(r), held=bets(); if(!b) return;
+    var lg=e.target.closest('[data-log]');
+    if(lg){
+      e.stopPropagation();
+      var r=state.rows[Number(lg.getAttribute('data-log'))]; if(!r) return;
+      var b=betOf(r), held=bets();
       write(B.STORAGE_KEY,B.serialise(B.has(held,b.key)?B.remove(held,b.key):B.add(held,b)));
       render(); return;
     }
-    if(tb){
-      var r2=state.rows[+tb.getAttribute('data-track')]; if(!r2||!W) return;
+    var tr=e.target.closest('[data-track]');
+    if(tr){
+      e.stopPropagation();
+      var r2=state.rows[Number(tr.getAttribute('data-track'))]; if(!r2) return;
       write(W.TRACK_KEY,W.serialise(W.toggleTrack(tracks(),P.trackOf(r2.league,r2.sport,r2))));
-      render(); return;
+      render({slips:false}); return;
     }
-    if(e.target.closest('#more')){ state.shown+=STEP; render(); }
+    var dstat=e.target.closest('[data-dstat]');
+    if(dstat){
+      state.detailStat=dstat.getAttribute('data-dstat');
+      renderDetail(); return;
+    }
+    if(e.target.closest('#tclose')){
+      state.detailKey=null; state.detailStat=null; render({slips:false}); return;
+    }
+    var open=e.target.closest('[data-open]');
+    if(open){
+      var key=open.getAttribute('data-open');
+      state.detailKey=key; state.detailStat=null;
+      render({slips:false}); return;
+    }
+    if(e.target.closest('#more')){ state.shown+=STEP; render({slips:false}); }
   }
+
   app.addEventListener('click',onClick);
+  app.addEventListener('keydown',function(e){
+    if(e.key==='Enter'||e.key===' '){
+      var open=e.target.closest('[data-open]');
+      if(open&&!e.target.closest('button')){ e.preventDefault(); open.click(); }
+    }
+  });
   document.getElementById('suggested').addEventListener('click',onClick);
-  document.getElementById('q').addEventListener('input',function(e){ state.q=e.target.value; state.shown=PAGE; render(); });
-  document.getElementById('gamesel').addEventListener('change',function(e){ state.game=e.target.value; state.shown=PAGE; render(); });
-  document.getElementById('propsel').addEventListener('change',function(e){ state.prop=e.target.value; state.shown=PAGE; render(); });
+  panel.addEventListener('click',onClick);
+  scrim.addEventListener('click',function(){ state.detailKey=null; state.detailStat=null; render({slips:false}); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&state.detailKey){ state.detailKey=null; state.detailStat=null; render({slips:false}); } });
+
+  document.getElementById('sortsel').addEventListener('change',function(e){ state.sort=e.target.value; state.shown=PAGE; render({slips:false}); });
+  document.getElementById('q').addEventListener('input',function(e){ state.q=e.target.value; state.shown=PAGE; render({slips:false}); });
+  document.getElementById('gamesel').addEventListener('change',function(e){ state.game=e.target.value; state.shown=PAGE; render({slips:false}); });
+  document.getElementById('propsel').addEventListener('change',function(e){ state.prop=e.target.value; state.shown=PAGE; render({slips:false}); });
   var stakeEl=document.getElementById('stake');
   stakeEl.addEventListener('change',function(){ var v=Number(stakeEl.value); if(isFinite(v)&&v>0){ state.stake=v; write(STAKE_KEY,String(v)); } render(); });
 
+  var fltBtn=document.getElementById('fltbtn'), fltPop=document.getElementById('fltpop');
+  fltBtn.addEventListener('click',function(){
+    var open=fltPop.hidden;
+    fltPop.hidden=!open;
+    fltBtn.setAttribute('aria-expanded',String(open));
+  });
+  var barEl=document.getElementById('bar'), searchBtn=document.getElementById('searchbtn'), qEl=document.getElementById('q');
+  searchBtn.addEventListener('click',function(){
+    var open=barEl.classList.toggle('search-open');
+    searchBtn.setAttribute('aria-expanded',String(open));
+    if(open) qEl.focus();
+  });
+  document.getElementById('howlink').addEventListener('click',function(e){
+    var how=document.getElementById('how');
+    if(how){ how.open=true; }
+  });
+
   try{ render(); }catch(err){
-    app.innerHTML='<div class="empty"><div class="big">The list could not be built</div><div>Reload the page; a hard refresh (Cmd/Ctrl+Shift+R) clears an old script.</div></div>';
+    app.innerHTML='<div class="empty2"><div class="big">The list could not be built</div><div>Reload the page; a hard refresh (Cmd/Ctrl+Shift+R) clears an old script.</div></div>';
     if(window.console&&console.error) console.error(err);
   }
-  /* An old board.css from the host's cache under this page leaves the cards as bare text (2026-12-18). The
-     redesign's .slipcard rule gives a probe a panel radius; an older stylesheet gives it none, so say reload. */
+  /* An old board.css from the host's cache under this page leaves the list unstyled (2026-12-27). The
+     v2 .tlist rule gives a probe a panel radius; an older stylesheet gives it none, so say reload. */
   (function(){
-    var probe=document.createElement('div'); probe.className='slipcard'; probe.style.position='absolute'; probe.style.visibility='hidden';
+    var probe=document.createElement('div'); probe.className='tlist'; probe.style.position='absolute'; probe.style.visibility='hidden';
     app.appendChild(probe);
     var fresh=parseFloat(getComputedStyle(probe).borderTopLeftRadius)>0;
     app.removeChild(probe);
@@ -290,6 +523,5 @@
   })();
 })();
 </script>
-<script src="nav.js"></script>
 </body>
 </html>

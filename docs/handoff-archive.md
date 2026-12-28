@@ -5,6 +5,29 @@ Every dated handoff entry, newest first, moved here unchanged from
 lines. Search it (`grep -n`) when a task touches an area; the README has the
 reasoning behind each model choice.
 
+## 2026-12-27: Tonight v2 (Trading's diff, reviewed)
+
+**What.** Trading's diff against `71fc52c` (Slack #sports-betting): picks
+list first with one pinned control row, parlays below, a detail panel over
+the page, "Most likely" by the shown chance, the shown chance on the league
+boards and My bets, Under picks argued as unders on the boards. Review added
+back what the diff had dropped from the page: the settled record with its
+sample size, why NBA is a test group, each board's and price file's age,
+"nothing here is a guarantee" and the parlay independence caveat (PRODUCT.md
+1, 3, 5), with a DOM test.
+
+**Why.** The owner found the page clunky (2026-12-27) and approved the
+mockup. Sorting by the shown chance was checked on the NFL record (1,009
+settled picks at 10+): by fifths of shown chance the hit rate runs 17%, 47%,
+55%, 58%, 55%, so higher shown is not worse, though the top fifth is flat.
+
+**State.** Merged. Checked in a browser at 390 and 1280: 7 rows on the first
+screen at both, the panel opens in under 0.1 s and closes on Escape, no
+stale-CSS line.
+
+**Not done.** Parlays page and its dead-end slip, the NFL "Highest chances"
+strip listing started games (both from Trading's list) are untouched.
+
 ## 2026-12-24: The NBA refresh's sanity check no longer depends on the board's first player
 
 **What.** `props.test.mjs`, "the NBA model prices a book's line...": takes

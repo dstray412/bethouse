@@ -13,10 +13,13 @@ This file is the current state only. Every dated entry since August lives in
 - **Live site:** GitHub Pages from `main`. Data written by bots (refresh,
   props and the game-day clock); never edit `*-data.js`, `*-props.js` or the
   record folders by hand.
-- **Tonight (`index.html`):** suggested NFL parlays, one card a player,
-  search, filters, "Most likely to hit" sort; emerald-and-gold palette.
-  Chances shown are calibrated (`props.js shownChance`, NFL 0.19, NBA 0);
-  picks, sort, parlay legs and the bet log use the model's own chance.
+- **Tonight (`index.html`, v2 2026-12-27):** a compact list first (one row a
+  player, 7 rows on a 390 phone), one pinned control row (league, sort,
+  search, Filters), suggested NFL parlays below; tapping a row opens the
+  player's details over the page (`tonight-picks.js detailOf`). "Most likely"
+  sorts by the shown (calibrated) chance. Tonight, the boards' book band and
+  My bets all show `props.js shownChance` (NFL 0.19, NBA 0); the bet log
+  still stores the model's own chance.
 - **NBA:** chances read at a projection pulled toward the book's line
   (`nba.js marketPull` 0.5, `marketLift` 1.02). Since 2026-12-23T19:00Z every
   NBA prop is the test group (`nba.js TEST_ONLY_SINCE`): the books beat the
