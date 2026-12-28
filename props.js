@@ -382,8 +382,13 @@
    * the NBA model as shipped that day (pulled toward the line, nba.js) the
    * best share on every offered prop is 0, the book's own. The gap that
    * makes a pick and the order of a list are the model's; this is display.
+   * Re-measured 2026-12-28 on the settled record. NFL: 0.12 to 0.14, but
+   * Brier within 0.0001 of 0.19 on the held-out weeks, so it stays. NBA,
+   * props logged since the pull (12-23T19:00Z): 0.58 fitted on those to
+   * 12-25 (379), Brier on 12-26 to 12-28 (765) 0.24853 at 0 and 0.24465 at
+   * 0.58. Logged props only (gap 5+), 37 games; re-check weekly.
    */
-  const SHOWN_SHRINK = { NFL: 0.19, NBA: 0 };
+  const SHOWN_SHRINK = { NFL: 0.19, NBA: 0.58 };
   function shownChance(q, league) {
     if (!q || !fin(q.site)) return null;
     const k = SHOWN_SHRINK[String(league || "").toUpperCase()];

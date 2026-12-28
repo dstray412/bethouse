@@ -1103,11 +1103,17 @@ test("capture: ESPN's summary and depth chart are kept as ids, statuses and numb
  * difference from it: fitted on the record, NFL 0.21 to 2026-12-09 and 0.17
  * after (0.19 on all of it); for NBA's model as shipped today (pulled toward
  * the line) the best share on every offered prop is 0, the book's own. The
- * gap that makes a pick is unchanged; only the number shown changes. */
+ * gap that makes a pick is unchanged; only the number shown changes.
+ * 2026-12-28, weekly re-measure: oracle is what hit on the settled NBA
+ * record logged since the pull shipped (2026-12-23T19:00Z). Fitted by log
+ * loss on the props logged to 2026-12-25 (379): 0.58. Validated on those
+ * logged 12-26 to 12-28 (765): Brier 0.24853 at 0 (the book's own) against
+ * 0.24465 at 0.58. NFL re-measured the same week: 0.12 to 0.14, Brier
+ * within 0.0001 of 0.19, so NFL stays. */
 test("shownChance: the book's chance plus the league's share of the model's difference; a quote with no book chance shows the model's", () => {
-  assert.deepEqual(P.SHOWN_SHRINK, { NFL: 0.19, NBA: 0 });
+  assert.deepEqual(P.SHOWN_SHRINK, { NFL: 0.19, NBA: 0.58 });
   assert.ok(Math.abs(P.shownChance({ site: 0.71, fair: 0.49 }, "NFL") - (0.49 + 0.19 * 0.22)) < 1e-12);
-  assert.equal(P.shownChance({ site: 0.68, fair: 0.49 }, "NBA"), 0.49);
+  assert.ok(Math.abs(P.shownChance({ site: 0.68, fair: 0.49 }, "NBA") - (0.49 + 0.58 * 0.19)) < 1e-12);
   assert.equal(P.shownChance({ site: 0.6 }, "NFL"), 0.6);
   assert.equal(P.shownChance({ site: 0.6, fair: 0.5 }, "MLB"), 0.6, "a league with no measured share shows the model's");
 });
