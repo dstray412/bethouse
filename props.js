@@ -693,12 +693,12 @@
     if (!any) return "";
     const oneSided = /\*<\/td>/.test(rows);
     const notes = [];
-    notes.push("Site is the model's chance at the book's line, not at its own projection line. Gap is site minus the book's chance, with the return a unit at that price expects if the site is right; under " + MIN_GAP + " points is inside what prices and the model both move by.");
+    notes.push("Model is the model's raw chance at the book's line, not the calibrated hit chance shown on cards. Gap is model minus the book's chance, with the return a unit at that price expects if the site is right; under " + MIN_GAP + " points is inside what prices and the model both move by.");
     if (oneSided) notes.push("* One-sided: the book posts no opposite price here, so its chance is the price's own less an estimated cut of " + Math.round(100 * (cutShown || 0)) + "%. The cut is an assumption until the record sets it.");
     if (any.bias != null) notes.push("<b>Read this gap with care.</b> The live record has this market's overs off by " + Math.abs(any.bias).toFixed(1) + " points (the model says " + (any.bias > 0 ? "more" : "less") + " than happens), which is more than the gap it takes to log a pick.");
     notes.push("Last over is his recent games " + (td ? "with a touchdown" : "over the book's line, whichever side the gap favours") + ": a count that small is context, not evidence (7 of 10 fits anything from 40% to 89%).");
     notes.push("Prices as of " + esc(String(payload.fetched || "").slice(0, 16).replace("T", " ")) + " UTC. Picks at a gap of " + MIN_GAP + "+ are logged and settled for money on the record.");
-    return '<div class="bookblk"><h4 class="muhead">At the book</h4><div class="tscroll"><table class="booktbl"><thead><tr><th>Book</th><th>Over / under</th><th>Side</th><th>Book says</th><th>Site says</th><th>Gap</th><th>Last over</th></tr></thead><tbody>' +
+    return '<div class="bookblk"><h4 class="muhead">At the book</h4><div class="tscroll"><table class="booktbl"><thead><tr><th>Book</th><th>Over / under</th><th>Side</th><th>Book says</th><th>Model says</th><th>Gap</th><th>Last over</th></tr></thead><tbody>' +
       rows + "</tbody></table></div>" + notes.map((x) => '<p class="note">' + x + "</p>").join("") + "</div>";
   }
 

@@ -871,3 +871,185 @@ table.money tr.wk td b{color:var(--text);font-weight:600}
   .tonight .tools select{flex:1 1 45%}
 }
 .stale{border:1px solid var(--warn);border-radius:var(--r-btn);color:var(--text);background:var(--surface);padding:10px 14px;margin:0 0 14px;font-size:15px}
+
+/* Tonight's picks v2 (2026-12-27): compact picks list first, one slim sticky control row,
+   suggested parlays below the list, and player detail sheet/side panel over Tonight. */
+.tonight header{padding:12px 0 8px;margin-bottom:0;border-bottom:0;align-items:center}
+.tonight header .tile{display:none}
+.tonight .mnav{min-height:34px}
+.tonight .ttitle{display:flex;align-items:baseline;gap:10px;padding:4px 0 10px;flex-wrap:wrap}
+.tonight .ttitle h2{font-family:var(--display);font-weight:700;font-size:20px;margin:0;line-height:1.2}
+.tonight .tcount{color:var(--muted);font-size:14px}
+.tonight .tcount b{font-family:var(--mono);font-weight:500;color:var(--text)}
+.tonight .howlink{margin-left:auto;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.tonight .howlink:hover{color:var(--text)}
+
+/* One slim sticky control row */
+.tonight .tcontrols{position:sticky;top:0;z-index:10;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.tonight .tcontrols .seg{display:flex;align-items:center;height:34px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:2px;gap:2px;flex:none}
+.tonight .tcontrols .seg button{border:0;background:transparent;color:var(--muted);font-family:var(--label);font-size:12px;letter-spacing:.04em;min-height:0;height:28px;padding:0 10px;border-radius:8px;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.tonight .tcontrols .seg button[aria-pressed=true]{background:var(--accent);color:var(--ink);font-weight:700}
+.tonight .tsort{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 10px;height:34px;flex:none}
+.tonight .tsort .k{font-family:var(--label);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tonight .tsort select{border:0;background:transparent;color:var(--text);font:inherit;font-size:13px;padding:5px 2px;cursor:pointer;outline:none}
+.tonight .tsort select option{background:var(--surface);color:var(--text)}
+.tonight .tsearch{flex:1;min-width:160px;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 10px;height:34px;color:var(--muted)}
+.tonight .tsearch .sbtn{border:0;background:transparent;color:var(--muted);padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.tonight .tsearch input{border:0;background:transparent;color:var(--text);font:inherit;font-size:13.5px;width:100%;min-width:0;outline:none}
+.tonight .tsearch input::placeholder{color:var(--muted)}
+.tonight .tfilters{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:0 11px;height:34px;font:inherit;font-size:13px;flex:none;white-space:nowrap;cursor:pointer}
+.tonight .tfilters[aria-expanded=true]{border-color:var(--accent)}
+.tonight .tfilters .n{font-family:var(--mono);font-size:11px;background:var(--accent);color:var(--ink);font-weight:700;border-radius:999px;padding:0 6px;line-height:1.5}
+
+/* Filters popover panel */
+.tonight .fltpop{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:12px 14px;margin-top:8px;display:flex;flex-wrap:wrap;gap:12px 16px;align-items:flex-end}
+.tonight .fltpop[hidden]{display:none}
+.tonight .fltpop .fctl{display:flex;flex-direction:column;gap:4px}
+.tonight .fltpop .fctl>label{font-family:var(--label);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tonight .fltpop select,.tonight .fltpop input[type=number]{font:inherit;font-size:13.5px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.tonight .fltpop input[type=number]{width:84px;font-family:var(--mono)}
+.tonight .fltpop .seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+.tonight .fltpop .seg button{border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;padding:5px 10px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.tonight .fltpop .seg button[aria-pressed=true]{background:var(--accent);color:var(--ink);font-weight:700}
+
+/* Compact picks list */
+.tonight .picks{background:transparent;border:0;padding:0;margin-top:10px}
+.tonight .tlist{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tonight .tlhead{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.25fr) 110px 92px 84px;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);font-family:var(--label);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tonight .tlhead .r{text-align:right}
+.tonight .trow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.25fr) 110px 92px 84px;gap:12px;align-items:center;padding:9px 16px;border-bottom:1px solid var(--line);min-height:62px;cursor:pointer;transition:background .1s}
+.tonight .trow:last-child{border-bottom:0}
+.tonight .trow:hover{background:rgba(255,255,255,.025)}
+.tonight .trow.sel{background:var(--surface2);box-shadow:inset 3px 0 0 var(--accent)}
+.tonight .trow.test{opacity:.88}
+.tonight .trow .twho{display:flex;align-items:center;gap:10px;min-width:0}
+.tonight .trow .face{width:40px;height:40px;border-radius:10px;background:var(--surface2);flex:none}
+.tonight .trow .tname{font-family:var(--display);font-weight:600;font-size:16px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tonight .trow .tmeta{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tonight .trow .tmeta img,.tonight .trow .m-line3 img{width:14px;height:14px;background:#E9EBF0;border-radius:50%;padding:1px;box-sizing:content-box;flex:none}
+.tonight .trow .tbet{min-width:0}
+.tonight .trow .tbet .b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tonight .trow .side{font-family:var(--label);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-right:4px;font-weight:600}
+.tonight .trow .tmore{color:var(--muted);font-size:12px;margin-top:1px}
+.tonight .trow .tbook{font-size:13px;color:var(--muted);white-space:nowrap}
+.tonight .trow .tbook b{font-family:var(--mono);font-weight:500;color:var(--text);font-size:13px}
+.tonight .trow .tchance{text-align:right;line-height:1.05}
+.tonight .trow .tchance b{font-family:var(--mono);font-weight:600;font-size:21px;color:var(--accent);font-variant-numeric:tabular-nums}
+.tonight .trow .tchance span{display:block;font-family:var(--label);font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:3px}
+.tonight .tlog{border:1px solid var(--rule);background:transparent;color:var(--text);border-radius:9px;padding:7px 4px;width:100%;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tonight .tlog[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.tonight .m-line2,.tonight .m-line3,.tonight .m-right{display:none}
+.tonight .picks .quiet{color:var(--muted);font-size:13px;margin:10px 2px 0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.tonight .linkbtn{border:0;background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0}
+.tonight .empty2 .btn{margin-top:12px}
+
+/* Suggested parlays below list */
+.tonight .hero{margin:24px 0 18px}
+.tonight .hero h2{font-size:18px;margin-bottom:4px}
+.tonight .hero .sub{font-size:13.5px;margin-bottom:12px}
+
+/* Player detail overlay: side panel on desktop, bottom sheet on phone */
+.tscrim{position:fixed;inset:0;background:rgba(0,0,0,.52);z-index:40;display:none}
+.tpanel{position:fixed;z-index:41;background:var(--surface);display:none;flex-direction:column;overflow:hidden;color:var(--text)}
+body.tdetail-open .tpanel{display:flex}
+.tgrab{display:none}
+.tpanel .tph{display:flex;align-items:center;gap:12px;padding:14px 18px 12px;border-bottom:1px solid var(--line)}
+.tpanel .tph .face{width:54px;height:54px;border-radius:12px;background:var(--surface2);flex:none}
+.tpanel .tph h3{font-family:var(--display);font-size:20px;margin:0;line-height:1.15}
+.tpanel .tpmeta{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px;margin-top:3px;flex-wrap:wrap}
+.tpanel .tpmeta img{width:15px;height:15px;background:#E9EBF0;border-radius:50%;padding:1px;box-sizing:content-box}
+.tpanel .tx{margin-left:auto;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font-size:18px;line-height:1;flex:none;cursor:pointer}
+.tpanel .tprops{display:flex;gap:6px;padding:8px 18px;border-bottom:1px solid var(--line);overflow-x:auto;background:var(--bg)}
+.tpanel .tprops button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 10px;font:inherit;font-size:12.5px;white-space:nowrap;cursor:pointer}
+.tpanel .tprops button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--ink);font-weight:700}
+.tpanel .tpbody{padding:14px 18px 16px;overflow:auto;flex:1}
+.tpanel .tpickbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg)}
+.tpanel .tpickbox .lbl{font-family:var(--label);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tpanel .tpickbox .main{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:4px}
+.tpanel .tpickbox .betname{font-family:var(--display);font-weight:700;font-size:19px;line-height:1.2}
+.tpanel .tpickbox .bk{color:var(--muted);font-size:13px;margin-top:3px}
+.tpanel .tpickbox .bk b{font-family:var(--mono);font-weight:500;color:var(--text)}
+.tpanel .tpickbox .big{text-align:right;line-height:1;flex:none}
+.tpanel .tpickbox .big b{font-family:var(--mono);font-weight:600;font-size:34px;color:var(--accent);font-variant-numeric:tabular-nums}
+.tpanel .tpickbox .big span{display:block;font-family:var(--label);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:5px}
+.tpanel .tcmp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.tpanel .tcmp>div{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.tpanel .tcmp .k{font-family:var(--label);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tpanel .tcmp .v{font-family:var(--mono);font-size:17px;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tpanel .tcmp .v.g{color:var(--accent)}
+.tpanel .tsec{margin-top:14px}
+.tpanel .tsec h4{font-family:var(--label);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:600}
+.tpanel .twhy{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.tpanel .twhy li{position:relative;padding-left:15px;font-size:14.5px;line-height:1.4}
+.tpanel .twhy li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.tpanel .twhy li b{font-family:var(--mono);font-weight:500}
+.tpanel .tchart{display:flex;align-items:flex-end;gap:5px;height:112px;border-bottom:1px solid var(--rule);position:relative;padding-top:16px;padding-left:42px}
+.tpanel .tchart .tbar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.tpanel .tchart .tbar i{display:block;width:100%;border-radius:4px 4px 0 0;background:#3a4450}
+.tpanel .tchart .tbar.hit i{background:var(--accent)}
+.tpanel .tchart .tbar em{font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--muted);position:absolute;top:-15px}
+.tpanel .tchart .tbar small{position:absolute;bottom:-18px;font-family:var(--label);font-size:9px;color:var(--muted);letter-spacing:.04em}
+.tpanel .tchart .ln{position:absolute;left:0;right:0;border-top:1px dashed var(--warn);pointer-events:none}
+.tpanel .tchart .ln span{position:absolute;left:0;bottom:1px;font-family:var(--mono);font-size:9.5px;color:var(--warn);background:var(--surface);padding-right:4px}
+.tpanel .tlegend{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px;color:var(--muted);font-size:12px}
+.tpanel .tlegend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.tpanel .tnote{color:var(--muted);font-size:12.5px;margin:10px 0 0;line-height:1.45}
+.tpanel .tboardlink{display:inline-block;margin-top:10px;font-size:13px;color:var(--accent);text-decoration:none;font-weight:600}
+.tpanel .tboardlink:hover{text-decoration:underline}
+.tpanel .tpacts{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:var(--surface)}
+.tpanel .tpacts button{flex:1;border-radius:10px;padding:11px 8px;font:inherit;font-weight:700;font-size:14px;border:1px solid var(--rule);background:transparent;color:var(--text);cursor:pointer;white-space:nowrap}
+.tpanel .tpacts button.primary{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+.tpanel .tpacts button[aria-pressed=true]{background:var(--surface2);border-color:var(--accent);color:var(--accent)}
+
+@media (min-width:900px){
+  body.tdetail-open .wrap.tonight{margin:0;max-width:none;padding-right:460px;padding-left:24px}
+  body.tdetail-open .tonight .trow,body.tdetail-open .tonight .tlhead{grid-template-columns:minmax(0,1.25fr) minmax(0,1.2fr) 78px 72px 76px;gap:10px;padding-left:12px;padding-right:12px}
+  body.tdetail-open .tonight .trow .tchance b{font-size:19px}
+  .tpanel{top:0;right:0;bottom:0;width:440px;border-left:1px solid var(--rule);box-shadow:-20px 0 40px rgba(0,0,0,.35)}
+}
+
+@media (max-width:899px){
+  .wrap.tonight{padding:0 12px 32px}
+  .tonight header{padding:10px 0 6px}
+  .tonight .ttitle{padding:2px 0 6px}
+  .tonight .ttitle h2{font-size:18px}
+  .tonight .tcontrols{gap:6px;margin:0 -12px;padding:7px 12px}
+  .tonight .tcontrols .seg button{padding:0 8px}
+  .tonight .tsort .k{display:none}
+  .tonight .tsort{padding:0 7px}
+  .tonight .tsearch{flex:0 0 36px;min-width:0;padding:0;justify-content:center}
+  .tonight .tsearch input{display:none}
+  .tonight .tcontrols.search-open .tsearch{flex:1 0 100%;order:10;padding:0 10px;justify-content:flex-start}
+  .tonight .tcontrols.search-open .tsearch input{display:block}
+  .tonight .tfilters{margin-left:auto;padding:0 9px}
+  .tonight .tlhead{display:none}
+  .tonight .tlist{border-radius:12px}
+  .tonight .trow{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 12px;min-height:0}
+  .tonight .trow .tbet,.tonight .trow .tbook,.tonight .trow .tchance,.tonight .trow>.tlog,.tonight .trow .tmeta{display:none}
+  .tonight .trow .face{width:38px;height:38px}
+  .tonight .trow .tname{font-size:15.5px}
+  .tonight .m-line2{display:block;font-size:14px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tonight .m-line2 .side{font-size:10.5px;margin-right:3px}
+  .tonight .m-line3{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tonight .m-line3 .bk b{font-family:var(--mono);font-weight:500;color:var(--text)}
+  .tonight .m-right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+  .tonight .m-right .c{font-family:var(--mono);font-weight:600;font-size:20px;color:var(--accent);line-height:1;font-variant-numeric:tabular-nums}
+  .tonight .m-right .c small{display:block;font-family:var(--label);font-weight:500;font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:right;margin-top:3px}
+  .tonight .m-right .tlog{display:block;width:auto;padding:5px 11px;font-size:12.5px;border-radius:8px}
+
+  body.tdetail-open .tscrim{display:block}
+  .tpanel{left:0;right:0;bottom:0;max-height:92vh;border-radius:18px 18px 0 0;border-top:1px solid var(--rule);box-shadow:0 -20px 40px rgba(0,0,0,.45)}
+  .tgrab{display:block;width:40px;height:4px;border-radius:2px;background:var(--rule);margin:8px auto 0;flex:none}
+  .tpanel .tph{padding:10px 16px 10px}
+  .tpanel .tph .face{width:48px;height:48px}
+  .tpanel .tpbody{padding:10px 16px 12px}
+  .tpanel .tpickbox{padding:10px 12px}
+  .tpanel .tcmp{margin-top:8px}
+  .tpanel .tcmp>div{padding:6px 8px}
+  .tpanel .tcmp .v{font-size:15px}
+  .tpanel .tsec{margin-top:11px}
+  .tpanel .twhy{gap:5px}
+  .tpanel .tchart{height:94px}
+  .tpanel .tpacts{padding:10px 16px}
+  .tpanel .tpacts button{padding:10px 6px}
+}

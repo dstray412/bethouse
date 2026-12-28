@@ -1,31 +1,46 @@
-/* tonight-picks.test.mjs — the home page's "most likely to hit" order, its
- * search and filters, one card a player, and the suggested parlays.
+/* tonight-picks.test.mjs — the home page's "most likely" order (by displayed
+ * hit chance), its search and filters, one row a player, suggested parlays,
+ * and side-aware player detail data.
  *
- * Oracle: the owner's ask (sort by what is most likely to hit, suggest a few
- * parlays from legs in the 70–80% range) and the rules written in
- * tonight-picks.js. The band order itself comes from the NFL prop record:
- * 70–80% picks hit 66.7% of 108, 60–70% hit 53.1% of 339, 80%+ hit 51.5% of 33.
+ * Oracle: the owner's ask (sort by displayed calibrated hit chance highest
+ * first, suggest parlays from 70–80% model-chance legs, show side-aware
+ * reasoning and counterpoint in the detail sheet) and props.js shownChance.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
 import T from "./tonight-picks.js";
+import nfl from "./nfl.js";
 
 const row = (id, site, extra = {}) => ({
-  league: "NFL", tier: "pick", stat: extra.stat || "recyds",
-  p: { id, name: extra.name || "Player " + id, team: extra.team || "AAA", opp: extra.opp || "BBB", pos: extra.pos || "WR" },
+  league: extra.league || "NFL", tier: "pick", stat: extra.stat || "recyds",
+  model: extra.model || nfl,
+  p: { id, name: extra.name || "Player " + id, team: extra.team || "AAA", opp: extra.opp || "BBB", pos: extra.pos || "WR", games: extra.games || 10, passYds: extra.passYds || 0, passAtt: extra.passAtt || 0, recYds: extra.recYds || 0, targets: extra.targets || 0, recs: extra.recs || 0, tds: extra.tds || 0, recent: extra.recentRows || [] },
   game: { id: extra.game || "g" + id, date: "2026-12-20T18:00Z" },
-  q: { site, gap: extra.gap == null ? 12 : extra.gap, side: extra.side || "over", line: extra.line == null ? 10.5 : extra.line, recent: extra.recent === undefined ? { hits: 8, n: 10 } : extra.recent },
+  q: { site, fair: extra.fair, exp: extra.exp, gap: extra.gap == null ? 12 : extra.gap, side: extra.side || "over", line: extra.line == null ? 10.5 : extra.line, recent: extra.recent === undefined ? { hits: 8, n: 10 } : extra.recent },
 });
 
-test("most likely to hit: 70–80% first, then 60–70%, then 80%+, then the rest; biggest gap keeps gap order", () => {
+test("most likely: orders by displayed calibrated hit chance highest first; biggest gap keeps gap order", () => {
+  /* With no fair on a quote, displayedChance equals site; highest first (no 70–80% band jump). */
   const rows = [row("a", 0.85), row("b", 0.65), row("c", 0.75), row("d", 0.30), row("e", 0.50), row("f", 0.72)];
-  assert.deepEqual(T.sortRows(rows, "hit").map((r) => r.p.id), ["c", "f", "b", "a", "e", "d"]);
+  assert.deepEqual(T.sortRows(rows, "hit").map((r) => r.p.id), ["a", "c", "f", "b", "e", "d"]);
+
+  /* When fair is present, displayedChance (props.js shownChance) sets the order:
+     pWash: fair 0.555, site 0.697 -> shown 0.582
+     cRod:  fair 0.513, site 0.820 -> shown 0.571
+     tuten: fair 0.502, site 0.745 -> shown 0.548 */
+  const cal = [
+    row("tuten", 0.745, { fair: 0.502 }),
+    row("pWash", 0.697, { fair: 0.555 }),
+    row("cRod", 0.820, { fair: 0.513 }),
+  ];
+  assert.deepEqual(T.sortRows(cal, "hit").map((r) => r.p.id), ["pWash", "cRod", "tuten"]);
+
   const g = [row("a", 0.6, { gap: 11 }), row("b", 0.6, { gap: 30 }), row("c", 0.6, { gap: 20 })];
   assert.deepEqual(T.sortRows(g, "gap").map((r) => r.p.id), ["b", "c", "a"]);
   assert.deepEqual(rows.map((r) => r.p.id), ["a", "b", "c", "d", "e", "f"], "sortRows changed its input");
 });
 
-test("band edges: 70% is in the top band, 80% is in the 80%+ band", () => {
+test("band edges: legacy hitBand stays intact", () => {
   assert.equal(T.hitBand(0.70), 0);
   assert.equal(T.hitBand(0.799), 0);
   assert.equal(T.hitBand(0.80), 2);
@@ -47,7 +62,7 @@ test("search matches player, team or opponent; game and prop filters narrow the 
   assert.equal(T.filterRows(rows, { q: "nobody" }).length, 0);
 });
 
-test("one card a player: his props are grouped, and the lead is the one first in the sort", () => {
+test("one row a player: his props are grouped, and the lead is the one first in the sort", () => {
   const rows = [row("1", 0.62, { stat: "recs" }), row("2", 0.75), row("1", 0.74, { stat: "recyds" })];
   const groups = T.groupByPlayer(rows, "hit");
   assert.equal(groups.length, 2);
@@ -70,12 +85,12 @@ const sheet = {
 test("suggested parlays: only 70–80% NFL picks, no touchdowns, one leg a player and one a game, no repeats across slips", () => {
   const rows = [];
   for (let i = 0; i < 10; i++) rows.push(row("p" + i, 0.71 + i * 0.008, { game: "game" + i, opp: "SOFT", recent: { hits: 9, n: 10 } }));
-  rows.push(row("p0", 0.79, { stat: "recs", game: "game0", opp: "SOFT" }));          // same player again
-  rows.push(row("td", 0.75, { stat: "td", game: "gtd" }));                           // touchdown
-  rows.push(row("hi", 0.85, { game: "ghi" }));                                       // 80%+
-  rows.push(row("lo", 0.65, { game: "glo" }));                                       // under 70%
+  rows.push(row("p0", 0.79, { stat: "recs", game: "game0", opp: "SOFT" }));
+  rows.push(row("td", 0.75, { stat: "td", game: "gtd" }));
+  rows.push(row("hi", 0.85, { game: "ghi" }));
+  rows.push(row("lo", 0.65, { game: "glo" }));
   rows.push(row("test", 0.75, { game: "gtest" })); rows[rows.length - 1].tier = "test";
-  rows.push(Object.assign(row("nba", 0.75, { game: "gnba" }), { league: "NBA" }));
+  rows.push(row("nba", 0.75, { game: "gnba", league: "NBA" }));
   const slips = T.suggestSlips(rows, sheet);
   assert.deepEqual(slips.map((s) => s.legs.length), [3, 3, 2]);
   const legs = slips.flatMap((s) => s.legs);
@@ -108,11 +123,54 @@ test("suggested parlays: fewer slips when there are not enough legs, none when t
   assert.deepEqual(T.suggestSlips(sameGame, sheet), [], "two legs from one game made a slip");
 });
 
-/* Review fix (2026-12-18). Oracle: the NBA prop record (nba-props-record,
- * gap 10+), where 80%+ picks hit 10 of 17, 70–80% 111 of 205 and 60–70%
- * 646 of 1,151: no drop above 80%, so the NFL band order is not the NBA's. */
-test("most likely to hit: the NFL band order is not applied to NBA rows, which go by chance", () => {
-  const nba = (id, site) => Object.assign(row(id, site), { league: "NBA" });
-  assert.deepEqual(T.sortRows([nba("m", 0.65), nba("h", 0.85), nba("t", 0.75)], "hit").map((r) => r.p.id), ["h", "t", "m"]);
+/* Oracle: detailOf writes reasoning for the picked side, omits a 5-of-10
+ * split that does not support the side, surfaces a contrary opponent allowance
+ * as counterpoint, and marks games10 hits for the picked side. */
+test("detailOf: under pick argues the under, flags contrary defence as counterpoint, and marks under games as hits", () => {
+  /* newest-first recent rows: [YYMMDD, opp, recYds, recs, rushYds, passYds, tds] */
+  const recentRows = [
+    ["261220", "CLE", 0, 0, 0, 133, 0],
+    ["261214", "SEA", 0, 0, 0, 166, 0],
+    ["261207", "SF",  0, 0, 0, 238, 0],
+    ["261130", "IND", 0, 0, 0, 268, 0],
+    ["261123", "JAX", 0, 0, 0, 173, 0],
+    ["261116", "WSH", 0, 0, 0, 293, 0],
+    ["261109", "PHI", 0, 0, 0, 127, 0],
+    ["261102", "HOU", 0, 0, 0, 252, 0],
+    ["261026", "NO",  0, 0, 0, 243, 0],
+    ["261019", "WSH", 0, 0, 0, 0,   0],
+  ];
+  const r = row("4433970", 0.706, {
+    name: "J.J. McCarthy", team: "NYG", opp: "DET", pos: "QB", stat: "passyds",
+    side: "under", line: 224.5, fair: 0.498, exp: 181, games: 20, passYds: 3520, passAtt: 488, recentRows,
+  });
+  const d = T.detailOf(r, { teamFactors: { DET: { allow: { passyds: 1.08 } } } });
+  assert.equal(d.side, "under");
+  assert.equal(d.heading, "Why the under");
+  assert.equal(d.projText, "181 yds");
+  assert.ok(Math.abs(d.shownChance - (0.498 + 0.19 * (0.706 - 0.498))) < 1e-12);
+  assert.ok(d.reasons.some((s) => /181 passing yards, 43.5 below the 224.5 line/.test(s)), "missing projection-below-line reason");
+  assert.ok(d.reasons.some((s) => /Averages 176 yards a game on 24.4 attempts over 20 games/.test(s)), "missing average reason");
+  assert.ok(d.reasons.some((s) => /Last two games: 166 and 133 passing yards/.test(s)), "missing last-two-games reason");
+  assert.ok(!d.reasons.some((s) => /5 of his last 10/.test(s)), "5 of 10 should not be listed as supporting the under");
+  assert.match(d.counterpoint || "", /DET gives up 8% more passing yards than average/);
+  assert.equal(d.games10.length, 10);
+  assert.equal(d.games10[0].opp, "WSH");
+  assert.equal(d.games10[9].opp, "CLE");
+  assert.equal(d.games10[9].hit, true);
+  assert.equal(d.games10[4].hit, false); // 293 vs WSH is over 224.5
 });
 
+test("detailOf: over pick argues the over and includes strong recent form", () => {
+  const recentRows = Array.from({ length: 10 }, (_, i) => ["2612" + String(10 + i), "OPP", 30, i < 8 ? 3 : 1, 0, 0, 0]);
+  const r = row("4879194", 0.728, {
+    name: "Josh Cameron", team: "JAX", opp: "DAL", pos: "WR", stat: "recs",
+    side: "over", line: 1.5, fair: 0.506, exp: 3.1, games: 12, recs: 30, targets: 48, recentRows,
+  });
+  const d = T.detailOf(r, { teamFactors: { DAL: { allow: { recs: 1.07 } } } });
+  assert.equal(d.heading, "Why the over");
+  assert.ok(d.reasons.some((s) => /above the 1.5 line/.test(s)));
+  assert.ok(d.reasons.some((s) => /Cleared 1.5 in 8 of his last 10 games/.test(s)));
+  assert.ok(d.reasons.some((s) => /DAL gives up 7% more receptions than average/.test(s)));
+  assert.equal(d.counterpoint, null);
+});
