@@ -5,6 +5,34 @@ Every dated handoff entry, newest first, moved here unchanged from
 lines. Search it (`grep -n`) when a task touches an area; the README has the
 reasoning behind each model choice.
 
+## 2026-12-28: Weekly numbers check; NBA's shown share 0 → 0.58 (pull request)
+
+**What.** Re-measured on the settled prop record. (1) Shown share, fitted
+by log loss on an earlier window, Brier on the later one. NFL (2,255
+settled): 0.14 fitted to 12-09 / 0.10 after; 0.12 to 12-15 / 0.11 after;
+validation Brier 0.21392 at 0.12 vs 0.21395 at 0.19 (Δ/SE −0.07); no TDs
+0.13, and 0.19 is better there. Kept at 0.19. NBA, pulled model (since
+12-23T19:00Z, 1,144 settled, all gap 5+, 37 games): 0.58 fitted to 12-25
+(379), 0.79 on 12-26 to 12-28 (765); validation Brier 0.24853 at 0 →
+0.24465 at 0.58 (Δ/SE −2.3 by row, −1.4 clustered by player-game). Each
+day alone fits 0.56-1.02. Changed in `props.js` with the How-this-works
+sentence. (2) NFL gap 10+ by model chance: 70-80% 115/192 (60%), 60-70%
+293/565 (52%), 80%+ 29/54 (54%, ±14): 80%+ still below 70-80%; the order
+is legacy since v2 (Tonight sorts by shown chance). (3) NFL 15+, no TDs,
+n 494: +2.5% ±8.7 logged, +1.5% ±8.5 at the close; since 12-23 −20.5% ±25
+(n 55). (4) Both books on file, DK and FD quoting the side at logging and
+close: NFL n 101, DK alone −14.3% ±19 logged / −16.6% close, shopping
++3.9% ±5 at both; NBA n 755, DK alone +5.5% ±7 / +2.4% ±7, shopping +1.8%
+±1.9 / +3.1% ±1.8. "Best of two" = better line for the side, then better price.
+
+**Why.** Weekly scheduled check of constants fitted on a small record.
+
+**State.** Pull request open, not merged. Local gate 819/819.
+
+**Not done.** NBA's 0.58 is on logged props only (gap 5+); the 12-23
+value of 0 was measured on every offered prop, rebuilt from git history,
+and that was not redone. Analysis script not committed.
+
 ## 2026-12-27: Tonight v2 (Trading's diff, reviewed)
 
 **What.** Trading's diff against `71fc52c` (Slack #sports-betting): picks

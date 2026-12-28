@@ -23,7 +23,8 @@ This file is the current state only. Every dated entry since August lives in
 - **NBA:** chances read at a projection pulled toward the book's line
   (`nba.js marketPull` 0.5, `marketLift` 1.02). Since 2026-12-23T19:00Z every
   NBA prop is the test group (`nba.js TEST_ONLY_SINCE`): the books beat the
-  model on all seven props. The gap is minutes.
+  model on all seven props. The gap is minutes. NBA's shown share moves to
+  0.58 if the 2026-12-28 pull request is merged (weekly check, below).
 - **NBA minutes study:** the clock saves ESPN's pregame view twice a game to
   `nba-pregame/` until 2027-01-07T08:00Z. Then: measure what it explains;
   build a minutes model or keep NBA a test group.
@@ -39,10 +40,12 @@ This file is the current state only. Every dated entry since August lives in
 ## Open
 
 - NBA minutes study after 2027-01-07 (above).
-- NFL gaps of 15+: +6.2% at the logged price, +5.3% at the close, ±10. Not
-  established; re-read when the record has more.
-- The "Most likely to hit" band order's 80%+ demotion rests on 33 settled
-  NFL picks; re-check as the record grows.
+- Weekly numbers check (2026-12-28, archive): NFL shown share fits 0.12-0.14
+  but no better than 0.19 (kept); NBA 0.58 on the pulled model's 1,144
+  settled props, 37 games (pull request, not merged). NFL 15+ no TDs:
+  +2.5% logged, +1.5% at the close, ±8.7, n 494: not established. Band
+  order (legacy since Tonight v2): 70-80% 60% (192), 60-70% 52% (565),
+  80%+ 54% (54). Line shopping vs model edge: see the archive entry.
 - Six copies of the test list (local gate, pre-commit, CI, three refresh
   workflows; `dom.test.mjs` checks they agree): one list would be simpler.
 - Older open items are under each archive entry's "Next" or "Not done".

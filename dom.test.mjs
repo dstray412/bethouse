@@ -2947,6 +2947,14 @@ test("index.html: every chance it prints is the shown chance, not the model's ra
   assert.match(html, /P\.shownChance\(/);
 });
 
+/* 2026-12-28: NBA's shown share moved off 0 (props.js SHOWN_SHRINK). Oracle:
+ * the page's own sentence must match the constant: with a share above 0 it
+ * cannot say NBA shows the book's own chance. */
+test("index.html: How this works only says NBA shows the book's own chance when NBA's share is 0", () => {
+  const html = src("index.html");
+  assert.match(html, /P\.SHOWN_SHRINK\.NBA>0\?/, "the NBA clause does not depend on the constant");
+});
+
 /* ------------------------------------------------------------------ *
  * Tonight v2 (2026-12-27): picks list before suggested parlays, one slim
  * pinned control row, player detail sheet/panel over Tonight, one-tap
