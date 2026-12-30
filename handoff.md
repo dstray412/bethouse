@@ -8,7 +8,7 @@ This file is the current state only. Every dated entry since August lives in
 `docs/handoff-archive.md`, newest first: add a new one at its top, and keep
 **Current state** and **Open** here true.
 
-## Current state (2026-12-23)
+## Current state (2026-12-30)
 
 - **Live site:** GitHub Pages from `main`. Data written by bots (refresh,
   props and the game-day clock); never edit `*-data.js`, `*-props.js` or the
@@ -41,8 +41,6 @@ This file is the current state only. Every dated entry since August lives in
 - NBA minutes study after 2027-01-07 (above).
 - NFL gaps of 15+: +6.2% at the logged price, +5.3% at the close, ±10. Not
   established; re-read when the record has more.
-- The "Most likely to hit" band order's 80%+ demotion rests on 33 settled
-  NFL picks; re-check as the record grows.
 - Six copies of the test list (local gate, pre-commit, CI, three refresh
   workflows; `dom.test.mjs` checks they agree): one list would be simpler.
 - Older open items are under each archive entry's "Next" or "Not done".
@@ -56,7 +54,9 @@ The pages (the nav has changed over time; this table is the main set):
 
 | page | what |
 |---|---|
-| `index.html` | the home: tonight's slate across the boards, game cards with logos, tops |
+| `index.html` | Tonight (the home since 2026-12-10): the picks list, the control row, the detail panel, suggested NFL parlays |
+| `slate.html` | the slate: game cards with logos, top plays, parlay of the day, the cheat-sheet strips (in the nav's More menu) |
+| `game.html` | a game's preview: both teams' ratings, the matchup, the cheat sheet, consistency. Added 2026-10-21 |
 | `baseball.html` | baseball. 1+ H/R/RBI, total bases, home runs, suggested parlay |
 | `live.html` | the live tracker: the props you marked, counted off the feeds |
 | `record.html` | the record: the NFL replay table and live record. Added 2026-10-01 |
@@ -69,16 +69,19 @@ The pages (the nav has changed over time; this table is the main set):
 | `bets.html` | the bet log: history, win rate by bet type |
 | `parlays.html` | the prop parlay page: N+ legs on the model's ladder, the consistency count and the cheat-sheet rank beside each, the slip |
 
-Zero dependencies, no build step, no server, no API key. `node --test` with
+Zero dependencies, no build step, no server. The site needs no key; the
+prices fetch reads `PROPLINE_API_KEY` (The Odds API as the backup) from a
+repository secret. `node --test` with
 **named files** — bare discovery pulls in the backtests, which fire live API
 calls. The list lives in six places (the local gate, pre-commit, CI and the
 three refresh workflows) and `dom.test.mjs` checks all six.
 
 
-
 ## Recent changes
 
-The archive's first sections are the last week (2026-12-17 to 2026-12-23): the Tonight redesign, the palette, the stale
-stylesheet line, the Pages re-run, the NBA pull and test group, the pregame
-capture, calibrated chances and both books' prices.
+The archive's first sections are the last two weeks (2026-12-17 to
+2026-12-27): Tonight v2, the NBA refresh's test fix, the clock watcher, the
+Tonight redesign, the palette, the stale stylesheet line, the Pages re-run,
+the NBA pull and test group, the pregame capture, calibrated chances and
+both books' prices.
 

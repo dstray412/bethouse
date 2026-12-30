@@ -5,6 +5,29 @@ Every dated handoff entry, newest first, moved here unchanged from
 lines. Search it (`grep -n`) when a task touches an area; the README has the
 reasoning behind each model choice.
 
+## 2026-12-30: Weekly notes check
+
+**What.** handoff.md and DESIGN.md corrected against the code. handoff.md:
+the "80%+ demotion" open item dropped (since Tonight v2, "Most likely"
+sorts straight by the shown chance, `tonight-picks.js byHit`; `hitBand` is
+kept but nothing on the page uses it); the pages table's `index.html` row
+now describes Tonight, with `slate.html` and `game.html` added; "no API
+key" now says the prices fetch reads `PROPLINE_API_KEY` from a repository
+secret; the "Recent changes" span runs to 2026-12-27. DESIGN.md: the
+palette prose's hex values and hairline weights match the 2026-12-18
+tokens in `board.css`; the nav entry describes the one-row nav with its
+More menu (`nav.js`), not the `.prim`/`.sec`/Research nav it replaced;
+`cfb.html` and the college board (removed 2026-10-16) are gone from the
+featured strip and drawer entries.
+
+**Why.** The weekly scheduled check; each line was read against the code.
+
+**State.** Pull request, not merged. tasks/lessons.md's Index matches its
+45 lessons; CLAUDE.md's files all exist.
+
+**Not done.** README's clock section does not mention the watcher or the
+Pages re-run (incomplete, not wrong); left as is.
+
 ## 2026-12-27: Tonight v2 (Trading's diff, reviewed)
 
 **What.** Trading's diff against `71fc52c` (Slack #sports-betting): picks
