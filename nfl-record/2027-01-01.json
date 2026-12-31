@@ -43770,6 +43770,36 @@
     "recsVac": 0.5,
     "rushrecVac": 0.75
    }
+  },
+  {
+   "gameId": "401873164",
+   "playerId": "4698597",
+   "name": "Barion Brown",
+   "team": "NO",
+   "opp": "ATL",
+   "prop": "td",
+   "prob": 0.0773,
+   "kickoff": "2027-01-03T18:00Z",
+   "recordedAt": "2026-12-31T17:19:52.192Z",
+   "model": {
+    "tdDecay": 0.97,
+    "tdRz": 0,
+    "tdScript": 0,
+    "yardDecay": 0.88,
+    "rushDecay": 0.97,
+    "rushrecDecay": 0.9,
+    "roleGames": 3,
+    "rushRole": 2,
+    "passRole": 2,
+    "recsRole": 3,
+    "yardRole": 0,
+    "rushrecRole": 0,
+    "tdVac": 0.75,
+    "yardVac": 0.5,
+    "rushVac": 0,
+    "recsVac": 0.5,
+    "rushrecVac": 0.75
+   }
   }
  ],
  "graded": false,
