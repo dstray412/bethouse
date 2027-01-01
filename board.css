@@ -44,7 +44,7 @@ header>.ctl{order:2;flex:1 1 100%}
 .tile b{display:block;font-family:var(--mono);font-size:28px;font-weight:600;line-height:1;color:var(--good);font-variant-numeric:tabular-nums}
 .tile span{display:block;font-family:var(--label);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:5px}
 /* Every caps label is Archivo at its condensed width; the axis is in the file for this. */
-.tagline,.navlink,.ctl>label,.tile span,.thead span,.muhead,.slip h3,.banner h3,.mfam .fh,.tag,.chip,.settled,.bet .out,.leg-line .out,.retro,.more,.glog tr:first-child td{font-stretch:100%}
+.tagline,.ctl>label,.tile span,.thead span,.muhead,.slip h3,.banner h3,.mfam .fh,.tag,.chip,.settled,.bet .out,.leg-line .out,.retro,.more,.glog tr:first-child td{font-stretch:100%}
 /* Measure, not just size: a line of prose across the full column ran
    166 characters; 56ch is about 72 real characters, which reads. */
 .note{color:var(--muted);font-size:16px;line-height:1.65;margin:0 2px 14px;max-width:56ch}
@@ -203,7 +203,6 @@ header>.ctl{order:2;flex:1 1 100%}
 .tag.soft,.chip.live{color:var(--good);border-color:color-mix(in srgb,var(--good) 50%,transparent)}
 .tag.tough{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,transparent)}
 .tag.q,.chip.proj,.chip.delayed{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 50%,transparent)}
-.chip.mkt{font-family:var(--mono);letter-spacing:.02em;text-transform:none;font-size:13px;color:var(--text)}
 .chip.livegame{color:var(--text);border-color:var(--rule)}
 .chip.done{color:var(--muted-dim)}
 /* Settled outcomes and the bet log's verdicts: 10px caps in the edge colours. */
@@ -480,7 +479,6 @@ button.rung:hover{border-color:var(--rule)}
 .card .cx{font:inherit;font-size:17px;line-height:1;color:var(--muted);background:none;border:0;cursor:pointer;width:26px;height:26px;margin:-6px -8px -6px 0;border-radius:var(--r-btn)}
 .card .cx:hover{color:var(--text)}
 .card .cfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--muted)}
-.lstrip .seg button small{font-family:var(--mono);margin-left:6px;color:inherit;opacity:.8}
 .updated{font-family:var(--mono);font-size:13px;color:var(--muted)}
 /* Track buttons in the drawer: the pressed rung, or the touchdown. */
 .trackrow{margin:10px 0 2px}
@@ -609,7 +607,7 @@ button.rung:hover{border-color:var(--rule)}
   .fcard{flex:0 0 220px}
   .fcard:nth-child(n+4){display:grid}
 }
-@media (pointer:coarse){ .seg button,.navlink,.row{min-height:44px} }
+@media (pointer:coarse){ .seg button,.row{min-height:44px} }
 /* The home (2026-10-16, Direction A): the two-board switch with the
    bettor's three pages beside it, the week line, the game scroller,
    the play cards beside the slip, and the research tabs. */
@@ -728,31 +726,10 @@ button.rung:hover{border-color:var(--rule)}
 .booktbl small{color:var(--muted);font-size:11px}
 .bookblk .note{font-size:13px;max-width:72ch;margin:8px 2px 0}
 .bookblk .booktbl td small{display:block;margin-top:2px}
-/* Tonight's picks (2026-12-10): one list of the props the site logs. A row is the player, the bet, the two chances,
-   the gap and two buttons; on a phone the player takes the first line and the rest sit under him. */
-.picks .pkhead,.picks .pk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.3fr) 92px 84px 156px;gap:12px;align-items:center;padding:10px 18px;border-top:1px solid var(--line)}
-.picks .pkhead{padding-top:8px;padding-bottom:8px;border-top:1px solid var(--rule)}
-.picks .pkhead span{font-family:var(--label);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.pk .pkwho{display:flex;align-items:center;gap:10px;min-width:0;color:var(--text);text-decoration:none}
-.pk .pkwho:hover b{text-decoration:underline}
-.pk b{display:block;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
-.pk small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
-.pk .pkch b,.pk .pkgap{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.pk .pkgap{font-size:22px;font-weight:600;color:var(--accent);letter-spacing:-.02em}
-.pk.test .pkgap{color:var(--muted)}
-.pk .pkact{display:flex;gap:6px;justify-content:flex-end}
-.pk .pkact button,.dact button.logbet{font:inherit;font-size:13px;font-weight:600;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-btn);padding:7px 11px;cursor:pointer;white-space:nowrap}
-.pk .pkact button:hover,.dact button.logbet:hover{border-color:var(--rule)}
-.pk .pkact button[aria-pressed=true],.dact button.logbet[aria-pressed=true]{color:var(--ink);background:var(--accent);border-color:var(--accent)}
+.dact button.logbet{font:inherit;font-size:13px;font-weight:600;color:var(--text);background:var(--surface2);border:1px solid var(--line);border-radius:var(--r-btn);padding:7px 11px;cursor:pointer;white-space:nowrap}
+.dact button.logbet:hover{border-color:var(--rule)}
+.dact button.logbet[aria-pressed=true]{color:var(--ink);background:var(--accent);border-color:var(--accent)}
 .search.stake{width:96px}
-@media (max-width:760px){
-  .picks .pkhead{display:none}
-  .picks .pk{grid-template-columns:minmax(0,1fr) auto auto;gap:6px 12px;padding:12px 14px}
-  .pk .pkwho{grid-column:1/-1}
-  .pk .pkact{grid-column:1/-1;justify-content:stretch}
-  .pk .pkact button{flex:1 1 0}
-}
-@media (pointer:coarse){ .pk .pkact button{min-height:44px} }
 /* Tonight's picks (2026-12-17): a league with no rows says why above the list (props.js quietWhy). */
 .picks .quiet{color:var(--muted);font-size:14px;line-height:1.5;margin:0;padding:0 18px 12px}
 /* Tonight on a phone: the header, prose and three control rows filled the first screen before a pick
@@ -764,11 +741,7 @@ button.rung:hover{border-color:var(--rule)}
   .tonight .tile b{font-size:20px}
   .tonight .tile span{margin-top:0}
   .tonight #note{font-size:14px;line-height:1.5;margin-bottom:8px}
-  .tonight .cbar{position:static;gap:8px 12px;padding:6px 0 10px}
-  .tonight .cbar .ctl{gap:4px}
-  .tonight .cbar .seg button{padding:6px 12px;font-size:14px}
   .tonight .search.stake{min-width:0;width:72px;padding:6px 10px}
-  .tonight .picks .ghead{padding:10px 14px 6px}
   .tonight .picks .quiet{padding:0 14px 10px}
 }
 /* A board row at the book's line (2026-12-10): under the name, who he plays and when; then the projection, the book's
@@ -808,7 +781,7 @@ table.money tr.wk td b{color:var(--text);font-weight:600}
    big number, one card a player. Moved here from an inline <style>; .slipcard, not .scard, which is the cheat-sheet card. */
 /* Redesign (2026-12-17): suggested parlays lead, hit chance is the big number, one card a player. */
 .tonight .hero{margin:20px 0 26px}
-.tonight .hero h2,.tonight .secttitle{font-family:var(--display);font-size:26px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em}
+.tonight .hero h2{font-family:var(--display);font-size:26px;font-weight:700;margin:0 0 4px;letter-spacing:-.01em}
 .tonight .sub{color:var(--muted);font-size:15px;margin:0 0 14px;max-width:72ch;line-height:1.5}
 .tonight .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .tonight .slipcard{border:1px solid var(--line);border-radius:var(--r-panel);background:var(--surface);padding:16px 16px 14px;display:flex;flex-direction:column}
@@ -829,46 +802,14 @@ table.money tr.wk td b{color:var(--text);font-weight:600}
 .tonight .btn{font:inherit;font-size:14px;font-weight:600;border-radius:var(--r-btn);padding:9px 14px;cursor:pointer;border:1px solid var(--line);background:var(--surface2);color:var(--text);white-space:nowrap}
 .tonight .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--ink)}
 .tonight .btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--ink)}
-.tonight .tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
-.tonight .tools input[type=search],.tonight .tools select{font:inherit;font-size:15px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-btn);padding:9px 13px}
-.tonight .tools input[type=search]{flex:1 1 220px;min-width:180px}
-.tonight .tools .sortseg{margin-left:auto}
-.tonight .plist{display:flex;flex-direction:column;gap:10px}
-.tonight .pc{display:grid;grid-template-columns:52px minmax(0,1fr) auto auto;gap:14px;align-items:center;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--surface);padding:14px 16px;position:relative;overflow:hidden}
-.tonight .pc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tc,var(--accent))}
-.tonight .pc.test{opacity:.85}
-.tonight .pc .face{width:52px;height:52px}
-.tonight .pc .who a{color:var(--text);text-decoration:none}
-.tonight .pc .who a:hover b{text-decoration:underline}
-.tonight .pc .who b{font-family:var(--display);font-size:18px;font-weight:600}
-.tonight .pc .who .bet{display:block;font-size:16px;margin-top:2px}
-.tonight .pc .meta{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13.5px;margin-top:4px;flex-wrap:wrap}
-.tonight .pc .meta img{width:18px;height:18px;background:#E9EBF0;border-radius:50%;padding:2px;box-sizing:content-box}
-.tonight .pc .chance{text-align:right;min-width:92px}
-.tonight .pc .chance b{display:block;font-family:var(--mono);font-size:30px;font-weight:600;line-height:1;color:var(--good);font-variant-numeric:tabular-nums}
-.tonight .pc .chance span{display:block;color:var(--muted);font-size:12.5px;margin-top:4px}
-.tonight .pc .acts{display:flex;gap:6px}
-.tonight .pc .acts button,.tonight .others button{font:inherit;font-size:13px;font-weight:600;border-radius:var(--r-btn);padding:7px 11px;cursor:pointer;border:1px solid var(--line);background:var(--surface2);color:var(--text);white-space:nowrap}
-.tonight .pc .acts button.primary{background:var(--accent);border-color:var(--accent);color:var(--ink)}
-.tonight .pc .acts button[aria-pressed=true],.tonight .others button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--ink)}
 .tonight .more{margin-top:6px;color:var(--muted);font-size:13.5px}
 .tonight .more summary{cursor:pointer;color:var(--muted);font-size:13.5px;font-weight:600;list-style-position:inside}
-.tonight .others{list-style:none;margin:6px 0 0;padding:0}
-.tonight .others li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
-.tonight .others li .oc{font-family:var(--mono);color:var(--good);margin-left:auto}
 .tonight .showmore{display:block;margin:14px auto 0}
 .tonight .empty2{padding:30px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r-panel)}
 .tonight .picks .quiet{padding:0 0 12px}
 @media (max-width:900px){.tonight .cards{grid-template-columns:1fr}}
 @media (max-width:640px){
-  .tonight .hero h2,.tonight .secttitle{font-size:22px}
-  .tonight .pc{grid-template-columns:44px minmax(0,1fr) auto;gap:10px;padding:12px 12px 12px 14px}
-  .tonight .pc .face{width:44px;height:44px}
-  .tonight .pc .chance b{font-size:26px}
-  .tonight .pc .acts{grid-column:1 / span 3}
-  .tonight .pc .acts button{flex:1}
-  .tonight .tools .sortseg{margin-left:0;width:100%}
-  .tonight .tools select{flex:1 1 45%}
+  .tonight .hero h2{font-size:22px}
 }
 .stale{border:1px solid var(--warn);border-radius:var(--r-btn);color:var(--text);background:var(--surface);padding:10px 14px;margin:0 0 14px;font-size:15px}
 

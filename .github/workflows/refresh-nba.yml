@@ -128,6 +128,5 @@ jobs:
             echo "No change."
           else
             git commit -m "nba: $(date -u +%Y-%m-%dT%H:%MZ)"
-            git pull --rebase --autostash origin main
-            git push
+            bash scripts/push-main.sh
           fi
