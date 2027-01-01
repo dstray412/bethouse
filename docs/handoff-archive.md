@@ -5,6 +5,30 @@ Every dated handoff entry, newest first, moved here unchanged from
 lines. Search it (`grep -n`) when a task touches an area; the README has the
 reasoning behind each model choice.
 
+## 2027-01-01: Weekly tidy: bot pushes retry; dead Tonight code removed
+
+**What.** `scripts/push-main.sh` (rebase onto main and push, five tries,
+backing off) now does the push in all five workflows that write data
+(refresh, refresh-nfl, refresh-nba, props, capture-nba). Removed: `props.js`
+`tonightHtml` and `rowTag` (no page calls them; their tests went with them),
+`nflverse.mjs` `fetchText` (never called; its orphaned doc comment moved back
+onto `cached`), and 67 selectors in `board.css` that no page renders: the
+`.pk` rows, the Tonight v1 `.tonight .pc/.tools/.plist/.others/.cbar/.ghead/
+.secttitle` rules, `.navlink`, `.chip.mkt`, `.lstrip`.
+
+**Why.** Three props runs failed in a week (51848391260, 52196191474,
+52419000392): the clock dispatches props and the NBA capture in the same
+minute, the capture (its own concurrency group) pushed first, and props'
+push was refused with "cannot lock ref". No test failed in any main run.
+
+**State.** PR open, not merged (the weekly tidy does not merge). Full gate
+819/819. Every element on all 11 pages has the same computed style before
+and after at 390 and 1280.
+
+**Not done.** The six copies of the test list are left as they are (checked
+by `dom.test.mjs`). Whether the three lost props commits dropped a pick for
+good was not checked; each next run re-fetched prices.
+
 ## 2026-12-27: Tonight v2 (Trading's diff, reviewed)
 
 **What.** Trading's diff against `71fc52c` (Slack #sports-betting): picks

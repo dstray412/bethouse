@@ -29,8 +29,10 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync, readdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { readFileSync, existsSync, readdirSync, mkdtempSync, writeFileSync, chmodSync, rmSync } from "node:fs";
+import { dirname, resolve, join } from "node:path";
+import { tmpdir } from "node:os";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const DIR = dirname(fileURLToPath(import.meta.url));
@@ -2776,7 +2778,7 @@ test("the NBA reaches the home, the record page and the pipeline through the sha
   assert.match(src(".gitignore"), /^nba-history\.json$/m);
   const wf = src(".github/workflows/refresh-nba.yml");
   assert.match(wf, /group: refresh\n/, "the NBA refresh can race the other two to push");
-  assert.match(wf, /node fetch-nba\.mjs[\s\S]*node track-nba\.mjs snapshot[\s\S]*node track-nba\.mjs grade[\s\S]*git pull --rebase --autostash origin main/);
+  assert.match(wf, /node fetch-nba\.mjs[\s\S]*node track-nba\.mjs snapshot[\s\S]*node track-nba\.mjs grade[\s\S]*bash scripts\/push-main\.sh/);
   assert.doesNotMatch(wf, /if \(!d\.players\.length\)|empty player list/, "the sanity check refuses an empty slate, which is a real answer in July");
 });
 
@@ -2801,7 +2803,6 @@ test("index.html is Tonight's picks: both models and both price files before the
   /* Off the home, as asked: the slate cards, the glossary and the consistency block live on slate.html now. */
   for (const gone of ["gscroll", "vocab", "conssec"]) { assert.doesNotMatch(m, new RegExp('id="' + gone + '"'), "#" + gone + " is still on the home"); assert.match(markup("slate.html"), new RegExp('id="' + gone + '"'), "#" + gone + " was dropped, not moved"); }
   assert.match(m, /href="parlays\.html"/, "Parlays is not reachable from Tonight");
-  assert.match(src(SHEET), /\.picks \.pkhead,\.picks \.pk\{[^}]*grid-template-columns/, "no row grid for the list");
 });
 
 /* ------------------------------------------------------------------ *
@@ -2899,10 +2900,67 @@ test("the NBA board prices off packed pools, off a file from before the packing,
  * ------------------------------------------------------------------ */
 test("every workflow that pushes checks out the branch tip, not the commit it was queued on", () => {
   const dir = ".github/workflows";
-  const pushers = readdirSync(resolve(DIR, dir)).filter((f) => /^\s+git push\s*$/m.test(src(`${dir}/${f}`)));
+  const pushers = readdirSync(resolve(DIR, dir)).filter((f) => /git push|scripts\/push-main\.sh/.test(src(`${dir}/${f}`)));
   assert.ok(pushers.length >= 4, `expected the refresh workflows, found ${pushers.join(", ")}`);
   for (const f of pushers) {
     assert.match(src(`${dir}/${f}`), /- uses: actions\/checkout@v\d+\n(\s+#.*\n)*\s+with:\n\s+ref: main\n/, `${f} builds on the commit it was queued on`);
+  }
+});
+
+/* ------------------------------------------------------------------ *
+ * A bot's push survives another bot landing first (2027-01-01). Oracle:
+ * runs 51848391260, 52196191474 and 52419000392 (Refresh prop lines,
+ * 2026-12-25, -28, -29). Each time the clock dispatched the props refresh
+ * and the NBA pregame capture in the same minute; the capture is in its
+ * own concurrency group, pushed a second first, and the props run's
+ * `git pull --rebase && git push` was refused with "cannot lock ref
+ * 'refs/heads/main'", failing the run and dropping its commit. The
+ * capture already retried; the four refreshes did not. One script now
+ * does the push for every workflow.
+ * ------------------------------------------------------------------ */
+test("every workflow pushes to main through scripts/push-main.sh, never a bare git push", () => {
+  const dir = ".github/workflows";
+  const pushers = readdirSync(resolve(DIR, dir)).filter((f) => /git push|scripts\/push-main\.sh/.test(src(`${dir}/${f}`)));
+  assert.ok(pushers.length >= 5, `expected the four refreshes and the capture, found ${pushers.join(", ")}`);
+  for (const f of pushers) {
+    assert.doesNotMatch(src(`${dir}/${f}`), /git push/, `${f} pushes without the retry`);
+    assert.match(src(`${dir}/${f}`), /bash scripts\/push-main\.sh/, `${f} does not push through the script`);
+  }
+});
+
+test("scripts/push-main.sh lands the commit when another push reaches main between its pull and its push; the old two lines do not", () => {
+  const root = mkdtempSync(join(tmpdir(), "bethouse-push-"));
+  const env = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t", PUSH_RETRY_SLEEP: "0" };
+  for (const k of ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"]) delete env[k];
+  const git = (cwd, ...a) => execFileSync("git", a, { cwd, env, stdio: "pipe" }).toString().trim();
+  try {
+    const origin = join(root, "origin.git");
+    git(root, "init", "-q", "--bare", "-b", "main", origin);
+    const seed = join(root, "seed");
+    git(root, "clone", "-q", origin, seed);
+    writeFileSync(join(seed, "a.txt"), "a\n"); git(seed, "add", "a.txt"); git(seed, "commit", "-q", "-m", "seed"); git(seed, "push", "-q", "origin", "HEAD:main");
+    /* The bot's clone, with a hook that has the capture land first, once, between its pull and its push. */
+    const race = (name, cmd) => {
+      const bot = join(root, name), other = join(root, name + "-other"), mark = join(root, name + ".raced");
+      git(root, "clone", "-q", origin, bot); git(root, "clone", "-q", origin, other);
+      writeFileSync(join(bot, ".git/hooks/pre-push"), `#!/bin/sh
+[ -f "${mark}" ] && exit 0
+touch "${mark}"
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+cd "${other}" && git pull -q --rebase origin main && echo x >> ${name}-capture.txt && git add . && git commit -q -m capture && git push -q origin HEAD:main
+`);
+      chmodSync(join(bot, ".git/hooks/pre-push"), 0o755);
+      writeFileSync(join(bot, name + "-props.txt"), "p\n"); git(bot, "add", "."); git(bot, "commit", "-q", "-m", "props");
+      return spawnSync("bash", ["-c", cmd], { cwd: bot, env, stdio: "pipe" });
+    };
+    const before = race("old", "git pull --rebase --autostash origin main && git push");
+    assert.notEqual(before.status, 0, "the old two lines survived the race, so this test does not reproduce it");
+    const after = race("new", `bash ${JSON.stringify(resolve(DIR, "scripts/push-main.sh"))}`);
+    assert.equal(after.status, 0, "push-main.sh failed: " + after.stderr);
+    const log = git(origin, "log", "--format=%s", "main");
+    assert.match(log, /^props\ncapture\n/, "main does not hold the bot's commit on top of the one that landed first:\n" + log);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 

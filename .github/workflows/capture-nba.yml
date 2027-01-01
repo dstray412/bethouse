@@ -54,9 +54,5 @@ jobs:
             echo "nothing captured"
           else
             git commit -m "nba pregame: $(date -u +%Y-%m-%dT%H:%MZ)"
-            for i in 1 2 3 4 5; do
-              git pull --rebase origin main && git push && exit 0
-              sleep $((i * 10))
-            done
-            exit 1
+            bash scripts/push-main.sh
           fi

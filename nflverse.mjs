@@ -167,17 +167,6 @@ export function rowsToGames(rows, opts = {}) {
  * Download and cache
  * ------------------------------------------------------------------ */
 
-async function fetchText(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return res.text();
-}
-
-/**
- * The cached file's contents, downloading it first if it is not there.
- * `binary` keeps the bytes as they arrived, which is what the gzipped
- * play-by-play releases need: `res.text()` would mangle them.
- */
 /**
  * How old a cached release file may be before it is fetched again. A
  * finished season never changes; the season under way grows every week,
@@ -195,6 +184,11 @@ export function isStale(mtimeMs, maxAgeHours, nowMs = Date.now()) {
   return nowMs - mtimeMs > maxAgeHours * 3600 * 1000;
 }
 
+/**
+ * The cached file's contents, downloading it first if it is not there.
+ * `binary` keeps the bytes as they arrived, which is what the gzipped
+ * play-by-play releases need: `res.text()` would mangle them.
+ */
 export async function cached(name, url, opts = {}) {
   mkdirSync(CACHE, { recursive: true });
   const f = path.join(CACHE, name);

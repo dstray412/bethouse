@@ -52,6 +52,7 @@ Read the titles; open a lesson when the task matches one (`grep -n "## <title>" 
 - A test on the live board picks a case that has the property, not the first row (2026-12-24)
 - A new class name is checked against the sheet first (2026-12-10)
 - A bar set from a record is reported on that record with the caveat (2026-12-10)
+- Two bots in different concurrency groups race to push; the push retries (2027-01-01)
 
 ---
 
@@ -925,3 +926,14 @@ board.
 needs and returns early when none does; run it on a freshly fetched board
 before shipping a model change.
 
+## Two bots in different concurrency groups race to push; the push retries (2027-01-01)
+
+The props refresh rebased and pushed once. The NBA pregame capture is in
+its own concurrency group, and the clock dispatches both in the same minute,
+so three times in a week the capture pushed a second first and the props run
+failed with "cannot lock ref", dropping its commit. The capture already
+retried; the refreshes had been written before it existed.
+
+**Rule:** a workflow that pushes to main does it through
+`scripts/push-main.sh`, never a bare `git push`; `dom.test.mjs` checks it and
+reproduces the race.

@@ -564,9 +564,6 @@ test("offersFor: only this board's week, only a game that has not kicked off", (
   /* A price half a day old is not shown as today's. */
   assert.equal(P.offersFor(payload, D12, mc, "recyds", NOW + 13 * 3600e3), null);
   assert.ok(P.offersFor(payload, D12, mc, "recyds", NOW + 11 * 3600e3));
-  assert.equal(P.rowTag(P.offersFor(payload, D12, mc, "recyds", NOW)), "DK 68.5 · FD 70.5");
-  assert.equal(P.rowTag({ draftkings: { line: 68.5 }, fanduel: { line: 68.5 } }), "DK/FD 68.5");
-  assert.equal(P.rowTag(null), "");
 });
 
 test("bookHtml: each book's line, both prices, the no-vig chance, the site's chance at that line, the gap, the return and the recent count with its n", () => {
@@ -823,26 +820,6 @@ test("legOf and trackOf: a row as the bet the log keeps and the prop the live pa
   const t = P.trackOf("NFL", "football", r);
   assert.equal(W.trackKey(t), "NFL|g1|4361307|recyds|under70.5");
   assert.deepEqual([t.sport, t.name, t.team, t.opp], ["football", "Trey McBride", "ARI", "WSH"]);
-});
-
-test("tonightHtml: a row a pick with the bet, the book and price, both chances and the gap, a Log bet and a Track button; a test-group row is marked; a name is escaped", () => {
-  const rows = P.slate(fakeModel, D12, PAYLOAD(), NOW).filter((r) => r.tier).map((r) => ({ ...r, league: "NFL", model: fakeModel, href: "nfl.html" }));
-  const other = rows.findIndex((r) => r.p.name !== "Trey McBride");
-  rows[other] = { ...rows[other], p: { ...rows[other].p, name: "<img src=x>" } };
-  const h = P.tonightHtml(rows, { logged: () => false, tracked: () => false });
-  assert.equal((h.match(/class="pk[ "]/g) || []).length, rows.length);
-  assert.equal((h.match(/data-log="/g) || []).length, rows.length);
-  assert.equal((h.match(/data-track="/g) || []).length, rows.length);
-  assert.doesNotMatch(h, /<img src=x>/); assert.match(h, /&lt;img src=x&gt;/);
-  const mc = rows.find((r) => r.p.name === "Trey McBride");
-  assert.match(h, /Under 70\.5 receiving yards/);
-  assert.match(h, /FanDuel[\s\S]{0,20}−108/);
-  assert.ok(h.includes((100 * mc.q.site).toFixed(0) + "%") && h.includes((100 * mc.q.fair).toFixed(0) + "%"), "both chances");
-  assert.ok(h.includes("+" + mc.q.gap.toFixed(1)), "the gap");
-  assert.match(h, /ARI vs WSH/);
-  for (const r of rows) assert.equal(h.includes('class="pk test"'), rows.some((x) => x.tier === "test"));
-  assert.match(P.tonightHtml(rows, { logged: () => true, tracked: () => true }), /aria-pressed="true"[^>]*>Logged/);
-  assert.equal(P.tonightHtml([], {}), "");
 });
 
 test("moneyHtml: money first, a short table: the picks, then a row a week, the test group apart, the sides when a league has them", () => {

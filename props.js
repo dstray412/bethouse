@@ -627,43 +627,6 @@
   }
 
   /**
-   * Tonight's list: a row a prop the site logs, as the caller ordered
-   * them. Each row carries `league`, `model` and `href` (its board)
-   * beside what slate() gave it. `opts.clock` prints a start time,
-   * `opts.face` a headshot, `opts.logged` / `opts.tracked` say whether
-   * the reader already has it. The buttons carry the row's index.
-   */
-  function tonightHtml(rows, opts) {
-    const o = opts || {};
-    if (!rows || !rows.length) return "";
-    const clock = o.clock || ((iso) => String(iso || "").slice(5, 16).replace("T", " ") + " UTC");
-    const short = (v) => (fin(v) ? (100 * v).toFixed(0) + "%" : "—");
-    let h = '<div class="pkhead"><span>Player</span><span>Bet</span><span>Our chance</span><span>Gap</span><span></span></div>';
-    rows.forEach((r, i) => {
-      const q = r.q, logged = !!(o.logged && o.logged(r)), tracked = !!(o.tracked && o.tracked(r));
-      h += '<div class="pk' + (r.tier === "test" ? " test" : "") + '">' +
-        '<a class="pkwho" href="' + esc(r.href || "#") + "?player=" + encodeURIComponent(String(r.p.id)) + "&prop=" + encodeURIComponent(r.stat) + '">' + (o.face ? o.face(r) : "") +
-          "<span><b>" + esc(r.p.name) + "</b><small>" + esc(r.league || "") + " · " + esc(r.p.team) + (r.p.opp ? " vs " + esc(r.p.opp) : "") + (r.game ? " · " + esc(clock(r.game.date)) : "") + "</small></span></a>" +
-        '<span class="pkbet"><b>' + esc(betLabel(r.model, r.stat, q.side, q.line)) + "</b><small>" + esc(BOOKS[r.book] || r.book) + " " + price(q.price) + (r.tier === "test" ? " · test group" : "") + "</small></span>" +
-        '<span class="pkch"><b>' + short(q.site) + "</b><small>book " + short(q.fair) + (q.oneSided ? "*" : "") + "</small></span>" +
-        '<span class="pkgap">' + pts(q.gap) + "</span>" +
-        '<span class="pkact"><button type="button" data-log="' + i + '" aria-pressed="' + logged + '">' + (logged ? "Logged ✓" : "Log bet") + "</button>" +
-          '<button type="button" data-track="' + i + '" aria-pressed="' + tracked + '">' + (tracked ? "Tracking ✓" : "Track") + "</button></span></div>";
-    });
-    return h;
-  }
-
-  /** The book lines on a board row: "DK 68.5", or "DK 68.5 · FD 70.5" when the books differ. "" with none. */
-  function rowTag(offers) {
-    if (!offers) return "";
-    const short = { draftkings: "DK", fanduel: "FD" };
-    const books = Object.keys(offers), lines = books.map((b) => offers[b].line);
-    const same = lines.every((l) => l === lines[0]);
-    const one = (b) => esc(short[b] || b) + " " + esc(offers[b].line);
-    return same ? books.map((b) => esc(short[b] || b)).join("/") + " " + esc(lines[0]) : books.map(one).join(" · ");
-  }
-
-  /**
    * The drawer's block: for each book, its line and both prices, the
    * chance those prices imply with the cut out, the site's chance at
    * that line, the gap, the return a unit expects and his recent games
@@ -795,5 +758,5 @@
   }
 
   return { MARKETS, BOOKS, MIN_GAP, PICK_GAP, SHOWN_SHRINK, shownChance, tierOf, weekOf, bestQuote, slate, ONE_SIDED_CUT, MAX_SHOWN_AGE, MAX_PICK_AGE, BIASED, NEAR_CLOSE, cutsOf, roleMoved, gapBucket, priceSide, decimal, noVig, normName, parseEvents, matchOffers, contextFor, siteChance, recentAt, quote, closeMove, grade, summarise,
-    slateOf, quietWhy, offersFor, legPrice, priceText: price, BOOK_SHORT: { draftkings: "DK", fanduel: "FD" }, betLabel, legOf, trackOf, tonightHtml, rowTag, bookHtml, gameHtml, moneyHtml, recordHtml };
+    slateOf, quietWhy, offersFor, legPrice, priceText: price, BOOK_SHORT: { draftkings: "DK", fanduel: "FD" }, betLabel, legOf, trackOf, bookHtml, gameHtml, moneyHtml, recordHtml };
 });
