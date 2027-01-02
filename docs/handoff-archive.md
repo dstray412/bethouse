@@ -5,6 +5,31 @@ Every dated handoff entry, newest first, moved here unchanged from
 lines. Search it (`grep -n`) when a task touches an area; the README has the
 reasoning behind each model choice.
 
+## 2027-01-02: A bot push that loses a race is tried again
+
+**What.** `scripts/push-main.sh` (rebase onto `origin/main`, push, up to
+five tries, a rebase conflict stops the job) now does the push in all five
+workflows that commit: `props.yml`, `refresh.yml`, `refresh-nfl.yml`,
+`refresh-nba.yml` and `capture-nba.yml`. Two tests in `dom.test.mjs`: every
+pushing workflow uses the script, and the script lands a commit whose first
+push is rejected (a local bare repository whose hook rejects once; the old
+single push fails it).
+
+**Why.** Four "Refresh prop lines" runs failed the same way: 51848391260
+(2026-12-25, NFL, 21 minutes before the 21:30Z kickoff, so most likely
+that game's closing read), 52196191474 (12-28, NBA), 52419000392 (12-29,
+NFL) and 53230319457 (2027-01-02 01:35Z, NFL, an hourly read with no game
+until 21:30Z). Each ended "cannot lock ref 'refs/heads/main'": the NBA
+pregame capture, which runs in its own concurrency group, pushed in the
+second between the props run's pull and its push. The capture retried its
+own push; the four refreshes pushed once and lost the run.
+
+**State.** Merged once CI passed.
+
+**Not done.** The lost reads are not recovered; the 12-25 close, if it was
+one, stays missing from the record. The capture ends 2027-01-07, but any
+second pusher would have raced the same way.
+
 ## 2026-12-27: Tonight v2 (Trading's diff, reviewed)
 
 **What.** Trading's diff against `71fc52c` (Slack #sports-betting): picks

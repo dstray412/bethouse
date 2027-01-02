@@ -50,6 +50,7 @@ Read the titles; open a lesson when the task matches one (`grep -n "## <title>" 
 - A cron schedule is a request, not a clock (2026-12-10)
 - A job that keeps time needs a second runner watching it (2026-12-23)
 - A test on the live board picks a case that has the property, not the first row (2026-12-24)
+- A job outside the shared concurrency group still races the others' pushes (2027-01-02)
 - A new class name is checked against the sheet first (2026-12-10)
 - A bar set from a record is reported on that record with the caveat (2026-12-10)
 
@@ -924,4 +925,17 @@ board.
 **Rule:** a test on bot-written data chooses a row that has the property it
 needs and returns early when none does; run it on a freshly fetched board
 before shipping a model change.
+
+## A job outside the shared concurrency group still races the others' pushes (2027-01-02)
+
+The refresh workflows share one concurrency group so they never push at the
+same moment. The NBA pregame capture was given its own group so it would not
+take the refresh group's one waiting place, which was right, but it also
+pushes to `main`. Four times in a week its push landed in the second between
+a prices run's pull and its push, and the prices run, which pushed once, was
+lost. One of them was most likely a closing read.
+
+**Rule:** a concurrency group protects only the jobs inside it. Every job
+that pushes to a shared branch retries a rejected push after a rebase, and
+does it through one script, so a new job cannot forget the retry.
 

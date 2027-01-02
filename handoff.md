@@ -33,6 +33,9 @@ This file is the current state only. Every dated entry since August lives in
   NBA capture. Only runs on game days. Keeps a watcher on a second runner
   (`watch-clock.yml`, `clock.mjs --watch`) that starts a new clock if the
   clock's runner is lost while games are due; the clock restarts a dead watcher.
+- **Bot pushes:** every workflow that commits to `main` pushes through
+  `scripts/push-main.sh`, which rebases and tries again (five tries) when
+  another job's push got there first (2027-01-02).
 - **Stylesheet cache:** a page whose new markup needs new CSS probes for it
   and shows a reload line (`.stale`) when the browser kept an old `board.css`.
 
