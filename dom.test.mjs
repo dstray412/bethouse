@@ -29,7 +29,9 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, mkdtempSync, writeFileSync, chmodSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -2776,7 +2778,7 @@ test("the NBA reaches the home, the record page and the pipeline through the sha
   assert.match(src(".gitignore"), /^nba-history\.json$/m);
   const wf = src(".github/workflows/refresh-nba.yml");
   assert.match(wf, /group: refresh\n/, "the NBA refresh can race the other two to push");
-  assert.match(wf, /node fetch-nba\.mjs[\s\S]*node track-nba\.mjs snapshot[\s\S]*node track-nba\.mjs grade[\s\S]*git pull --rebase --autostash origin main/);
+  assert.match(wf, /node fetch-nba\.mjs[\s\S]*node track-nba\.mjs snapshot[\s\S]*node track-nba\.mjs grade[\s\S]*bash scripts\/push-main\.sh/);
   assert.doesNotMatch(wf, /if \(!d\.players\.length\)|empty player list/, "the sanity check refuses an empty slate, which is a real answer in July");
 });
 
@@ -2899,11 +2901,63 @@ test("the NBA board prices off packed pools, off a file from before the packing,
  * ------------------------------------------------------------------ */
 test("every workflow that pushes checks out the branch tip, not the commit it was queued on", () => {
   const dir = ".github/workflows";
-  const pushers = readdirSync(resolve(DIR, dir)).filter((f) => /^\s+git push\s*$/m.test(src(`${dir}/${f}`)));
+  const pushers = readdirSync(resolve(DIR, dir)).filter((f) => /^\s+(git push|bash scripts\/push-main\.sh)\s*$/m.test(src(`${dir}/${f}`)));
   assert.ok(pushers.length >= 4, `expected the refresh workflows, found ${pushers.join(", ")}`);
   for (const f of pushers) {
     assert.match(src(`${dir}/${f}`), /- uses: actions\/checkout@v\d+\n(\s+#.*\n)*\s+with:\n\s+ref: main\n/, `${f} builds on the commit it was queued on`);
   }
+});
+
+/* ------------------------------------------------------------------ *
+ * A push that loses a race is tried again (2027-01-02). Oracle: the
+ * failed runs 51848391260 (12-25), 52196191474 (12-28), 52419000392
+ * (12-29) and 53230319457 (01-02), each "Refresh prop lines" ending
+ * "! [remote rejected] main -> main (cannot lock ref 'refs/heads/main')":
+ * every time, the NBA pregame capture (capture-nba.yml, its own
+ * concurrency group) pushed in the second between the props run's pull
+ * and its push, and the props run pushed once and gave up, losing that
+ * read. The capture already retried; the four refreshes did not. One
+ * script now does every bot push (scripts/push-main.sh), so the rule
+ * lives once (lessons.md: "Two copies of the same rule will disagree").
+ * ------------------------------------------------------------------ */
+test("every workflow that pushes to main does it through scripts/push-main.sh, never a bare git push", () => {
+  const dir = ".github/workflows";
+  const pushers = readdirSync(resolve(DIR, dir)).filter((f) => /git push|push-main\.sh/.test(src(`${dir}/${f}`)));
+  assert.ok(pushers.length >= 5, `expected the four refreshes and the capture, found ${pushers.join(", ")}`);
+  for (const f of pushers) {
+    assert.doesNotMatch(src(`${dir}/${f}`), /git push/, `${f} pushes without the retry`);
+    assert.match(src(`${dir}/${f}`), /bash scripts\/push-main\.sh/, `${f} does not push through scripts/push-main.sh`);
+  }
+});
+
+test("scripts/push-main.sh: a push rejected because main moved is rebased and tried again", () => {
+  const script = resolve(DIR, "scripts/push-main.sh");
+  assert.ok(existsSync(script), "scripts/push-main.sh is missing");
+  const tmp = mkdtempSync(resolve(tmpdir(), "bh-push-"));
+  const git = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  try {
+    const origin = resolve(tmp, "origin.git"), bot = resolve(tmp, "bot"), other = resolve(tmp, "other");
+    git(tmp, "init", "-q", "--bare", "-b", "main", origin);
+    for (const c of [bot, other]) {
+      git(tmp, "clone", "-q", origin, c);
+      git(c, "config", "user.name", "t"); git(c, "config", "user.email", "t@t");
+      git(c, "checkout", "-q", "-B", "main");
+    }
+    writeFileSync(resolve(other, "a.txt"), "a\n"); git(other, "add", "."); git(other, "commit", "-qm", "a"); git(other, "push", "-q", "origin", "main");
+    git(bot, "pull", "-q", "origin", "main");
+    /* The race: another job's commit lands on main between the bot's pull and its push. The hook stands in for it, rejecting the first push as GitHub's "cannot lock ref" did. */
+    const hook = resolve(origin, "hooks/pre-receive");
+    writeFileSync(hook, `#!/bin/sh\nif [ ! -f "${tmp}/raced" ]; then touch "${tmp}/raced"; echo "cannot lock ref 'refs/heads/main'" >&2; exit 1; fi\nexit 0\n`);
+    chmodSync(hook, 0o755);
+    writeFileSync(resolve(other, "b.txt"), "b\n"); git(other, "add", "."); git(other, "commit", "-qm", "b");
+    rmSync(hook); git(other, "push", "-q", "origin", "main");
+    writeFileSync(hook, `#!/bin/sh\nif [ ! -f "${tmp}/raced" ]; then touch "${tmp}/raced"; echo "cannot lock ref 'refs/heads/main'" >&2; exit 1; fi\nexit 0\n`);
+    chmodSync(hook, 0o755);
+    writeFileSync(resolve(bot, "c.txt"), "c\n"); git(bot, "add", "."); git(bot, "commit", "-qm", "c");
+    execFileSync("bash", [script], { cwd: bot, env: { ...process.env, PUSH_WAIT: "0" }, stdio: ["ignore", "pipe", "pipe"] });
+    const log = git(origin, "log", "--format=%s", "main").trim().split("\n");
+    assert.deepEqual(log, ["c", "b", "a"], "the bot's commit did not land on top of the one that raced it");
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
 
 /* A league missing from Tonight's picks says why even when the other one
